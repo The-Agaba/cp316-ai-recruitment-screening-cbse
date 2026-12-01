@@ -1,90 +1,550 @@
 package com.udom.cp316.recruitment.config;
 
+import com.udom.cp316.recruitment.entity.ApplicationStatus;
+import com.udom.cp316.recruitment.entity.CandidateApplication;
 import com.udom.cp316.recruitment.entity.JobPosting;
 import com.udom.cp316.recruitment.entity.User;
 import com.udom.cp316.recruitment.entity.UserRole;
+import com.udom.cp316.recruitment.repository.CandidateApplicationRepository;
 import com.udom.cp316.recruitment.repository.JobPostingRepository;
 import com.udom.cp316.recruitment.repository.UserRepository;
+import com.udom.cp316.recruitment.service.ResumeScreeningOrchestrator;
+import org.apache.pdfbox.pdmodel.PDDocument;
+import org.apache.pdfbox.pdmodel.PDPage;
+import org.apache.pdfbox.pdmodel.PDPageContentStream;
+import org.apache.pdfbox.pdmodel.common.PDRectangle;
+import org.apache.pdfbox.pdmodel.font.PDType1Font;
+import org.apache.pdfbox.pdmodel.font.Standard14Fonts;
 import org.springframework.boot.CommandLineRunner;
+import org.springframework.core.env.Environment;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
+
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
 
 @Component
 public class DataSeeder implements CommandLineRunner {
 
     private final UserRepository userRepository;
     private final JobPostingRepository jobPostingRepository;
+    private final CandidateApplicationRepository applicationRepository;
+    private final ResumeScreeningOrchestrator screeningOrchestrator;
     private final PasswordEncoder passwordEncoder;
+    private final Environment environment;
 
     public DataSeeder(
             UserRepository userRepository,
             JobPostingRepository jobPostingRepository,
-            PasswordEncoder passwordEncoder
+            CandidateApplicationRepository applicationRepository,
+            ResumeScreeningOrchestrator screeningOrchestrator,
+            PasswordEncoder passwordEncoder,
+            Environment environment
     ) {
         this.userRepository = userRepository;
         this.jobPostingRepository = jobPostingRepository;
+        this.applicationRepository = applicationRepository;
+        this.screeningOrchestrator = screeningOrchestrator;
         this.passwordEncoder = passwordEncoder;
+        this.environment = environment;
     }
 
     @Override
     public void run(String... args) {
-        if (!userRepository.existsByEmailIgnoreCase("recruiter@udom.ac.tz")) {
+        seedUserIfMissing("Recruiter Admin", "recruiter@udom.ac.tz", "Recruiter123!", UserRole.RECRUITER);
+        seedUserIfMissing("Demo Candidate", "candidate@udom.ac.tz", "Candidate123!", UserRole.CANDIDATE);
+
+        Map<String, JobPosting> jobsByTitle = new HashMap<>();
+        for (JobPosting existing : jobPostingRepository.findAll()) {
+            jobsByTitle.put(existing.getTitle().toLowerCase(Locale.ROOT), existing);
+        }
+
+        // Preserve original 3 core jobs first in exact order for integration test stability
+        ensureJob(
+                jobsByTitle,
+                "Senior Java & Spring Boot Engineer",
+                "Software Engineering",
+                "Dodoma / Hybrid",
+                "Design and build enterprise backend services using Java 21, Spring Boot, PostgreSQL, and containerization.",
+                "Java, Spring Boot, PostgreSQL, Docker, REST APIs",
+                "AWS, Spring Security, Microservices, JUnit",
+                4.0,
+                "Bachelor's Degree",
+                2,
+                "AWS Certified Solutions Architect, Oracle Certified"
+        );
+
+        ensureJob(
+                jobsByTitle,
+                "Full-Stack React & Spring Developer",
+                "Digital Platforms",
+                "Dar es Salaam / Remote",
+                "Build responsive React + Bootstrap web interfaces backed by secure Spring Boot REST APIs.",
+                "Java, Spring Boot, React, TypeScript, Bootstrap, SQL",
+                "Git, Docker, CI/CD",
+                2.0,
+                "Bachelor's Degree",
+                2,
+                "Scrum Master, Azure Fundamentals"
+        );
+
+        ensureJob(
+                jobsByTitle,
+                "Cloud & DevOps Systems Engineer",
+                "Infrastructure",
+                "Dodoma",
+                "Automate cloud infrastructure, CI/CD pipelines, and containerized database workloads.",
+                "Docker, Kubernetes, AWS, Terraform, Linux, CI/CD",
+                "Python, PostgreSQL, Jenkins",
+                3.0,
+                "Bachelor's Degree",
+                2,
+                "Certified Kubernetes Administrator, AWS Certified"
+        );
+
+        boolean isTestProfile = Arrays.asList(environment.getActiveProfiles()).contains("test");
+        if (isTestProfile) {
+            return;
+        }
+
+        // Seed additional varied departments/roles for live development & verification
+        ensureJob(
+                jobsByTitle,
+                "Data & Machine Learning Engineer",
+                "Data & AI",
+                "Dar es Salaam / Hybrid",
+                "Build NLP document extraction pipelines, predictive scoring models, and analytics warehouses on PostgreSQL.",
+                "Python, SQL, Machine Learning, PostgreSQL, Docker, REST APIs",
+                "AWS, Kubernetes, Spark, OpenNLP",
+                3.0,
+                "Master's Degree",
+                3,
+                "AWS Certified Machine Learning, TensorFlow Developer"
+        );
+
+        ensureJob(
+                jobsByTitle,
+                "Cybersecurity & IAM Analyst",
+                "Cybersecurity",
+                "Arusha / Hybrid",
+                "Harden cloud workloads, manage RBAC and JWT authentication controls, and oversee vulnerability audits.",
+                "Linux, Networking, Spring Security, Python, CI/CD, SQL",
+                "AWS, Docker, Terraform",
+                3.0,
+                "Bachelor's Degree",
+                2,
+                "CompTIA Security+, CISSP"
+        );
+
+        ensureJob(
+                jobsByTitle,
+                "Mobile & Progressive Web App Engineer",
+                "Digital Platforms",
+                "Remote (East Africa)",
+                "Craft installable offline-first PWAs and responsive mobile UI flows connected to Spring Boot microservices.",
+                "React, TypeScript, JavaScript, HTML, CSS, REST APIs",
+                "Bootstrap, Git, CI/CD, Docker",
+                2.0,
+                "Bachelor's Degree",
+                2,
+                "Google Associate Android Developer, Scrum Master"
+        );
+
+        // Seed varied candidate accounts so the 5-row scrollable combobox has realistic depth
+        seedUserIfMissing("Alice Mwita", "alice.mwita@example.com", "Candidate123!", UserRole.CANDIDATE);
+        seedUserIfMissing("Carol Kiluvia", "carol.kiluvia@example.com", "Candidate123!", UserRole.CANDIDATE);
+        seedUserIfMissing("Bob Juma", "bob.juma@example.com", "Candidate123!", UserRole.CANDIDATE);
+        seedUserIfMissing("Neema Kessy", "neema.kessy@example.com", "Candidate123!", UserRole.CANDIDATE);
+        seedUserIfMissing("David Mbowe", "david.mbowe@example.com", "Candidate123!", UserRole.CANDIDATE);
+        seedUserIfMissing("Fatuma Rashid", "fatuma.rashid@example.com", "Candidate123!", UserRole.CANDIDATE);
+        seedUserIfMissing("Kelvin Nkomo", "kelvin.nkomo@example.com", "Candidate123!", UserRole.CANDIDATE);
+        seedUserIfMissing("Grace Mushi", "grace.mushi@example.com", "Candidate123!", UserRole.CANDIDATE);
+
+        seedVarietyApplications(jobsByTitle);
+    }
+
+    private void seedUserIfMissing(String fullName, String email, String rawPassword, UserRole role) {
+        if (!userRepository.existsByEmailIgnoreCase(email)) {
             userRepository.save(new User(
-                    "Recruiter Admin",
-                    "recruiter@udom.ac.tz",
-                    passwordEncoder.encode("Recruiter123!"),
-                    UserRole.RECRUITER
+                    fullName,
+                    email,
+                    passwordEncoder.encode(rawPassword),
+                    role
             ));
         }
+    }
 
-        if (!userRepository.existsByEmailIgnoreCase("candidate@udom.ac.tz")) {
-            userRepository.save(new User(
-                    "Demo Candidate",
-                    "candidate@udom.ac.tz",
-                    passwordEncoder.encode("Candidate123!"),
-                    UserRole.CANDIDATE
-            ));
+    private void ensureJob(
+            Map<String, JobPosting> jobsByTitle,
+            String title,
+            String department,
+            String location,
+            String description,
+            String requiredSkills,
+            String preferredSkills,
+            double minExperienceYears,
+            String requiredEducation,
+            int requiredEducationTier,
+            String preferredCertifications
+    ) {
+        String key = title.toLowerCase(Locale.ROOT);
+        if (jobsByTitle.containsKey(key)) {
+            return;
+        }
+        JobPosting job = new JobPosting();
+        job.setTitle(title);
+        job.setDepartment(department);
+        job.setLocation(location);
+        job.setDescription(description);
+        job.setRequiredSkills(requiredSkills);
+        job.setPreferredSkills(preferredSkills);
+        job.setMinExperienceYears(minExperienceYears);
+        job.setRequiredEducation(requiredEducation);
+        job.setRequiredEducationTier(requiredEducationTier);
+        job.setPreferredCertifications(preferredCertifications);
+        JobPosting saved = jobPostingRepository.save(job);
+        jobsByTitle.put(key, saved);
+    }
+
+    private void seedVarietyApplications(Map<String, JobPosting> jobsByTitle) {
+        Set<String> existingPairs = new HashSet<>();
+        for (CandidateApplication app : applicationRepository.findAll()) {
+            if (app.getJob() != null && app.getCandidateEmail() != null) {
+                existingPairs.add(pairKey(app.getCandidateEmail(), app.getJob().getId()));
+            }
         }
 
-        if (jobPostingRepository.count() == 0) {
-            JobPosting javaRole = new JobPosting();
-            javaRole.setTitle("Senior Java & Spring Boot Engineer");
-            javaRole.setDepartment("Software Engineering");
-            javaRole.setLocation("Dodoma / Hybrid");
-            javaRole.setDescription("Design and build enterprise backend services using Java 21, Spring Boot, PostgreSQL, and containerization.");
-            javaRole.setRequiredSkills("Java, Spring Boot, PostgreSQL, Docker, REST APIs");
-            javaRole.setPreferredSkills("AWS, Spring Security, Microservices, JUnit");
-            javaRole.setMinExperienceYears(4.0);
-            javaRole.setRequiredEducation("Bachelor's Degree");
-            javaRole.setRequiredEducationTier(2);
-            javaRole.setPreferredCertifications("AWS Certified Solutions Architect, Oracle Certified");
-            jobPostingRepository.save(javaRole);
+        List<SeedApplicationSpec> specs = List.of(
+                new SeedApplicationSpec(
+                        "Senior Java & Spring Boot Engineer",
+                        "Alice Mwita",
+                        "alice.mwita@example.com",
+                        "alice_senior_java_dev.pdf",
+                        "CANDIDATE",
+                        ApplicationStatus.SHORTLISTED,
+                        "ALICE MWITA - SENIOR JAVA ARCHITECT",
+                        List.of(
+                                "Email: alice.mwita@example.com | Location: Dodoma, Tanzania",
+                                "Summary: Senior backend architect with 6 years of experience building scalable enterprise Java systems and Spring Boot microservices.",
+                                "TECHNICAL SKILLS",
+                                "Languages & Frameworks: Java, Spring Boot, Spring Security, REST APIs, Microservices, JUnit",
+                                "Data & Cloud: PostgreSQL, Docker, AWS, Kubernetes, CI/CD",
+                                "EXPERIENCE",
+                                "Lead Java Engineer, Kilimo Cloud Systems (2022 - Present)",
+                                "- Designed multi-tenant Spring Boot APIs backed by PostgreSQL with containerized deployments on AWS.",
+                                "Backend Developer, UDOM Digital Labs (2020 - 2022)",
+                                "- Delivered automated testing suites using JUnit and REST API security with Spring Security.",
+                                "EDUCATION & CERTIFICATIONS",
+                                "Master of Science (M.Sc) in Computer Science, University of Dodoma",
+                                "Certifications: AWS Certified Solutions Architect, Oracle Certified Professional"
+                        )
+                ),
+                new SeedApplicationSpec(
+                        "Full-Stack React & Spring Developer",
+                        "Demo Candidate",
+                        "candidate@udom.ac.tz",
+                        "demo_candidate_fullstack.pdf",
+                        "CANDIDATE",
+                        ApplicationStatus.SHORTLISTED,
+                        "DEMO CANDIDATE - FULL-STACK ENGINEER",
+                        List.of(
+                                "Email: candidate@udom.ac.tz | Location: Dar es Salaam, Tanzania",
+                                "Summary: Full-stack software developer with 4 years of experience delivering React TypeScript interfaces and Spring Boot backends.",
+                                "TECHNICAL SKILLS",
+                                "Frontend & UI: React, TypeScript, JavaScript, Bootstrap, HTML, CSS",
+                                "Backend & Ops: Java, Spring Boot, SQL, PostgreSQL, Git, Docker, CI/CD, REST APIs",
+                                "EXPERIENCE",
+                                "Software Developer, Pwani FinTech Solutions (2022 - Present)",
+                                "- Built PWA portals in React, TypeScript, and Bootstrap connected to Spring Boot REST services.",
+                                "- Automated build and deployment pipelines using Git and Docker.",
+                                "EDUCATION & CERTIFICATIONS",
+                                "Bachelor of Science in Software Engineering, University of Dodoma",
+                                "Certifications: Scrum Master, Microsoft Azure Fundamentals"
+                        )
+                ),
+                new SeedApplicationSpec(
+                        "Mobile & Progressive Web App Engineer",
+                        "Demo Candidate",
+                        "candidate@udom.ac.tz",
+                        "demo_candidate_pwa.pdf",
+                        "CANDIDATE",
+                        ApplicationStatus.SCREENED,
+                        "DEMO CANDIDATE - PWA & FRONTEND DEVELOPER",
+                        List.of(
+                                "Email: candidate@udom.ac.tz | Location: Dar es Salaam, Tanzania",
+                                "Summary: Frontend specialist with 3 years of experience crafting offline-capable Progressive Web Apps and responsive UI components.",
+                                "TECHNICAL SKILLS",
+                                "Frontend: React, TypeScript, JavaScript, HTML, CSS, Bootstrap",
+                                "Integration: REST APIs, Git, CI/CD",
+                                "EXPERIENCE",
+                                "Frontend Engineer, Serengeti Health Tech (2023 - Present)",
+                                "- Engineered installable PWA clinical dashboards with offline caching, TypeScript, and React.",
+                                "EDUCATION & CERTIFICATIONS",
+                                "Bachelor of Science in Computer Science",
+                                "Certifications: Scrum Master"
+                        )
+                ),
+                new SeedApplicationSpec(
+                        "Data & Machine Learning Engineer",
+                        "Neema Kessy",
+                        "neema.kessy@example.com",
+                        "neema_kessy_ml_engineer.pdf",
+                        "CANDIDATE",
+                        ApplicationStatus.SHORTLISTED,
+                        "NEEMA KESSY - DATA & MACHINE LEARNING ENGINEER",
+                        List.of(
+                                "Email: neema.kessy@example.com | Location: Dar es Salaam, Tanzania",
+                                "Summary: Machine learning engineer with 5 years of experience in NLP pipelines, Python analytics, and SQL data platforms.",
+                                "TECHNICAL SKILLS",
+                                "Data & AI: Python, Machine Learning, OpenNLP, Spark, SQL, PostgreSQL",
+                                "Cloud & Engineering: Docker, Kubernetes, AWS, REST APIs",
+                                "EXPERIENCE",
+                                "Senior Data Scientist, Lake Zone Analytics (2021 - Present)",
+                                "- Built automated text classification and resume scoring pipelines in Python and OpenNLP.",
+                                "- Deployed containerized scoring services on Kubernetes backed by PostgreSQL.",
+                                "EDUCATION & CERTIFICATIONS",
+                                "Master of Science in Data Science, University of Dar es Salaam",
+                                "Certifications: AWS Certified Machine Learning, TensorFlow Developer"
+                        )
+                ),
+                new SeedApplicationSpec(
+                        "Cybersecurity & IAM Analyst",
+                        "David Mbowe",
+                        "david.mbowe@example.com",
+                        "david_mbowe_security_cv.pdf",
+                        "RECRUITER",
+                        ApplicationStatus.SCREENED,
+                        "DAVID MBOWE - CYBERSECURITY & IAM SPECIALIST",
+                        List.of(
+                                "Email: david.mbowe@example.com | Location: Arusha, Tanzania",
+                                "Summary: Application and cloud security engineer with 4 years of experience hardening Linux servers and Spring Security APIs.",
+                                "TECHNICAL SKILLS",
+                                "Security & Systems: Linux, Networking, Spring Security, Python, SQL",
+                                "DevSecOps: Docker, AWS, Terraform, CI/CD",
+                                "EXPERIENCE",
+                                "Security Analyst, East Africa Grid Systems (2022 - Present)",
+                                "- Implemented JWT and role-based access control across microservices using Spring Security.",
+                                "- Conducted network hardening and automated CI/CD container vulnerability checks.",
+                                "EDUCATION & CERTIFICATIONS",
+                                "Bachelor of Science in Information Security",
+                                "Certifications: CompTIA Security+, CISSP Associate"
+                        )
+                ),
+                new SeedApplicationSpec(
+                        "Mobile & Progressive Web App Engineer",
+                        "Fatuma Rashid",
+                        "fatuma.rashid@example.com",
+                        "fatuma_rashid_mobile_cv.pdf",
+                        "RECRUITER",
+                        ApplicationStatus.SCREENED,
+                        "FATUMA RASHID - MOBILE & PWA ENGINEER",
+                        List.of(
+                                "Email: fatuma.rashid@example.com | Location: Zanzibar, Tanzania",
+                                "Summary: Mobile and web engineer with 3 years of experience shipping React web apps, Android clients, and REST integrations.",
+                                "TECHNICAL SKILLS",
+                                "Mobile & Web: React, TypeScript, JavaScript, HTML, CSS, Bootstrap",
+                                "Tooling: REST APIs, Git, Docker, CI/CD",
+                                "EXPERIENCE",
+                                "Frontend & Mobile Developer, Coastal Digital Hub (2023 - Present)",
+                                "- Built cross-device Progressive Web Apps with responsive layouts and REST API caching.",
+                                "EDUCATION & CERTIFICATIONS",
+                                "Bachelor of Science in Information Technology",
+                                "Certifications: Google Associate Android Developer"
+                        )
+                ),
+                new SeedApplicationSpec(
+                        "Senior Java & Spring Boot Engineer",
+                        "Kelvin Nkomo",
+                        "kelvin.nkomo@example.com",
+                        "kelvin_nkomo_java_cv.pdf",
+                        "CANDIDATE",
+                        ApplicationStatus.SCREENED,
+                        "KELVIN NKOMO - JAVA & SPRING DEVELOPER",
+                        List.of(
+                                "Email: kelvin.nkomo@example.com | Location: Mbeya, Tanzania",
+                                "Summary: Backend developer with 3 years of experience writing Java REST APIs and PostgreSQL data layers.",
+                                "TECHNICAL SKILLS",
+                                "Core Stack: Java, Spring Boot, PostgreSQL, REST APIs, JUnit, Git",
+                                "EXPERIENCE",
+                                "Java Developer, Highlands Microfinance Systems (2023 - Present)",
+                                "- Built loan processing endpoints with Spring Boot, JPA, and PostgreSQL.",
+                                "EDUCATION",
+                                "Bachelor of Science in Computer Science"
+                        )
+                ),
+                new SeedApplicationSpec(
+                        "Data & Machine Learning Engineer",
+                        "Grace Mushi",
+                        "grace.mushi@example.com",
+                        "grace_mushi_junior_data.pdf",
+                        "RECRUITER",
+                        ApplicationStatus.REJECTED,
+                        "GRACE MUSHI - JUNIOR DATA ANALYST",
+                        List.of(
+                                "Email: grace.mushi@example.com | Location: Dodoma, Tanzania",
+                                "Summary: Entry-level analyst with 1 year of experience creating SQL reports and exploratory Python notebooks.",
+                                "TECHNICAL SKILLS",
+                                "Analytics: Python, SQL, HTML, CSS",
+                                "EXPERIENCE",
+                                "Data Intern, Central Region Cooperative (2025 - Present)",
+                                "- Prepared monthly sales queries in SQL and spreadsheet summaries.",
+                                "EDUCATION",
+                                "Diploma in Information Technology"
+                        )
+                ),
+                new SeedApplicationSpec(
+                        "Cloud & DevOps Systems Engineer",
+                        "Carol Kiluvia",
+                        "carol.kiluvia@example.com",
+                        "carol_devops_ocr.pdf",
+                        "RECRUITER",
+                        ApplicationStatus.SCREENED,
+                        "CAROL KILUVIA - SYSTEMS & CLOUD ENGINEER",
+                        List.of(
+                                "Email: carol.kiluvia@example.com | Location: Arusha, Tanzania",
+                                "Summary: Infrastructure engineer with 3 years of experience managing Linux servers, PostgreSQL clusters, and Docker deployments.",
+                                "TECHNICAL SKILLS",
+                                "Systems: Docker, PostgreSQL, Linux, Python, CI/CD, Jenkins",
+                                "EXPERIENCE",
+                                "Systems Administrator, Mount Meru Telecom (2023 - Present)",
+                                "- Automated container rollouts and PostgreSQL database backups on Linux hosts.",
+                                "EDUCATION & CERTIFICATIONS",
+                                "Bachelor of Science in Computer Engineering",
+                                "Certifications: Linux Foundation Certified System Administrator"
+                        )
+                ),
+                new SeedApplicationSpec(
+                        "Full-Stack React & Spring Developer",
+                        "Bob Juma",
+                        "bob.juma@example.com",
+                        "bob_junior_cv.pdf",
+                        "CANDIDATE",
+                        ApplicationStatus.REJECTED,
+                        "BOB JUMA - JUNIOR DEVELOPER",
+                        List.of(
+                                "Email: bob.juma@example.com | Location: Morogoro, Tanzania",
+                                "Summary: Junior software developer with 1 year of experience supporting internal web portals and SQL reports.",
+                                "TECHNICAL SKILLS",
+                                "Stack: HTML, CSS, SQL, PostgreSQL, Git",
+                                "EXPERIENCE",
+                                "Junior Developer Intern, Morogoro Tech Hub (2025 - Present)",
+                                "- Maintained static web pages and assisted with PostgreSQL data imports.",
+                                "EDUCATION",
+                                "Diploma in Computer Science"
+                        )
+                )
+        );
 
-            JobPosting fullStackRole = new JobPosting();
-            fullStackRole.setTitle("Full-Stack React & Spring Developer");
-            fullStackRole.setDepartment("Digital Platforms");
-            fullStackRole.setLocation("Dar es Salaam / Remote");
-            fullStackRole.setDescription("Build responsive React + Bootstrap web interfaces backed by secure Spring Boot REST APIs.");
-            fullStackRole.setRequiredSkills("Java, Spring Boot, React, TypeScript, Bootstrap, SQL");
-            fullStackRole.setPreferredSkills("Git, Docker, CI/CD");
-            fullStackRole.setMinExperienceYears(2.0);
-            fullStackRole.setRequiredEducation("Bachelor's Degree");
-            fullStackRole.setRequiredEducationTier(2);
-            fullStackRole.setPreferredCertifications("Scrum Master, Azure Fundamentals");
-            jobPostingRepository.save(fullStackRole);
+        for (SeedApplicationSpec spec : specs) {
+            JobPosting job = jobsByTitle.get(spec.jobTitle().toLowerCase(Locale.ROOT));
+            if (job == null) {
+                continue;
+            }
+            String key = pairKey(spec.candidateEmail(), job.getId());
+            if (existingPairs.contains(key)) {
+                continue;
+            }
 
-            JobPosting cloudRole = new JobPosting();
-            cloudRole.setTitle("Cloud & DevOps Systems Engineer");
-            cloudRole.setDepartment("Infrastructure");
-            cloudRole.setLocation("Dodoma");
-            cloudRole.setDescription("Automate cloud infrastructure, CI/CD pipelines, and containerized database workloads.");
-            cloudRole.setRequiredSkills("Docker, Kubernetes, AWS, Terraform, Linux, CI/CD");
-            cloudRole.setPreferredSkills("Python, PostgreSQL, Jenkins");
-            cloudRole.setMinExperienceYears(3.0);
-            cloudRole.setRequiredEducation("Bachelor's Degree");
-            cloudRole.setRequiredEducationTier(2);
-            cloudRole.setPreferredCertifications("Certified Kubernetes Administrator, AWS Certified");
-            jobPostingRepository.save(cloudRole);
+            byte[] pdfBytes = buildResumePdf(spec.resumeHeader(), spec.resumeLines());
+            CandidateApplication saved = screeningOrchestrator.screenAndPersist(
+                    job,
+                    spec.candidateName(),
+                    spec.candidateEmail(),
+                    pdfBytes,
+                    spec.filename(),
+                    false,
+                    spec.submissionSource()
+            ).application();
+
+            if (spec.targetStatus() != ApplicationStatus.SCREENED) {
+                saved.setStatus(spec.targetStatus());
+                saved.setNotificationStatus("SENT");
+                saved.setNotificationDetail(
+                        "Status email (" + spec.targetStatus().name() + ") sent to " + spec.candidateEmail());
+                applicationRepository.save(saved);
+            }
+            existingPairs.add(key);
         }
+    }
+
+    private String pairKey(String email, Long jobId) {
+        return email.trim().toLowerCase(Locale.ROOT) + "|" + jobId;
+    }
+
+    private byte[] buildResumePdf(String headerTitle, List<String> lines) {
+        try (PDDocument doc = new PDDocument(); ByteArrayOutputStream out = new ByteArrayOutputStream()) {
+            PDType1Font boldFont = new PDType1Font(Standard14Fonts.FontName.HELVETICA_BOLD);
+            PDType1Font bodyFont = new PDType1Font(Standard14Fonts.FontName.HELVETICA);
+
+            PDPage page = new PDPage(PDRectangle.LETTER);
+            doc.addPage(page);
+
+            try (PDPageContentStream cs = new PDPageContentStream(doc, page)) {
+                cs.beginText();
+                cs.setFont(boldFont, 14);
+                cs.setLeading(18f);
+                cs.newLineAtOffset(50, 740);
+                cs.showText(headerTitle);
+                cs.newLine();
+                cs.setFont(bodyFont, 10.5f);
+                cs.setLeading(15f);
+
+                for (String rawLine : lines) {
+                    for (String wrapped : wrapLine(rawLine, 84)) {
+                        cs.showText(wrapped);
+                        cs.newLine();
+                    }
+                }
+                cs.endText();
+            }
+
+            doc.save(out);
+            return out.toByteArray();
+        } catch (IOException ex) {
+            throw new IllegalStateException("Failed to generate seeded PDF resume for " + headerTitle, ex);
+        }
+    }
+
+    private List<String> wrapLine(String text, int maxChars) {
+        if (text.length() <= maxChars) {
+            return List.of(text);
+        }
+        List<String> result = new ArrayList<>();
+        String[] words = text.split("\\s+");
+        StringBuilder current = new StringBuilder();
+        for (String word : words) {
+            if (!current.isEmpty() && current.length() + 1 + word.length() > maxChars) {
+                result.add(current.toString());
+                current.setLength(0);
+            }
+            if (!current.isEmpty()) {
+                current.append(' ');
+            }
+            current.append(word);
+        }
+        if (!current.isEmpty()) {
+            result.add(current.toString());
+        }
+        return result;
+    }
+
+    private record SeedApplicationSpec(
+            String jobTitle,
+            String candidateName,
+            String candidateEmail,
+            String filename,
+            String submissionSource,
+            ApplicationStatus targetStatus,
+            String resumeHeader,
+            List<String> resumeLines
+    ) {
     }
 }
