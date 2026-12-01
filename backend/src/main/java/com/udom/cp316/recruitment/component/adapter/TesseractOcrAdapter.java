@@ -2,7 +2,6 @@ package com.udom.cp316.recruitment.component.adapter;
 
 import com.udom.cp316.recruitment.component.api.OcrEngineComponent;
 import com.udom.cp316.recruitment.exception.OcrProcessingException;
-import com.udom.cp316.recruitment.service.FaultSimulationState;
 import net.sourceforge.tess4j.Tesseract;
 import net.sourceforge.tess4j.TesseractException;
 import org.springframework.beans.factory.annotation.Value;
@@ -15,31 +14,24 @@ import java.nio.file.Paths;
 import java.util.List;
 
 /**
- * CBSE Adapter (Glue Code) wrapping Tesseract OCR via Tess4J 5.x behind OcrEngineComponent.
+ * CBSE Adapter wrapping Tesseract OCR via Tess4J 5.x behind OcrEngineComponent.
  */
 @Component
 public class TesseractOcrAdapter implements OcrEngineComponent {
 
-    private final FaultSimulationState faultSimulationState;
     private final String configuredTessdataPath;
     private final String language;
 
     public TesseractOcrAdapter(
-            FaultSimulationState faultSimulationState,
             @Value("${ocr.tessdata.path:tessdata}") String configuredTessdataPath,
             @Value("${ocr.language:eng}") String language
     ) {
-        this.faultSimulationState = faultSimulationState;
         this.configuredTessdataPath = configuredTessdataPath;
         this.language = language;
     }
 
     @Override
     public String extractTextFromImages(List<BufferedImage> images, String filename) {
-        if (faultSimulationState.isSimulateOcrFailure()) {
-            throw new OcrProcessingException(
-                    "Simulated Tesseract OCR engine failure while processing scanned resume '" + filename + "'.");
-        }
         if (images == null || images.isEmpty()) {
             throw new OcrProcessingException(
                     "No rendered page images provided to Tesseract OCR for '" + filename + "'.");

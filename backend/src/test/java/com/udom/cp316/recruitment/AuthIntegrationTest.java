@@ -18,9 +18,11 @@ import java.util.List;
 import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -97,21 +99,13 @@ class AuthIntegrationTest {
     }
 
     @Test
-    @DisplayName("TC-12: Candidate role is blocked from recruiter-only endpoints (applications, job creation, fault simulator)")
+    @DisplayName("TC-12: Candidate role is blocked from recruiter-only endpoints (applications, job mutations) and removed demo endpoints return 404")
     void candidateCannotAccessRecruiterEndpoints() throws Exception {
         String candidateJwt = loginAndGetToken("candidate@udom.ac.tz", "Candidate123!");
+        String recruiterJwt = loginAndGetToken("recruiter@udom.ac.tz", "Recruiter123!");
+        long jobId = jobPostingRepository.findAll().get(0).getId();
 
         mockMvc.perform(get("/api/applications")
-                        .header("Authorization", "Bearer " + candidateJwt))
-                .andExpect(status().isForbidden());
-
-        mockMvc.perform(post("/api/demo/faults")
-                        .header("Authorization", "Bearer " + candidateJwt)
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"simulateOcrFailure\":true}"))
-                .andExpect(status().isForbidden());
-
-        mockMvc.perform(get("/api/demo/samples")
                         .header("Authorization", "Bearer " + candidateJwt))
                 .andExpect(status().isForbidden());
 
@@ -128,6 +122,20 @@ class AuthIntegrationTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(jobBody))
                 .andExpect(status().isForbidden());
+
+        mockMvc.perform(put("/api/jobs/" + jobId)
+                        .header("Authorization", "Bearer " + candidateJwt)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(jobBody))
+                .andExpect(status().isForbidden());
+
+        mockMvc.perform(delete("/api/jobs/" + jobId)
+                        .header("Authorization", "Bearer " + candidateJwt))
+                .andExpect(status().isForbidden());
+
+        mockMvc.perform(get("/api/demo/faults")
+                        .header("Authorization", "Bearer " + recruiterJwt))
+                .andExpect(status().isNotFound());
     }
 
     @Test

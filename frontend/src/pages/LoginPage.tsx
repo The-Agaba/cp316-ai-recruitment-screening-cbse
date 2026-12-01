@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react';
-import { Alert, Badge, Button, Card, Col, Form, Row, Tab, Tabs } from 'react-bootstrap';
-import { CheckCircle2, KeyRound, Lock, ShieldCheck, UserPlus } from 'lucide-react';
+import { Alert, Button, Card, Col, Form, Row, Tab, Tabs } from 'react-bootstrap';
+import { Lock, UserPlus } from 'lucide-react';
 import axios from 'axios';
 import { authApi } from '../api';
 import type { AuthUser } from '../types';
@@ -26,10 +26,9 @@ export default function LoginPage({ onAuthSuccess }: LoginPageProps) {
       onAuthSuccess(user);
     } catch (err) {
       if (axios.isAxiosError(err) && err.response?.data?.message) {
-        const comp = err.response.data.component ? `[${err.response.data.component}] ` : '';
-        setErrorMsg(`${comp}${err.response.data.message}`);
+        setErrorMsg(err.response.data.message);
       } else {
-        setErrorMsg('Login failed. Ensure the Spring Boot backend is running on port 8080.');
+        setErrorMsg('Unable to sign in. Please verify your credentials and try again.');
       }
     } finally {
       setLoading(false);
@@ -54,71 +53,13 @@ export default function LoginPage({ onAuthSuccess }: LoginPageProps) {
     }
   };
 
-  const quickLogin = async (demoEmail: string, demoPassword: string) => {
-    setEmail(demoEmail);
-    setPassword(demoPassword);
-    setLoading(true);
-    setErrorMsg(null);
-    try {
-      const user = await authApi.login(demoEmail, demoPassword);
-      onAuthSuccess(user);
-    } catch {
-      setErrorMsg('Demo login failed. Verify backend server is running on port 8080.');
-    } finally {
-      setLoading(false);
-    }
-  };
-
   return (
-    <Row className="justify-content-center align-items-stretch py-3 g-4">
-      <Col lg={5}>
-        <Card className="card-shadow h-100 border-0 bg-white">
-          <Card.Body className="p-4 d-flex flex-column justify-content-between">
-            <div>
-              <Badge bg="primary" className="mb-2">CP 316 Assignment 1 - Group 5</Badge>
-              <h4 className="fw-bold mb-2">AI-Assisted Recruitment Screening System</h4>
-              <p className="text-muted small mb-3">
-                A Component-Based Software Engineering (CBSE) recruitment decision-support platform integrating
-                six open-source components with an original Candidate Ranking Engine.
-              </p>
-              <div className="d-flex flex-column gap-2 small">
-                <div className="d-flex align-items-start gap-2">
-                  <CheckCircle2 size={16} className="text-success mt-1 flex-shrink-0" />
-                  <span><strong>Digital & Scanned PDFs:</strong> Apache PDFBox 3.0.3 with automatic Tesseract OCR fallback.</span>
-                </div>
-                <div className="d-flex align-items-start gap-2">
-                  <CheckCircle2 size={16} className="text-success mt-1 flex-shrink-0" />
-                  <span><strong>NLP Extraction:</strong> Apache OpenNLP 2.5.1 skill, degree, and certification recognition.</span>
-                </div>
-                <div className="d-flex align-items-start gap-2">
-                  <CheckCircle2 size={16} className="text-success mt-1 flex-shrink-0" />
-                  <span><strong>Transparent Scoring:</strong> Deterministic rule-based 50/25/15/10 weighting for human review.</span>
-                </div>
-                <div className="d-flex align-items-start gap-2">
-                  <CheckCircle2 size={16} className="text-success mt-1 flex-shrink-0" />
-                  <span><strong>Real Local SMTP & Fault Trace:</strong> Spring Mail + GreenMail outbox and live exception attribution.</span>
-                </div>
-              </div>
-            </div>
-
-            <div className="decision-banner p-3 small mt-4">
-              <div className="fw-semibold d-flex align-items-center gap-1 mb-1">
-                <ShieldCheck size={15} /> Decision-Support & Security Notice
-              </div>
-              <div className="text-muted" style={{ fontSize: '0.8rem' }}>
-                Scores are advisory rule-based NLP evaluations intended for human recruiter review. Candidate self-registration
-                creates isolated CANDIDATE accounts; recruiter accounts are provisioned separately.
-              </div>
-            </div>
-          </Card.Body>
-        </Card>
-      </Col>
-
-      <Col lg={5}>
-        <Card className="card-shadow h-100">
+    <Row className="justify-content-center py-4">
+      <Col xs={12} sm={10} md={7} lg={5} style={{ maxWidth: '460px' }}>
+        <Card className="card-shadow">
           <Card.Body className="p-4">
-            <h5 className="fw-bold mb-1">Account Access</h5>
-            <p className="text-muted small mb-3">Secured by Spring Security 6 + stateless JWT</p>
+            <h4 className="fw-bold mb-1">Welcome to TalentScreen</h4>
+            <p className="text-muted small mb-3">Sign in to your account or create a candidate profile.</p>
 
             {errorMsg && (
               <Alert variant="danger" dismissible onClose={() => setErrorMsg(null)}>
@@ -143,104 +84,84 @@ export default function LoginPage({ onAuthSuccess }: LoginPageProps) {
                 }
               >
                 <Form onSubmit={handleLogin}>
-                  <Form.Group className="mb-3">
+                  <Form.Group className="mb-3" controlId="login-email">
                     <Form.Label className="small fw-semibold">Email Address</Form.Label>
                     <Form.Control
+                      name="email"
                       type="email"
                       required
-                      placeholder="recruiter@udom.ac.tz"
+                      autoComplete="email"
+                      placeholder="name@company.com"
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
                     />
                   </Form.Group>
-                  <Form.Group className="mb-3">
+                  <Form.Group className="mb-3" controlId="login-password">
                     <Form.Label className="small fw-semibold">Password</Form.Label>
                     <Form.Control
+                      name="password"
                       type="password"
                       required
-                      placeholder="Enter password"
+                      autoComplete="current-password"
+                      placeholder="Enter your password"
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
                     />
                   </Form.Group>
-                  <Button type="submit" variant="primary" className="w-100" disabled={loading}>
-                    {loading ? 'Authenticating...' : 'Sign In via Spring Security'}
+                  <Button type="submit" variant="dark" className="w-100" disabled={loading}>
+                    {loading ? 'Signing in...' : 'Sign In'}
                   </Button>
                 </Form>
-
-                <hr className="my-4" />
-                <div className="bg-light p-3 rounded border">
-                  <div className="fw-semibold small mb-1 d-flex align-items-center gap-1">
-                    <KeyRound size={14} /> Local Evaluation Demo Accounts
-                  </div>
-                  <div className="text-muted mb-2" style={{ fontSize: '0.78rem' }}>
-                    Seeded automatically in local development for CP 316 demonstration only:
-                  </div>
-                  <div className="d-flex flex-column gap-2">
-                    <Button
-                      variant="outline-primary"
-                      size="sm"
-                      disabled={loading}
-                      onClick={() => quickLogin('recruiter@udom.ac.tz', 'Recruiter123!')}
-                    >
-                      Demo Recruiter (recruiter@udom.ac.tz)
-                    </Button>
-                    <Button
-                      variant="outline-success"
-                      size="sm"
-                      disabled={loading}
-                      onClick={() => quickLogin('candidate@udom.ac.tz', 'Candidate123!')}
-                    >
-                      Demo Candidate (candidate@udom.ac.tz)
-                    </Button>
-                  </div>
-                </div>
               </Tab>
 
               <Tab
                 eventKey="register"
                 title={
                   <span>
-                    <UserPlus size={14} className="me-1" /> Candidate Sign Up
+                    <UserPlus size={14} className="me-1" /> Create Account
                   </span>
                 }
               >
                 <Form onSubmit={handleRegister}>
-                  <Form.Group className="mb-3">
+                  <Form.Group className="mb-3" controlId="register-fullname">
                     <Form.Label className="small fw-semibold">Full Name</Form.Label>
                     <Form.Control
+                      name="fullName"
                       type="text"
                       required
-                      placeholder="e.g. Daniel Elias"
+                      autoComplete="name"
+                      placeholder="Enter your full name"
                       value={fullName}
                       onChange={(e) => setFullName(e.target.value)}
                     />
                   </Form.Group>
-                  <Form.Group className="mb-3">
+                  <Form.Group className="mb-3" controlId="register-email">
                     <Form.Label className="small fw-semibold">Email Address</Form.Label>
                     <Form.Control
+                      name="email"
                       type="email"
                       required
-                      placeholder="name@udom.ac.tz"
+                      autoComplete="email"
+                      placeholder="name@example.com"
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
                     />
                   </Form.Group>
-                  <Form.Group className="mb-3">
+                  <Form.Group className="mb-3" controlId="register-password">
                     <Form.Label className="small fw-semibold">Password (min 6 characters)</Form.Label>
                     <Form.Control
+                      name="password"
                       type="password"
                       required
                       minLength={6}
+                      autoComplete="new-password"
+                      placeholder="Create a password"
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
                     />
                   </Form.Group>
-                  <div className="text-muted small mb-3">
-                    Public sign-up creates a <strong>CANDIDATE</strong> role account with isolated application access.
-                  </div>
-                  <Button type="submit" variant="success" className="w-100" disabled={loading}>
-                    {loading ? 'Creating Account...' : 'Create Candidate Account'}
+                  <Button type="submit" variant="dark" className="w-100" disabled={loading}>
+                    {loading ? 'Creating account...' : 'Create Candidate Account'}
                   </Button>
                 </Form>
               </Tab>

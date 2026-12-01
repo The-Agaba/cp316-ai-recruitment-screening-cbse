@@ -30,7 +30,7 @@ public class DataSeeder implements CommandLineRunner {
     public void run(String... args) {
         if (!userRepository.existsByEmailIgnoreCase("recruiter@udom.ac.tz")) {
             userRepository.save(new User(
-                    "Recruiter Admin (Group 5)",
+                    "Recruiter Admin",
                     "recruiter@udom.ac.tz",
                     passwordEncoder.encode("Recruiter123!"),
                     UserRole.RECRUITER
@@ -51,7 +51,7 @@ public class DataSeeder implements CommandLineRunner {
             javaRole.setTitle("Senior Java & Spring Boot Engineer");
             javaRole.setDepartment("Software Engineering");
             javaRole.setLocation("Dodoma / Hybrid");
-            javaRole.setDescription("Design and integrate enterprise CBSE backend services using Java 21, Spring Boot, PostgreSQL, and containerization.");
+            javaRole.setDescription("Design and build enterprise backend services using Java 21, Spring Boot, PostgreSQL, and containerization.");
             javaRole.setRequiredSkills("Java, Spring Boot, PostgreSQL, Docker, REST APIs");
             javaRole.setPreferredSkills("AWS, Spring Security, Microservices, JUnit");
             javaRole.setMinExperienceYears(4.0);

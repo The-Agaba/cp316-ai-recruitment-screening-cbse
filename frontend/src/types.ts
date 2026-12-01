@@ -19,19 +19,6 @@ export interface JobPosting {
   preferredCertifications: string;
 }
 
-export interface ComponentTraceEntry {
-  stepOrder: number;
-  componentName: string;
-  componentType: 'REUSED' | 'CUSTOM';
-  interfaceInvoked: string;
-  compositionType: string;
-  inputSummary: string;
-  outputSummary: string;
-  durationMs: number;
-  status: 'SUCCESS' | 'SKIPPED' | 'DEGRADED_FAILURE' | 'FAILED' | string;
-  detail: string;
-}
-
 export interface CandidateApplication {
   id: number;
   jobId: number;
@@ -63,53 +50,8 @@ export interface CandidateApplication {
 
 export interface ScreeningResultResponse {
   application: CandidateApplication;
-  componentTrace: ComponentTraceEntry[];
 }
 
 export interface StatusUpdateResponse {
   application: CandidateApplication;
-  componentTrace: ComponentTraceEntry[];
-}
-
-export interface SampleResumeDescriptor {
-  filename: string;
-  candidateName: string;
-  candidateEmail: string;
-  description: string;
-}
-
-export interface CapturedEmail {
-  sequence: number;
-  from: string;
-  to: string;
-  subject: string;
-  body: string;
-  sentAt: string;
-}
-
-export interface ComponentSpec {
-  name: string;
-  category: string;
-  role: string;
-  version: string;
-  license: string;
-  platform: string;
-  repositoryUrl: string;
-  registryUrl: string;
-  purpose: string;
-  providesInterfaces: string[];
-  requiresInterfaces: string[];
-}
-
-export interface ComponentRegistryResponse {
-  project: string;
-  course: string;
-  institution: string;
-  group: string;
-  components: ComponentSpec[];
-}
-
-export interface FaultStates {
-  simulateOcrFailure: boolean;
-  simulateEmailFailure: boolean;
 }

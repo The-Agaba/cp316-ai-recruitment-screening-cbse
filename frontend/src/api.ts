@@ -2,11 +2,7 @@ import axios from 'axios';
 import type {
   AuthUser,
   CandidateApplication,
-  CapturedEmail,
-  ComponentRegistryResponse,
-  FaultStates,
   JobPosting,
-  SampleResumeDescriptor,
   ScreeningResultResponse,
   StatusUpdateResponse,
 } from './types';
@@ -16,7 +12,7 @@ const api = axios.create({
 });
 
 api.interceptors.request.use((config) => {
-  const raw = localStorage.getItem('cp316_auth');
+  const raw = localStorage.getItem('talentscreen_auth') ?? localStorage.getItem('cp316_auth');
   if (raw) {
     try {
       const user: AuthUser = JSON.parse(raw);
@@ -29,6 +25,18 @@ api.interceptors.request.use((config) => {
   }
   return config;
 });
+
+export interface JobPayload {
+  title: string;
+  department: string;
+  location: string;
+  description: string;
+  requiredSkills: string;
+  preferredSkills: string;
+  minExperienceYears: number;
+  requiredEducation: string;
+  preferredCertifications: string;
+}
 
 export const authApi = {
   login: async (email: string, password: string): Promise<AuthUser> => {
@@ -51,34 +59,11 @@ export const jobsApi = {
     const { data } = await api.get<JobPosting[]>('/jobs');
     return data;
   },
-  create: async (payload: {
-    title: string;
-    department: string;
-    location: string;
-    description: string;
-    requiredSkills: string;
-    preferredSkills: string;
-    minExperienceYears: number;
-    requiredEducation: string;
-    preferredCertifications: string;
-  }): Promise<JobPosting> => {
+  create: async (payload: JobPayload): Promise<JobPosting> => {
     const { data } = await api.post<JobPosting>('/jobs', payload);
     return data;
   },
-  update: async (
-    id: number,
-    payload: {
-      title: string;
-      department: string;
-      location: string;
-      description: string;
-      requiredSkills: string;
-      preferredSkills: string;
-      minExperienceYears: number;
-      requiredEducation: string;
-      preferredCertifications: string;
-    }
-  ): Promise<JobPosting> => {
+  update: async (id: number, payload: JobPayload): Promise<JobPosting> => {
     const { data } = await api.put<JobPosting>(`/jobs/${id}`, payload);
     return data;
   },
@@ -108,45 +93,6 @@ export const applicationsApi = {
   },
   updateStatus: async (id: number, status: 'SCREENED' | 'SHORTLISTED' | 'REJECTED'): Promise<StatusUpdateResponse> => {
     const { data } = await api.patch<StatusUpdateResponse>(`/applications/${id}/status`, { status });
-    return data;
-  },
-};
-
-export const demoApi = {
-  listSamples: async (): Promise<SampleResumeDescriptor[]> => {
-    const { data } = await api.get<SampleResumeDescriptor[]>('/demo/samples');
-    return data;
-  },
-  screenSample: async (
-    sampleFilename: string,
-    jobId: number,
-    sendEmail: boolean
-  ): Promise<ScreeningResultResponse> => {
-    const { data } = await api.post<ScreeningResultResponse>('/demo/samples/screen', null, {
-      params: { sampleFilename, jobId, sendEmail },
-    });
-    return data;
-  },
-  getFaults: async (): Promise<FaultStates> => {
-    const { data } = await api.get<FaultStates>('/demo/faults');
-    return data;
-  },
-  setFaults: async (faults: Partial<FaultStates>): Promise<FaultStates> => {
-    const { data } = await api.post<FaultStates>('/demo/faults', faults);
-    return data;
-  },
-  listEmails: async (): Promise<CapturedEmail[]> => {
-    const { data } = await api.get<CapturedEmail[]>('/demo/emails');
-    return data;
-  },
-  clearEmails: async (): Promise<void> => {
-    await api.delete('/demo/emails');
-  },
-};
-
-export const componentsApi = {
-  getRegistry: async (): Promise<ComponentRegistryResponse> => {
-    const { data } = await api.get<ComponentRegistryResponse>('/components/registry');
     return data;
   },
 };

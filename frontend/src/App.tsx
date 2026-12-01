@@ -1,16 +1,17 @@
 import { useState } from 'react';
 import { Container, Nav, Navbar, Button, Badge } from 'react-bootstrap';
 import { Link, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
-import { Layers, LogOut, ShieldCheck, Users } from 'lucide-react';
+import { Briefcase, LogOut, Users } from 'lucide-react';
 import type { AuthUser } from './types';
 import LoginPage from './pages/LoginPage';
 import DashboardPage from './pages/DashboardPage';
 import CandidatePortalPage from './pages/CandidatePortalPage';
-import ArchitecturePage from './pages/ArchitecturePage';
+
+const AUTH_STORAGE_KEY = 'talentscreen_auth';
 
 export default function App() {
   const [user, setUser] = useState<AuthUser | null>(() => {
-    const raw = localStorage.getItem('cp316_auth');
+    const raw = localStorage.getItem(AUTH_STORAGE_KEY) ?? localStorage.getItem('cp316_auth');
     if (!raw) return null;
     try {
       return JSON.parse(raw) as AuthUser;
@@ -23,12 +24,14 @@ export default function App() {
   const location = useLocation();
 
   const handleAuthSuccess = (authUser: AuthUser) => {
-    localStorage.setItem('cp316_auth', JSON.stringify(authUser));
+    localStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify(authUser));
+    localStorage.removeItem('cp316_auth');
     setUser(authUser);
     navigate(authUser.role === 'RECRUITER' ? '/dashboard' : '/candidate');
   };
 
   const handleLogout = () => {
+    localStorage.removeItem(AUTH_STORAGE_KEY);
     localStorage.removeItem('cp316_auth');
     setUser(null);
     navigate('/login');
@@ -36,19 +39,16 @@ export default function App() {
 
   return (
     <div className="min-vh-100 d-flex flex-column">
-      <Navbar expand="lg" variant="dark" className="udom-navbar shadow-sm">
+      <Navbar expand="lg" variant="dark" className="app-navbar shadow-sm">
         <Container fluid="xl" className="flex-wrap">
           <Navbar.Brand
             as={Link}
             to="/"
-            className="d-flex align-items-center gap-2 fw-semibold fs-6 me-2 text-truncate"
+            className="d-flex align-items-center gap-2 fw-semibold fs-6 me-3 text-truncate"
             style={{ minWidth: 0, maxWidth: 'calc(100% - 64px)' }}
           >
-            <ShieldCheck size={20} className="flex-shrink-0" />
-            <span className="text-truncate">AI-Assisted Recruitment Screening</span>
-            <Badge bg="info" text="dark" className="ms-1 d-none d-sm-inline-block flex-shrink-0">
-              CP 316 Group 5
-            </Badge>
+            <Briefcase size={18} className="flex-shrink-0" />
+            <span className="text-truncate">TalentScreen</span>
           </Navbar.Brand>
           <Navbar.Toggle aria-controls="main-nav" />
           <Navbar.Collapse id="main-nav">
@@ -61,28 +61,19 @@ export default function App() {
                   className="text-nowrap d-flex align-items-center"
                 >
                   <Users size={15} className="me-1 flex-shrink-0" />
-                  <span>Recruiter Workspace</span>
+                  <span>Recruiter Dashboard</span>
                 </Nav.Link>
               )}
-              {user && (
+              {user?.role === 'CANDIDATE' && (
                 <Nav.Link
                   as={Link}
                   to="/candidate"
                   active={location.pathname === '/candidate'}
                   className="text-nowrap"
                 >
-                  Candidate Portal
+                  My Applications
                 </Nav.Link>
               )}
-              <Nav.Link
-                as={Link}
-                to="/architecture"
-                active={location.pathname === '/architecture'}
-                className="text-nowrap d-flex align-items-center"
-              >
-                <Layers size={15} className="me-1 flex-shrink-0" />
-                <span>Component Registry</span>
-              </Nav.Link>
             </Nav>
             <Nav className="align-items-lg-center gap-2 mt-2 mt-lg-0">
               {user ? (
@@ -130,9 +121,14 @@ export default function App() {
             />
             <Route
               path="/candidate"
-              element={user ? <CandidatePortalPage user={user} /> : <Navigate to="/login" replace />}
+              element={
+                user?.role === 'CANDIDATE' ? (
+                  <CandidatePortalPage user={user} />
+                ) : (
+                  <Navigate to={user ? '/dashboard' : '/login'} replace />
+                )
+              }
             />
-            <Route path="/architecture" element={<ArchitecturePage />} />
             <Route
               path="*"
               element={
@@ -147,7 +143,7 @@ export default function App() {
       </main>
 
       <footer className="bg-white border-top py-3 text-center text-muted small">
-        The University of Dodoma (CIVE - DoCSE) | CP 316: Selected Topics in Software Engineering | Assignment 1 (Group 5)
+        TalentScreen Recruitment Platform
       </footer>
     </div>
   );

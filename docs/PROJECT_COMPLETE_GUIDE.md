@@ -45,24 +45,19 @@ From an academic **Component-Based Software Engineering (CBSE)** perspective, th
 
 ```mermaid
 flowchart TB
-    subgraph Client["Presentation Tier (React 19 + TypeScript + Vite + Bootstrap 5)"]
+    subgraph Client["Presentation Tier (TalentScreen - React 19 + TypeScript + Vite + Bootstrap 5)"]
         LP["LoginPage (/login)"]
         DP["DashboardPage (/dashboard - RECRUITER)"]
-        CP["CandidatePortalPage (/candidate - Authenticated)"]
-        AP["ArchitecturePage (/architecture - Public)"]
-        CT["ComponentTracePanel (Visual Stepper)"]
-        DP --> CT
-        CP --> CT
+        CP["CandidatePortalPage (/candidate - CANDIDATE)"]
     end
 
     subgraph API["REST API & Security Tier (Spring Boot 3.4.3 / Java 21)"]
         SEC["Spring Security 6 + JwtAuthenticationFilter (BCrypt + Stateless JWT + RBAC)"]
+        HC["HealthController (/api/health)"]
         AC["AuthController (/api/auth)"]
         JC["JobController (/api/jobs)"]
         APC["ApplicationController (/api/applications)"]
-        DC["DemoController (/api/demo)"]
-        CIC["ComponentInfoController (/api/components/registry)"]
-        GEH["GlobalExceptionHandler (Structured JSON + Partial Trace)"]
+        GEH["GlobalExceptionHandler (Structured Error JSON + 404 Handling)"]
     end
 
     subgraph CBSE["CBSE Orchestration & Component Layer"]
@@ -74,20 +69,18 @@ flowchart TB
         MAIL["SpringMailNotificationAdapter (Spring Mail 3.4.3)"]
     end
 
-    subgraph Infra["Persistence & Local Infrastructure"]
+    subgraph Infra["Persistence & Infrastructure"]
         DB[("H2 PostgreSQL-Mode / PostgreSQL 16")]
-        SMTP["Embedded GreenMail SMTP (Port 3025)"]
+        SMTP["Embedded GreenMail SMTP (Dev) / External SMTP Relay (Prod)"]
         TESS["backend/tessdata/eng.traineddata"]
     end
 
     Client -->|"HTTP/JSON + Bearer JWT (Vite Proxy /api -> :8080)"| SEC
+    SEC --> HC
     SEC --> AC
     SEC --> JC
     SEC --> APC
-    SEC --> DC
-    SEC --> CIC
     APC --> ORCH
-    DC --> ORCH
     ORCH --> PDF
     ORCH --> OCR
     ORCH --> NLP
@@ -333,23 +326,21 @@ Every result includes an explicit advisory note: `"Advisory rule-based NLP-assis
   * `config/` (2 classes): `DataSeeder` (seeds 2 demo accounts and 3 realistic UDOM/industry job postings), `EmbeddedSmtpConfig` (starts local GreenMail SMTP server on port `3025` and exposes captured emails).
 
 ### 5.2 Frontend Structure (`frontend/src/`)
-* **React 19 + TypeScript + Vite 6 + Bootstrap 5 + React-Bootstrap + Lucide Icons** (`10` source files):
-  * `App.tsx`: Top navigation bar, role-based routing (`/login`, `/dashboard`, `/candidate`, `/architecture`), persistent JWT session in `localStorage` (`cp316_auth`).
-  * `pages/LoginPage.tsx`: Login and Candidate registration form, plus quick-fill demo credential buttons for Recruiter and Candidate.
-  * `pages/DashboardPage.tsx`: Recruiter workspace with Job Management (Create, Edit, Delete with 409 conflict guard), Resume Upload & One-Click Sample Resume Screening, Ranked Candidates table with score breakdowns and Shortlist/Reject actions, GreenMail Email Outbox viewer, and CBSE Fault Simulator toggles (OCR failure / SMTP failure).
-  * `pages/CandidatePortalPage.tsx`: Candidate self-service portal to browse open jobs, upload a PDF resume (strictly scoped to the logged-in candidate's email), and inspect personal application statuses and screening trace.
-  * `pages/ArchitecturePage.tsx`: Live CBSE Component Registry fetched from `GET /api/components/registry`, displaying each component's version, license, GitHub repository link, Provides interfaces, and Requires interfaces.
-  * `components/ComponentTracePanel.tsx`: Visual pipeline stepper rendering the real backend `componentTrace` array with color-coded badges (`SUCCESS`, `SKIPPED`, `FAILED`, `DEGRADED_FAILURE`), timing in ms, composition pattern, and input/output summaries.
-  * `api.ts` & `types.ts`: Typed fetch client with automatic `Authorization: Bearer <token>` injection and structured error propagation.
+* **React 19 + TypeScript + Vite 6 + Bootstrap 5 + React-Bootstrap + Lucide Icons** (`8` production source files):
+  * `App.tsx`: Clean `TalentScreen` navigation bar, strictly role-scoped routing (`/login`, `/dashboard` for `RECRUITER`, `/candidate` for `CANDIDATE`), single-row responsive navbar layout, and persistent JWT session in `localStorage` (`talentscreen_auth`).
+  * `pages/LoginPage.tsx`: Clean centered Sign In and Candidate Sign Up card with accessible `controlId`/`name` fields and user-facing error messages.
+  * `pages/DashboardPage.tsx`: Recruiter dashboard with 4-metric KPI summary, Job Postings CRUD (Create, Edit, Delete with `409` guard), PDF Resume Upload & Screening, ranked Candidates leaderboard with expandable score breakdowns, and Shortlist/Reject email confirmation dialogs.
+  * `pages/CandidatePortalPage.tsx`: Candidate self-service portal to browse open jobs, upload a PDF resume (strictly scoped to the logged-in candidate's email), and inspect personal application statuses and score breakdowns.
+  * `api.ts` & `types.ts`: Typed fetch client with automatic `Authorization: Bearer <token>` injection and clean domain types.
 
 ### 5.3 REST API Reference
 
 | Method & Endpoint | Access | Purpose |
 | --- | --- | --- |
+| `GET /api/health` | Public | Production health probe returning `{"status":"UP"}`. |
 | `POST /api/auth/login` | Public | Authenticate user (`email`, `password`) and receive JWT + role. |
 | `POST /api/auth/register` | Public | Register a new `CANDIDATE` account (`RECRUITER` self-registration is blocked with HTTP `403`). |
 | `GET /api/auth/me` | Authenticated | Return current authenticated user email. |
-| `GET /api/components/registry` | Public | Return metadata, licenses, GitHub links, and Provides/Requires interfaces for all CBSE components. |
 | `GET /api/jobs` / `GET /api/jobs/{id}` | Public | List all job postings or fetch one by ID. |
 | `POST /api/jobs` | `RECRUITER` | Create a new job posting (`201 Created`). |
 | `PUT /api/jobs/{id}` | `RECRUITER` | Update an existing job posting (`200 OK`). |
@@ -359,10 +350,6 @@ Every result includes an explicit advisory note: `"Advisory rule-based NLP-assis
 | `GET /api/applications/my` | Authenticated | List applications belonging to the logged-in candidate. |
 | `GET /api/applications/{id}` | Authenticated | View a single application (candidates can only view their own; others get `403`). |
 | `PATCH /api/applications/{id}/status` | `RECRUITER` | Update application status (`SCREENED`, `SHORTLISTED`, `REJECTED`) and dispatch SMTP email. |
-| `GET /api/demo/samples` | `RECRUITER` | List the 4 bundled demo resumes in `sample-resumes/`. |
-| `POST /api/demo/samples/screen` | `RECRUITER` | Screen one of the bundled sample resumes in one click. |
-| `GET /api/demo/emails` / `DELETE /api/demo/emails` | `RECRUITER` | View or clear emails captured by the embedded GreenMail SMTP server. |
-| `GET /api/demo/faults` / `POST /api/demo/faults` | `RECRUITER` | Inspect or toggle simulated OCR (`502`) and SMTP (`DEGRADED_FAILURE`) faults. |
 
 ---
 
@@ -385,58 +372,54 @@ Located in `backend/src/test/java/com/udom/cp316/recruitment/`:
 * Candidate data isolation: non-recruiter users cannot spoof another email when submitting resumes (`effectiveEmail = authentication.getName()`) and cannot read another candidate's application by ID.
 * Upload safety: 10 MB multipart limit, strict `%PDF-` header check, PDFBox text extraction bounded to 25 pages, and OCR rendering bounded to 5 pages.
 
-### 6.3 Live Browser Verification & UI Screenshots
-Full end-to-end verification was executed in Google Chrome (via Chrome DevTools MCP) against the live Vite frontend (`http://localhost:5173`) and Spring Boot backend (`http://127.0.0.1:8080`):
-* **Login & Auth Workflows:** Recruiter and Candidate login, sign out, and Candidate RBAC redirect from `/dashboard` to `/candidate` all passed with `0` unexpected JS console errors and `0` unexpected failed network requests (`1` intentional HTTP `400` triggered by the `invalid_corrupt_resume.txt` exception demo).
-* **Recruiter Workflows:** Job CRUD (create, edit, delete), digital PDF screening (`Alice Mwita`, `92.2/100`, `PDFBOX_TEXT`, OCR `SKIPPED`), scanned OCR PDF screening (`Carol Kiluvia`, `53.7/100`, `TESSERACT_OCR`), invalid PDF rejection (`INVALID_RESUME_FORMAT`), Shortlist/Reject status updates, GreenMail SMTP Outbox inspection, Fault Simulator SMTP degradation (`DEGRADED_FAILURE` on `Bob Juma`) with reset, and the 8-component Registry page (`/architecture`) all passed.
-* **UI Bugs Discovered & Fixed:**
-  1. Fixed horizontal navbar overflow on `390x844` mobile viewports and desktop link wrapping at `1440x900` in `frontend/src/App.tsx`.
-  2. Fixed `Min Experience (Years)` form state persistence, `max={50}` bound, and `<Form.Group controlId>` accessibility associations in the Job Posting modal in `frontend/src/pages/DashboardPage.tsx`.
-  3. Post-fix regression tests confirmed single-row navbars on both Mobile (`390x844`) and Desktop (`1440x900`), persisted `Min Experience (25%): 3 yrs` on newly created jobs, `18/18` passing backend tests, and a clean frontend production build.
+### 6.3 Live Browser Verification & Cleaned UI Screenshots
+Full end-to-end verification was executed in Google Chrome (via Chrome DevTools MCP) against the cleaned **TalentScreen** UI (`http://localhost:5173`) and Spring Boot backend (`http://127.0.0.1:8080`):
+* **Removed Non-User-Facing Clutter & Test Hooks:** Removed `DemoController` (`/api/demo/**`), `ComponentInfoController` (`/api/components/**`), `FaultSimulationState`, `ArchitecturePage`, `ComponentTracePanel`, demo quick-login buttons, academic/course footers and notices, and excessive UI color accents.
+* **Purified CBSE Adapters:** `TesseractOcrAdapter` and `SpringMailNotificationAdapter` now adhere strictly to standard Adapter patterns without embedded test-toggle flags; integration tests `TC-09` and `TC-10` now verify failure paths cleanly via `ReflectionTestUtils` and real `GreenMail.stop()`.
 
 #### 1. Login Page (`Desktop 1440x900`)
 ![Login Page](screenshots/01_login_page.png)
 
-#### 2. Recruiter Workspace Dashboard (`Desktop 1440x900`, Post-Fix)
+#### 2. Recruiter Dashboard (`Desktop 1440x900`)
 ![Recruiter Dashboard](screenshots/02_recruiter_dashboard.png)
 
-#### 3. Resume Screening Result & Live CBSE Component Trace (`Alice Mwita Digital PDF`)
-![Screening Trace](screenshots/03_screening_trace.png)
+#### 3. Candidate Portal (`Desktop 1440x900`)
+![Candidate Portal](screenshots/03_candidate_portal.png)
 
-#### 4. CBSE Component Registry (`/architecture`)
-![CBSE Component Registry](screenshots/04_component_registry.png)
+#### 4. Tablet Responsiveness Check (`768x1024`)
+![Tablet Responsive Layout](screenshots/04_tablet_responsive.png)
 
-#### 5. Candidate Portal (`/candidate`)
-![Candidate Portal](screenshots/05_candidate_portal.png)
-
-#### 6. Tablet Responsiveness Check (`768x1024`)
-![Tablet Responsive Layout](screenshots/06_tablet_responsive.png)
-
-#### 7. Mobile Responsiveness Check (`390x844`, Post-Fix)
-![Mobile Responsive Layout](screenshots/07_mobile_responsive.png)
+#### 5. Mobile Responsiveness Check (`390x844`)
+![Mobile Responsive Layout](screenshots/05_mobile_responsive.png)
 
 ---
 
 ## 7. Step-by-Step Live Demonstration Script (For Your Presentation)
 
-### Demo Credentials
+### Seeded Local Accounts
 * **Recruiter:** `recruiter@udom.ac.tz` / `Recruiter123!`
 * **Candidate:** `candidate@udom.ac.tz` / `Candidate123!`
 
 ### Recommended 5-Minute Live Demo Flow
-1. **Start on the CBSE Component Registry (`/architecture`):** Point out the 6 reused open-source components (with real versions, licenses, and GitHub URLs) alongside Group 5's custom `CandidateRankingEngine` and `ResumeScreeningOrchestrator`.
-2. **Sign in as Recruiter (`/login` -> `/dashboard`):** Show the 3 seeded job postings and demonstrate creating/editing a job posting.
-3. **Screen a Digital PDF (`alice_senior_java_dev.pdf`):** Show that Alice scores ~`92.17/100` (`SHORTLIST`). Open the **Component Trace Panel** and point out that `Apache PDFBox` succeeded (`PDFBOX_TEXT`) and `Tesseract OCR` was cleanly `SKIPPED` (`0 ms`).
-4. **Screen a Scanned Image-Only PDF (`carol_scanned_resume.pdf`):** Open the **Component Trace Panel** again and show that PDFBox detected `< 30` embedded characters, rendered the page at 220 DPI, and invoked `Tesseract OCR` (`SUCCESS`), allowing OpenNLP and the Ranking Engine to score Carol (~`53.67/100`).
-5. **Trigger an Exception (`invalid_corrupt_resume.txt`):** Show the HTTP `400` structured error response attributing the failure to `Apache PDFBox` with a partial trace (`FAILED`).
-6. **Demonstrate Fault Tolerance (Fault Simulator):**
-   * Toggle **Simulate Email Failure** ON and screen `bob_junior_dev.pdf`. Show that the application STILL succeeds (`201 Created`) while `Spring Mail` reports `DEGRADED_FAILURE` (graceful degradation in Additive composition).
-   * Reset faults to OFF, click **Shortlist** on Alice, and open the **Email Outbox** to show real MIME emails captured by GreenMail.
-7. **Demonstrate Security & RBAC:** Sign out, sign in as **Candidate** (`candidate@udom.ac.tz`), and show that the Recruiter Workspace is hidden and candidate access is strictly restricted to their own applications.
+1. **Sign in as Recruiter (`/login` -> `/dashboard`):** Enter `recruiter@udom.ac.tz` / `Recruiter123!`. Show the clean KPI strip, Job Postings manager, and create/edit a job posting.
+2. **Screen a Digital PDF (`sample-resumes/alice_senior_java_dev.pdf`):** Upload Alice's PDF through the **Screen Candidate Resume** card. Show her high match score (~`92.2/100`, `SHORTLIST`) and expand her row to explain Skills (50%), Experience (25%), Education (15%), and Certifications (10%).
+3. **Screen a Scanned Image-Only PDF (`sample-resumes/carol_scanned_resume.pdf`):** Upload Carol's image-only PDF to demonstrate that `Apache PDFBox` detects `< 30` embedded chars, rasterizes pages at 220 DPI, and delegates cleanly to `Tesseract OCR`.
+4. **Shortlist & Notify:** Click **Shortlist** on a candidate and confirm to trigger a real SMTP notification via `Spring Mail`.
+5. **Candidate Role Isolation:** Sign out, sign in as Candidate (`candidate@udom.ac.tz`), and verify that `/dashboard` redirects back to `/candidate` and candidate submissions are strictly scoped to their own account.
+6. **Verify CBSE Architecture & Fault Handling:** Show `deliverables/01_Technical_Report.pdf`, the UML Component Diagram (`deliverables/assets/uml-component-diagram.png`), and run `mvn test` (`18/18` passing, including `TC-07` through `TC-10` for PDF/OCR/SMTP exceptions).
 
 ---
 
-## 8. Likely Viva / Presentation Questions & Answers
+## 8. Production Readiness & What Is Missing / Action Items
+
+1. **Production Secrets & Seed Control:** Override `APP_JWT_SECRET`, `SPRING_DATASOURCE_PASSWORD`, and `SPRING_MAIL_PASSWORD`, set `APP_MAIL_EMBEDDED=false` to use a real SMTP relay (SES, Postmark, SMTP2GO), and guard or disable `DataSeeder` default demo accounts in production profiles.
+2. **PostgreSQL & Versioned Migrations:** Enable `--spring.profiles.active=postgres` with PostgreSQL 16 and replace Hibernate `ddl-auto=update` with Flyway or Liquibase migrations.
+3. **HTTPS Reverse Proxy:** Serve the production `frontend/dist/` bundle behind Nginx/Caddy/Cloudflare with TLS and tighten `APP_CORS_ALLOWED_ORIGINS`.
+4. **Dynamic OpenNLP Dictionaries & Audit Trail:** Move the static skill/certification lists in `OpenNlpSkillExtractorAdapter` into configurable storage and persist a timestamped recruiter audit trail for status transitions.
+
+---
+
+## 9. Likely Viva / Presentation Questions & Answers
 
 **Q1: Why is this considered Component-Based Software Engineering (CBSE) and not just a normal web app?**  
 **A:** Every major technical capability (PDF parsing, OCR, NLP tokenization, authentication, email delivery, responsive UI) is fulfilled by an independent, reusable off-the-shelf component wrapped behind explicit Java `Provides`/`Requires` interfaces (`component/api/`). The orchestrator (`ResumeScreeningOrchestrator`) composes these components using Sequential, Hierarchical, and Additive patterns without depending on vendor internals, while Group 5 authored the domain-specific `CandidateRankingEngine`.
@@ -458,7 +441,7 @@ Full end-to-end verification was executed in Google Chrome (via Chrome DevTools 
 
 ---
 
-## 9. Related Deliverables in This Repository
+## 10. Related Deliverables in This Repository
 
 * [README.md](../README.md) - Quickstart, architecture overview, configuration, and troubleshooting.
 * [THIRD_PARTY_LICENSES.md](../THIRD_PARTY_LICENSES.md) - Full license attribution for all reused components.

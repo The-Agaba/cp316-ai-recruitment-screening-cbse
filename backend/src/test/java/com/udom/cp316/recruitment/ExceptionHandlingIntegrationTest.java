@@ -1,8 +1,9 @@
 package com.udom.cp316.recruitment;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.icegreen.greenmail.util.GreenMail;
+import com.udom.cp316.recruitment.component.api.OcrEngineComponent;
 import com.udom.cp316.recruitment.repository.JobPostingRepository;
-import com.udom.cp316.recruitment.service.FaultSimulationState;
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.pdmodel.PDPage;
 import org.junit.jupiter.api.AfterEach;
@@ -15,6 +16,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 
@@ -44,14 +46,17 @@ class ExceptionHandlingIntegrationTest {
     private JobPostingRepository jobPostingRepository;
 
     @Autowired
-    private FaultSimulationState faultSimulationState;
+    private OcrEngineComponent ocrEngineComponent;
+
+    @Autowired
+    private GreenMail greenMail;
 
     private String jwt;
     private Long jobId;
 
     @BeforeEach
     void setUp() throws Exception {
-        faultSimulationState.resetAll();
+        ReflectionTestUtils.setField(ocrEngineComponent, "language", "eng");
         String loginBody = objectMapper.writeValueAsString(Map.of(
                 "email", "recruiter@udom.ac.tz",
                 "password", "Recruiter123!"
@@ -66,7 +71,10 @@ class ExceptionHandlingIntegrationTest {
 
     @AfterEach
     void tearDown() {
-        faultSimulationState.resetAll();
+        ReflectionTestUtils.setField(ocrEngineComponent, "language", "eng");
+        if (!greenMail.isRunning()) {
+            greenMail.start();
+        }
     }
 
     @Test
@@ -111,9 +119,10 @@ class ExceptionHandlingIntegrationTest {
     }
 
     @Test
-    @DisplayName("TC-09: Simulated Tesseract OCR failure returns HTTP 502 OcrProcessingException with partial trace")
+    @DisplayName("TC-09: Missing OCR tessdata returns HTTP 502 OcrProcessingException with partial trace")
     void simulatedOcrFailureReturns502() throws Exception {
-        faultSimulationState.setSimulateOcrFailure(true);
+        ReflectionTestUtils.setField(ocrEngineComponent, "language", "missing_lang");
+
         byte[] scannedPdf = ResumeParsingIntegrationTest.createImageOnlyPdf(List.of(
                 "SCANNED TEST RESUME",
                 "Java Spring Boot Docker"
@@ -134,7 +143,7 @@ class ExceptionHandlingIntegrationTest {
     }
 
     @Test
-    @DisplayName("TC-10: Simulated SMTP EmailDeliveryException degrades gracefully while preserving status update")
+    @DisplayName("TC-10: Unavailable SMTP relay throws EmailDeliveryException and degrades gracefully while preserving status update")
     void simulatedEmailFailureDegradesGracefully() throws Exception {
         byte[] pdf = ResumeParsingIntegrationTest.createDigitalPdf(List.of(
                 "DANNY TEST",
@@ -155,7 +164,7 @@ class ExceptionHandlingIntegrationTest {
         long appId = objectMapper.readTree(screenResult.getResponse().getContentAsString())
                 .get("application").get("id").asLong();
 
-        faultSimulationState.setSimulateEmailFailure(true);
+        greenMail.stop();
 
         mockMvc.perform(patch("/api/applications/" + appId + "/status")
                         .contentType(MediaType.APPLICATION_JSON)

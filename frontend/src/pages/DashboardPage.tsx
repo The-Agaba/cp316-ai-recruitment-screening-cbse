@@ -12,33 +12,10 @@ import {
   Spinner,
   Table,
 } from 'react-bootstrap';
-import {
-  AlertOctagon,
-  Briefcase,
-  Check,
-  Edit3,
-  FileText,
-  Info,
-  Mail,
-  Plus,
-  RefreshCw,
-  Search,
-  Sparkles,
-  Trash2,
-  Upload,
-  X,
-} from 'lucide-react';
+import { Briefcase, Check, Edit3, Plus, Search, Trash2, Upload, X } from 'lucide-react';
 import axios from 'axios';
-import { applicationsApi, demoApi, jobsApi } from '../api';
-import ComponentTracePanel from '../components/ComponentTracePanel';
-import type {
-  CandidateApplication,
-  CapturedEmail,
-  ComponentTraceEntry,
-  FaultStates,
-  JobPosting,
-  SampleResumeDescriptor,
-} from '../types';
+import { applicationsApi, jobsApi } from '../api';
+import type { CandidateApplication, JobPosting } from '../types';
 
 const EMPTY_JOB_FORM = {
   title: '',
@@ -56,13 +33,6 @@ export default function DashboardPage() {
   const [jobs, setJobs] = useState<JobPosting[]>([]);
   const [selectedJobId, setSelectedJobId] = useState<number>(0);
   const [applications, setApplications] = useState<CandidateApplication[]>([]);
-  const [samples, setSamples] = useState<SampleResumeDescriptor[]>([]);
-  const [faults, setFaults] = useState<FaultStates>({
-    simulateOcrFailure: false,
-    simulateEmailFailure: false,
-  });
-  const [emails, setEmails] = useState<CapturedEmail[]>([]);
-  const [trace, setTrace] = useState<ComponentTraceEntry[]>([]);
 
   const [candidateName, setCandidateName] = useState('');
   const [candidateEmail, setCandidateEmail] = useState('');
@@ -86,20 +56,11 @@ export default function DashboardPage() {
     app: CandidateApplication;
     nextStatus: 'SHORTLISTED' | 'REJECTED';
   } | null>(null);
-  const [showOutboxModal, setShowOutboxModal] = useState(false);
 
   const loadWorkspace = useCallback(async () => {
     try {
-      const [jobList, sampleList, faultData, emailData] = await Promise.all([
-        jobsApi.list(),
-        demoApi.listSamples(),
-        demoApi.getFaults(),
-        demoApi.listEmails(),
-      ]);
+      const jobList = await jobsApi.list();
       setJobs(jobList);
-      setSamples(sampleList);
-      setFaults(faultData);
-      setEmails(emailData);
       if (jobList.length > 0) {
         setSelectedJobId((prev) => (prev === 0 || !jobList.some((j) => j.id === prev) ? jobList[0].id : prev));
       } else {
@@ -108,8 +69,8 @@ export default function DashboardPage() {
     } catch {
       setAlertInfo({
         variant: 'danger',
-        title: 'Backend Connection Error',
-        detail: 'Could not reach Spring Boot API on http://localhost:8080.',
+        title: 'Connection Error',
+        detail: 'Unable to load job postings. Please ensure the backend service is available.',
       });
     }
   }, []);
@@ -124,7 +85,7 @@ export default function DashboardPage() {
       });
       setApplications(list);
     } catch {
-      // Handled by workspace error if backend unavailable
+      // Handled if backend unavailable
     } finally {
       setLoadingList(false);
     }
@@ -140,26 +101,17 @@ export default function DashboardPage() {
 
   const handleApiError = (err: unknown, fallbackTitle: string) => {
     if (axios.isAxiosError(err) && err.response?.data) {
-      const d = err.response.data as {
-        component?: string;
-        errorCode?: string;
-        message?: string;
-        status?: number;
-        componentTrace?: ComponentTraceEntry[];
-      };
-      if (d.componentTrace && d.componentTrace.length > 0) {
-        setTrace(d.componentTrace);
-      }
+      const d = err.response.data as { message?: string };
       setAlertInfo({
         variant: 'danger',
-        title: `${d.component || 'Component'} Error (${d.errorCode || d.status || 'ERROR'})`,
-        detail: d.message || 'An unexpected component error occurred.',
+        title: fallbackTitle,
+        detail: d.message || 'The request could not be completed.',
       });
     } else {
       setAlertInfo({
         variant: 'danger',
         title: fallbackTitle,
-        detail: 'Request failed. Please check backend connectivity.',
+        detail: 'Request failed. Please check connectivity and try again.',
       });
     }
   };
@@ -170,7 +122,7 @@ export default function DashboardPage() {
     if (resumeFile.size > 10 * 1024 * 1024) {
       setAlertInfo({
         variant: 'danger',
-        title: 'File Validation Error',
+        title: 'File Too Large',
         detail: 'Selected file exceeds the 10 MB upload limit.',
       });
       return;
@@ -186,44 +138,21 @@ export default function DashboardPage() {
       formData.append('file', resumeFile);
 
       const res = await applicationsApi.screenUpload(formData);
-      setTrace(res.componentTrace);
-      const degraded = res.application.notificationStatus === 'FAILED';
+      const emailNote =
+        res.application.notificationStatus === 'FAILED'
+          ? ' Confirmation email could not be delivered.'
+          : '';
       setAlertInfo({
-        variant: degraded ? 'warning' : 'success',
-        title: degraded ? 'Resume Screened (SMTP Degraded Safely)' : 'Resume Screened Successfully',
-        detail: `${res.application.candidateName} scored ${res.application.totalScore.toFixed(1)}/100 (${res.application.recommendation}) via ${res.application.extractionMethod}.`,
+        variant: 'success',
+        title: `Screened ${res.application.candidateName}`,
+        detail: `Score: ${res.application.totalScore.toFixed(1)} / 100 (${res.application.recommendation}).${emailNote}`,
       });
       setCandidateName('');
       setCandidateEmail('');
       setResumeFile(null);
       await loadApplications();
-      setEmails(await demoApi.listEmails());
     } catch (err) {
       handleApiError(err, 'Resume Screening Failed');
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const handleSampleScreen = async (sampleFilename: string) => {
-    if (!selectedJobId) return;
-    setBusy(true);
-    setAlertInfo(null);
-    try {
-      const res = await demoApi.screenSample(sampleFilename, selectedJobId, sendEmailOnScreen);
-      setTrace(res.componentTrace);
-      const degraded = res.application.notificationStatus === 'FAILED';
-      setAlertInfo({
-        variant: degraded ? 'warning' : 'success',
-        title: degraded
-          ? `Sample Screened with Recoverable SMTP Failure: ${res.application.candidateName}`
-          : `Sample Screened: ${res.application.candidateName}`,
-        detail: `Score: ${res.application.totalScore.toFixed(1)}/100 | Method: ${res.application.extractionMethod} | Email: ${res.application.notificationStatus}`,
-      });
-      await loadApplications();
-      setEmails(await demoApi.listEmails());
-    } catch (err) {
-      handleApiError(err, 'Sample Screening Exception Caught');
     } finally {
       setBusy(false);
     }
@@ -234,33 +163,21 @@ export default function DashboardPage() {
     const { app, nextStatus } = statusConfirmTarget;
     setStatusConfirmTarget(null);
     setBusy(true);
-    setAlertInfo(null);
     try {
       const res = await applicationsApi.updateStatus(app.id, nextStatus);
-      setTrace(res.componentTrace);
-      const degraded = res.application.notificationStatus === 'FAILED';
       setAlertInfo({
-        variant: degraded ? 'warning' : 'success',
-        title: degraded
-          ? `Status Updated (${nextStatus}) with Recoverable SMTP Failure`
-          : `Candidate ${nextStatus} and Notified via SMTP`,
-        detail: res.application.notificationDetail,
+        variant: res.application.notificationStatus === 'FAILED' ? 'warning' : 'success',
+        title: `Candidate ${nextStatus === 'SHORTLISTED' ? 'Shortlisted' : 'Rejected'}`,
+        detail:
+          res.application.notificationStatus === 'SENT'
+            ? `Updated ${app.candidateName} and sent a notification email.`
+            : `Updated ${app.candidateName} (${res.application.notificationDetail}).`,
       });
       await loadApplications();
-      setEmails(await demoApi.listEmails());
     } catch (err) {
       handleApiError(err, 'Status Update Failed');
     } finally {
       setBusy(false);
-    }
-  };
-
-  const toggleFault = async (field: keyof FaultStates, value: boolean) => {
-    try {
-      const updated = await demoApi.setFaults({ [field]: value });
-      setFaults(updated);
-    } catch (err) {
-      handleApiError(err, 'Fault Simulator Error');
     }
   };
 
@@ -299,10 +216,10 @@ export default function DashboardPage() {
       setAlertInfo({
         variant: 'success',
         title: editingJobId ? 'Job Posting Updated' : 'Job Posting Created',
-        detail: `${editingJobId ? 'Updated' : 'Created'} '${saved.title}' (ID ${saved.id}).`,
+        detail: `${editingJobId ? 'Updated' : 'Created'} "${saved.title}".`,
       });
     } catch (err) {
-      handleApiError(err, 'Save Job Failed');
+      handleApiError(err, 'Unable to Save Job');
     } finally {
       setBusy(false);
     }
@@ -319,10 +236,10 @@ export default function DashboardPage() {
       setAlertInfo({
         variant: 'success',
         title: 'Job Posting Deleted',
-        detail: `Removed '${target.title}'.`,
+        detail: `Removed "${target.title}".`,
       });
     } catch (err) {
-      handleApiError(err, 'Delete Job Failed');
+      handleApiError(err, 'Unable to Delete Job');
     } finally {
       setBusy(false);
     }
@@ -338,8 +255,8 @@ export default function DashboardPage() {
   return (
     <div className="d-flex flex-column gap-3">
       {alertInfo && (
-        <Alert variant={alertInfo.variant} dismissible onClose={() => setAlertInfo(null)} className="mb-0 shadow-sm">
-          <div className="fw-bold">{alertInfo.title}</div>
+        <Alert variant={alertInfo.variant} dismissible onClose={() => setAlertInfo(null)} className="mb-0">
+          <div className="fw-semibold">{alertInfo.title}</div>
           <div className="small">{alertInfo.detail}</div>
         </Alert>
       )}
@@ -349,13 +266,13 @@ export default function DashboardPage() {
         <Col xs={6} md={3}>
           <Card className="card-shadow kpi-card h-100">
             <Card.Body className="py-2 px-3">
-              <div className="text-muted small">Active Job Postings</div>
+              <div className="text-muted small">Active Jobs</div>
               <div className="fs-4 fw-bold text-dark">{jobs.length}</div>
             </Card.Body>
           </Card>
         </Col>
         <Col xs={6} md={3}>
-          <Card className="card-shadow kpi-card teal h-100">
+          <Card className="card-shadow kpi-card h-100">
             <Card.Body className="py-2 px-3">
               <div className="text-muted small">Screened Candidates</div>
               <div className="fs-4 fw-bold text-dark">{applications.length}</div>
@@ -365,45 +282,30 @@ export default function DashboardPage() {
         <Col xs={6} md={3}>
           <Card className="card-shadow kpi-card h-100">
             <Card.Body className="py-2 px-3">
-              <div className="text-muted small">Shortlisted / Avg Score</div>
-              <div className="fs-4 fw-bold text-dark">
-                {shortlistedCount} <span className="fs-6 fw-normal text-muted">/ {avgScore.toFixed(1)}</span>
-              </div>
+              <div className="text-muted small">Shortlisted</div>
+              <div className="fs-4 fw-bold text-dark">{shortlistedCount}</div>
             </Card.Body>
           </Card>
         </Col>
         <Col xs={6} md={3}>
-          <Card className="card-shadow kpi-card amber h-100">
-            <Card.Body className="py-2 px-3 d-flex justify-content-between align-items-center">
-              <div>
-                <div className="text-muted small">SMTP Outbox</div>
-                <div className="fs-4 fw-bold text-dark">{emails.length}</div>
-              </div>
-              <Button size="sm" variant="outline-dark" onClick={() => setShowOutboxModal(true)}>
-                <Mail size={14} className="me-1" /> View
-              </Button>
+          <Card className="card-shadow kpi-card h-100">
+            <Card.Body className="py-2 px-3">
+              <div className="text-muted small">Average Score</div>
+              <div className="fs-4 fw-bold text-dark">{avgScore.toFixed(1)}</div>
             </Card.Body>
           </Card>
         </Col>
       </Row>
 
-      <div className="decision-banner p-2 px-3 small d-flex align-items-center gap-2">
-        <Info size={16} className="text-primary flex-shrink-0" />
-        <span>
-          <strong>Decision-Support Notice:</strong> CandidateRankingEngine computes deterministic, rule-based NLP-assisted
-          scores (Skills 50%, Experience 25%, Education 15%, Certifications 10%) to assist human recruiters. Final hiring decisions require human review.
-        </span>
-      </div>
-
-      {/* Top Row: Job Management + Fault Simulator */}
+      {/* Top Row: Job Postings + Resume Screening */}
       <Row className="g-3">
-        <Col lg={7}>
+        <Col lg={6}>
           <Card className="card-shadow h-100">
             <Card.Header className="bg-white d-flex justify-content-between align-items-center flex-wrap gap-2">
               <span className="fw-semibold d-flex align-items-center gap-2">
-                <Briefcase size={17} /> Job Posting Management
+                <Briefcase size={17} /> Job Postings
               </span>
-              <div className="d-flex gap-2">
+              <div className="d-flex gap-2 flex-wrap">
                 {selectedJob && (
                   <>
                     <Button size="sm" variant="outline-secondary" onClick={() => openEditJobModal(selectedJob)}>
@@ -414,145 +316,97 @@ export default function DashboardPage() {
                     </Button>
                   </>
                 )}
-                <Button size="sm" variant="primary" onClick={openCreateJobModal}>
+                <Button size="sm" variant="dark" onClick={openCreateJobModal}>
                   <Plus size={14} className="me-1" /> New Job
                 </Button>
               </div>
             </Card.Header>
             <Card.Body>
-              <Form.Select
-                className="mb-3 fw-semibold"
-                value={selectedJobId}
-                onChange={(e) => setSelectedJobId(Number(e.target.value))}
-              >
-                <option value={0}>All Job Postings</option>
-                {jobs.map((job) => (
-                  <option key={job.id} value={job.id}>
-                    {job.title} ({job.department} - {job.location})
-                  </option>
-                ))}
-              </Form.Select>
+              <Form.Group controlId="dashboard-job-select" className="mb-3">
+                <Form.Label className="visually-hidden">Filter by Job Posting</Form.Label>
+                <Form.Select
+                  name="selectedJobId"
+                  className="fw-semibold"
+                  value={selectedJobId}
+                  onChange={(e) => setSelectedJobId(Number(e.target.value))}
+                >
+                  <option value={0}>All Job Postings</option>
+                  {jobs.map((job) => (
+                    <option key={job.id} value={job.id}>
+                      {job.title} ({job.department} - {job.location})
+                    </option>
+                  ))}
+                </Form.Select>
+              </Form.Group>
               {selectedJob ? (
                 <div className="small bg-light p-3 rounded border">
                   <div className="mb-1">
                     <strong>Description:</strong> {selectedJob.description}
                   </div>
                   <div className="mb-1">
-                    <strong>Required Skills (50%):</strong> {selectedJob.requiredSkills}
+                    <strong>Required Skills:</strong> {selectedJob.requiredSkills}
                   </div>
                   <div className="mb-1">
-                    <strong>Min Experience (25%):</strong> {selectedJob.minExperienceYears} yrs |{' '}
-                    <strong>Education (15%):</strong> {selectedJob.requiredEducation}
+                    <strong>Minimum Experience:</strong> {selectedJob.minExperienceYears} yrs |{' '}
+                    <strong>Education:</strong> {selectedJob.requiredEducation}
                   </div>
                   <div>
-                    <strong>Preferred Certs (10%):</strong> {selectedJob.preferredCertifications || 'Any recognized certification'}
+                    <strong>Preferred Certifications:</strong> {selectedJob.preferredCertifications || 'None specified'}
                   </div>
                 </div>
               ) : (
                 <div className="text-muted small">
-                  Viewing candidates across all jobs. Select a specific job above to screen a new resume or edit job criteria.
+                  Select a specific job posting above to view criteria or screen a new candidate resume.
                 </div>
               )}
             </Card.Body>
           </Card>
         </Col>
 
-        <Col lg={5}>
-          <Card className="card-shadow h-100">
-            <Card.Header className="bg-white d-flex justify-content-between align-items-center">
-              <span className="fw-semibold d-flex align-items-center gap-2">
-                <AlertOctagon size={17} className="text-warning" /> Task 5 Fault Injection Simulator
-              </span>
-              <Button
-                size="sm"
-                variant="outline-secondary"
-                onClick={async () => {
-                  const reset = await demoApi.setFaults({ simulateOcrFailure: false, simulateEmailFailure: false });
-                  setFaults(reset);
-                }}
-              >
-                Reset
-              </Button>
-            </Card.Header>
-            <Card.Body className="d-flex flex-column justify-content-between gap-2">
-              <div className="small text-muted">
-                Simulate real component faults to verify typed exception propagation and graceful degradation:
-              </div>
-              <Form.Check
-                type="switch"
-                id="fault-ocr"
-                className="small fw-semibold"
-                label="Simulate Tesseract OCR Failure (HTTP 502 OcrProcessingException)"
-                checked={faults.simulateOcrFailure}
-                onChange={(e) => toggleFault('simulateOcrFailure', e.target.checked)}
-              />
-              <Form.Check
-                type="switch"
-                id="fault-smtp"
-                className="small fw-semibold"
-                label="Simulate Spring Mail SMTP Failure (Recoverable Degradation)"
-                checked={faults.simulateEmailFailure}
-                onChange={(e) => toggleFault('simulateEmailFailure', e.target.checked)}
-              />
-              <div className="d-flex justify-content-between align-items-center pt-2 border-top small">
-                <span>
-                  Local SMTP Relay: <Badge bg={faults.simulateEmailFailure ? 'danger' : 'success'}>
-                    {faults.simulateEmailFailure ? 'Fault Injected' : 'GreenMail Active'}
-                  </Badge>
-                </span>
-                <Button
-                  size="sm"
-                  variant="link"
-                  className="p-0"
-                  onClick={async () => setEmails(await demoApi.listEmails())}
-                >
-                  <RefreshCw size={13} className="me-1" /> Refresh Outbox ({emails.length})
-                </Button>
-              </div>
-            </Card.Body>
-          </Card>
-        </Col>
-      </Row>
-
-      {/* Middle Row: Resume Screening Input + Visual CBSE Pipeline Trace */}
-      <Row className="g-3">
-        <Col lg={5}>
+        <Col lg={6}>
           <Card className="card-shadow h-100">
             <Card.Header className="bg-white fw-semibold d-flex align-items-center gap-2">
-              <Upload size={17} /> Screen Candidate Resume (PDF / Scanned OCR)
+              <Upload size={17} /> Screen Candidate Resume
             </Card.Header>
             <Card.Body>
               <Form onSubmit={handleUploadScreen}>
                 <Row className="g-2 mb-2">
                   <Col sm={6}>
-                    <Form.Label className="small fw-semibold">Candidate Name</Form.Label>
-                    <Form.Control
-                      size="sm"
-                      required
-                      placeholder="e.g. Asha Salim"
-                      value={candidateName}
-                      onChange={(e) => setCandidateName(e.target.value)}
-                    />
+                    <Form.Group controlId="screen-candidate-name">
+                      <Form.Label className="small fw-semibold">Candidate Name</Form.Label>
+                      <Form.Control
+                        name="candidateName"
+                        size="sm"
+                        required
+                        placeholder="Full name"
+                        value={candidateName}
+                        onChange={(e) => setCandidateName(e.target.value)}
+                      />
+                    </Form.Group>
                   </Col>
                   <Col sm={6}>
-                    <Form.Label className="small fw-semibold">Candidate Email</Form.Label>
-                    <Form.Control
-                      size="sm"
-                      type="email"
-                      required
-                      placeholder="asha@example.com"
-                      value={candidateEmail}
-                      onChange={(e) => setCandidateEmail(e.target.value)}
-                    />
+                    <Form.Group controlId="screen-candidate-email">
+                      <Form.Label className="small fw-semibold">Candidate Email</Form.Label>
+                      <Form.Control
+                        name="candidateEmail"
+                        size="sm"
+                        type="email"
+                        required
+                        placeholder="candidate@example.com"
+                        value={candidateEmail}
+                        onChange={(e) => setCandidateEmail(e.target.value)}
+                      />
+                    </Form.Group>
                   </Col>
                 </Row>
-                <Form.Group className="mb-2">
-                  <Form.Label className="small fw-semibold">Resume File (PDF, max 10 MB)</Form.Label>
+                <Form.Group className="mb-2" controlId="screen-resume-file">
+                  <Form.Label className="small fw-semibold">Resume PDF (max 10 MB)</Form.Label>
                   <Form.Control
+                    name="file"
                     size="sm"
                     type="file"
                     required
-                    accept=".pdf,.txt"
+                    accept=".pdf"
                     onChange={(e) => {
                       const target = e.target as HTMLInputElement;
                       setResumeFile(target.files?.[0] || null);
@@ -563,79 +417,45 @@ export default function DashboardPage() {
                   type="checkbox"
                   id="send-email-screen"
                   className="small mb-3"
-                  label="Dispatch initial screening confirmation email via Spring Mail"
+                  label="Send confirmation email to candidate"
                   checked={sendEmailOnScreen}
                   onChange={(e) => setSendEmailOnScreen(e.target.checked)}
                 />
-                <Button type="submit" variant="primary" size="sm" disabled={busy || selectedJobId === 0}>
+                <Button type="submit" variant="dark" size="sm" disabled={busy || selectedJobId === 0}>
                   {busy ? (
                     <>
-                      <Spinner size="sm" animation="border" className="me-1" /> Executing Pipeline...
+                      <Spinner size="sm" animation="border" className="me-1" /> Screening...
                     </>
                   ) : (
-                    'Run CBSE Screening Pipeline'
+                    'Screen Resume'
                   )}
                 </Button>
               </Form>
-
-              <hr className="my-3" />
-              <div className="small fw-semibold mb-2 d-flex align-items-center gap-1">
-                <Sparkles size={14} /> Built-in Sample Resume Demos
-              </div>
-              <div className="d-flex flex-column gap-2">
-                {samples.map((sample) => (
-                  <div
-                    key={sample.filename}
-                    className="d-flex justify-content-between align-items-center bg-light p-2 rounded border gap-2"
-                  >
-                    <div className="small">
-                      <div className="fw-semibold">
-                        <FileText size={13} className="me-1" />
-                        {sample.candidateName}
-                      </div>
-                      <div className="text-muted" style={{ fontSize: '0.78rem' }}>
-                        {sample.description}
-                      </div>
-                    </div>
-                    <Button
-                      size="sm"
-                      variant={sample.filename.includes('invalid') ? 'outline-danger' : 'outline-primary'}
-                      disabled={busy || selectedJobId === 0}
-                      onClick={() => handleSampleScreen(sample.filename)}
-                      style={{ whiteSpace: 'nowrap' }}
-                    >
-                      Run Demo
-                    </Button>
-                  </div>
-                ))}
-              </div>
             </Card.Body>
           </Card>
-        </Col>
-
-        <Col lg={7}>
-          <ComponentTracePanel trace={trace} />
         </Col>
       </Row>
 
       {/* Bottom Row: Ranked Candidate Leaderboard */}
       <Card className="card-shadow">
         <Card.Header className="bg-white d-flex justify-content-between align-items-center flex-wrap gap-2">
-          <span className="fw-semibold">
-            Ranked Candidate Leaderboard (Click a row for breakdown)
-          </span>
+          <span className="fw-semibold">Candidates</span>
           <div className="d-flex gap-2 align-items-center flex-wrap">
-            <div className="input-group input-group-sm" style={{ width: '230px' }}>
+            <div className="input-group input-group-sm" style={{ minWidth: '200px', maxWidth: '260px' }}>
               <span className="input-group-text bg-white">
                 <Search size={14} />
               </span>
               <Form.Control
-                placeholder="Search skill, name, degree..."
+                name="searchQuery"
+                aria-label="Search candidates"
+                placeholder="Search name, skill, degree..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
               />
             </div>
             <Form.Select
+              name="statusFilter"
+              aria-label="Filter by status"
               size="sm"
               style={{ width: '150px' }}
               value={statusFilter}
@@ -655,24 +475,23 @@ export default function DashboardPage() {
                 <th>Rank</th>
                 <th>Candidate</th>
                 <th>Job Title</th>
-                <th>Extraction</th>
                 <th>Score</th>
                 <th>Advisory</th>
-                <th>Status & Email</th>
+                <th>Status</th>
                 <th className="text-end">Actions</th>
               </tr>
             </thead>
             <tbody className="small">
               {loadingList ? (
                 <tr>
-                  <td colSpan={8} className="text-center text-muted py-4">
+                  <td colSpan={7} className="text-center text-muted py-4">
                     <Spinner size="sm" animation="border" className="me-2" /> Loading candidates...
                   </td>
                 </tr>
               ) : applications.length === 0 ? (
                 <tr>
-                  <td colSpan={8} className="text-center text-muted py-4">
-                    No screened applications match the current filter. Upload a PDF or click "Run Demo" above.
+                  <td colSpan={7} className="text-center text-muted py-4">
+                    No applications match the current filter.
                   </td>
                 </tr>
               ) : (
@@ -688,11 +507,6 @@ export default function DashboardPage() {
                         <div className="text-muted">{app.candidateEmail}</div>
                       </td>
                       <td>{app.jobTitle}</td>
-                      <td>
-                        <Badge bg={app.extractionMethod === 'TESSERACT_OCR' ? 'warning' : 'info'} text="dark">
-                          {app.extractionMethod}
-                        </Badge>
-                      </td>
                       <td>
                         <Badge
                           bg={app.totalScore >= 72 ? 'success' : app.totalScore >= 45 ? 'primary' : 'secondary'}
@@ -724,21 +538,8 @@ export default function DashboardPage() {
                                 ? 'danger'
                                 : 'secondary'
                           }
-                          className="me-1"
                         >
                           {app.status}
-                        </Badge>
-                        <Badge
-                          bg={
-                            app.notificationStatus === 'SENT'
-                              ? 'success'
-                              : app.notificationStatus === 'FAILED'
-                                ? 'danger'
-                                : 'light'
-                          }
-                          text={app.notificationStatus === 'SKIPPED' ? 'dark' : 'light'}
-                        >
-                          Mail: {app.notificationStatus}
                         </Badge>
                       </td>
                       <td className="text-end" onClick={(e) => e.stopPropagation()}>
@@ -764,29 +565,29 @@ export default function DashboardPage() {
                     </tr>
                     {expandedAppId === app.id && (
                       <tr className="bg-light">
-                        <td colSpan={8} className="p-3">
+                        <td colSpan={7} className="p-3">
                           <Row className="g-3">
                             <Col md={6}>
-                              <div className="fw-semibold mb-2">Multi-Factor Score Breakdown</div>
+                              <div className="fw-semibold mb-2">Score Breakdown</div>
                               <div className="mb-1">
                                 Skills ({app.skillsScore.toFixed(1)} / 50)
-                                <ProgressBar now={(app.skillsScore / 50) * 100} variant="primary" style={{ height: 8 }} />
+                                <ProgressBar now={(app.skillsScore / 50) * 100} variant="dark" style={{ height: 7 }} />
                               </div>
                               <div className="mb-1">
                                 Experience ({app.experienceScore.toFixed(1)} / 25 - {app.yearsOfExperience} yrs)
-                                <ProgressBar now={(app.experienceScore / 25) * 100} variant="info" style={{ height: 8 }} />
+                                <ProgressBar now={(app.experienceScore / 25) * 100} variant="secondary" style={{ height: 7 }} />
                               </div>
                               <div className="mb-1">
                                 Education ({app.educationScore.toFixed(1)} / 15 - {app.highestEducation})
-                                <ProgressBar now={(app.educationScore / 15) * 100} variant="success" style={{ height: 8 }} />
+                                <ProgressBar now={(app.educationScore / 15) * 100} variant="success" style={{ height: 7 }} />
                               </div>
                               <div>
                                 Certifications ({app.certificationsScore.toFixed(1)} / 10)
-                                <ProgressBar now={(app.certificationsScore / 10) * 100} variant="warning" style={{ height: 8 }} />
+                                <ProgressBar now={(app.certificationsScore / 10) * 100} variant="info" style={{ height: 7 }} />
                               </div>
                             </Col>
                             <Col md={6}>
-                              <div className="fw-semibold mb-1">Apache OpenNLP Extracted Signals</div>
+                              <div className="fw-semibold mb-1">Qualifications Summary</div>
                               <div className="mb-1">
                                 <strong>Skills:</strong> {app.extractedSkills.join(', ') || 'None'}
                               </div>
@@ -797,9 +598,7 @@ export default function DashboardPage() {
                               <div className="mb-1">
                                 <strong>Certifications:</strong> {app.certifications.join(', ') || 'None'}
                               </div>
-                              <div className="text-muted">
-                                <strong>Explanation:</strong> {app.rankingExplanation}
-                              </div>
+                              <div className="text-muted">{app.rankingExplanation}</div>
                             </Col>
                           </Row>
                         </td>
@@ -941,7 +740,7 @@ export default function DashboardPage() {
             <Button variant="secondary" onClick={() => setShowJobModal(false)}>
               Cancel
             </Button>
-            <Button type="submit" variant="primary" disabled={busy}>
+            <Button type="submit" variant="dark" disabled={busy}>
               {editingJobId ? 'Update Job Posting' : 'Save Job Posting'}
             </Button>
           </Modal.Footer>
@@ -953,89 +752,38 @@ export default function DashboardPage() {
         <Modal.Header closeButton>
           <Modal.Title>Confirm Job Deletion</Modal.Title>
         </Modal.Header>
-        <Modal.Body className="small">
-          Are you sure you want to delete job posting <strong>{deleteJobTarget?.title}</strong>?
-          Jobs with existing screened applications cannot be deleted to preserve audit history.
+        <Modal.Body>
+          Delete job posting <strong>{deleteJobTarget?.title}</strong>? Jobs with screened applications cannot be deleted.
         </Modal.Body>
         <Modal.Footer>
-          <Button variant="secondary" size="sm" onClick={() => setDeleteJobTarget(null)}>
+          <Button variant="secondary" onClick={() => setDeleteJobTarget(null)}>
             Cancel
           </Button>
-          <Button variant="danger" size="sm" onClick={confirmDeleteJob} disabled={busy}>
+          <Button variant="danger" onClick={confirmDeleteJob}>
             Delete Job
           </Button>
         </Modal.Footer>
       </Modal>
 
-      {/* Shortlist / Reject Confirmation Modal */}
+      {/* Status Confirmation Modal */}
       <Modal show={statusConfirmTarget !== null} onHide={() => setStatusConfirmTarget(null)}>
         <Modal.Header closeButton>
-          <Modal.Title>Confirm Decision & SMTP Notification</Modal.Title>
+          <Modal.Title>Confirm Decision</Modal.Title>
         </Modal.Header>
-        <Modal.Body className="small">
-          Update <strong>{statusConfirmTarget?.app.candidateName}</strong> ({statusConfirmTarget?.app.totalScore.toFixed(1)}/100)
-          to status <strong>{statusConfirmTarget?.nextStatus}</strong> and dispatch an email via Spring Mail to{' '}
+        <Modal.Body>
+          Mark <strong>{statusConfirmTarget?.app.candidateName}</strong> as{' '}
+          <strong>{statusConfirmTarget?.nextStatus}</strong> and send a notification email to{' '}
           <code>{statusConfirmTarget?.app.candidateEmail}</code>?
         </Modal.Body>
         <Modal.Footer>
-          <Button variant="secondary" size="sm" onClick={() => setStatusConfirmTarget(null)}>
+          <Button variant="secondary" onClick={() => setStatusConfirmTarget(null)}>
             Cancel
           </Button>
           <Button
             variant={statusConfirmTarget?.nextStatus === 'SHORTLISTED' ? 'success' : 'danger'}
-            size="sm"
             onClick={confirmStatusChange}
           >
-            Confirm & Send Email
-          </Button>
-        </Modal.Footer>
-      </Modal>
-
-      {/* GreenMail SMTP Outbox Modal */}
-      <Modal show={showOutboxModal} onHide={() => setShowOutboxModal(false)} size="lg">
-        <Modal.Header closeButton>
-          <Modal.Title>GreenMail Local SMTP Outbox ({emails.length})</Modal.Title>
-        </Modal.Header>
-        <Modal.Body>
-          {emails.length === 0 ? (
-            <p className="text-muted mb-0">
-              No emails sent yet. Shortlist or reject a candidate (or enable initial notification on screening) to inspect real SMTP messages here.
-            </p>
-          ) : (
-            <div className="d-flex flex-column gap-3">
-              {emails.map((mail) => (
-                <Card key={mail.sequence} className="border">
-                  <Card.Header className="bg-light small">
-                    <div>
-                      <strong>To:</strong> {mail.to} | <strong>From:</strong> {mail.from}
-                    </div>
-                    <div>
-                      <strong>Subject:</strong> {mail.subject}
-                    </div>
-                  </Card.Header>
-                  <Card.Body className="small">
-                    <pre className="mb-0" style={{ whiteSpace: 'pre-wrap', fontFamily: 'inherit' }}>
-                      {mail.body}
-                    </pre>
-                  </Card.Body>
-                </Card>
-              ))}
-            </div>
-          )}
-        </Modal.Body>
-        <Modal.Footer>
-          <Button
-            variant="outline-danger"
-            size="sm"
-            onClick={async () => {
-              await demoApi.clearEmails();
-              setEmails([]);
-            }}
-          >
-            Clear Outbox
-          </Button>
-          <Button variant="secondary" size="sm" onClick={() => setShowOutboxModal(false)}>
-            Close
+            Confirm & Notify
           </Button>
         </Modal.Footer>
       </Modal>

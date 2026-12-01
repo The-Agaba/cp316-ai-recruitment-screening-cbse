@@ -1,10 +1,8 @@
 package com.udom.cp316.recruitment;
 
-import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.icegreen.greenmail.util.GreenMail;
 import com.udom.cp316.recruitment.repository.JobPostingRepository;
-import com.udom.cp316.recruitment.service.FaultSimulationState;
 import jakarta.mail.internet.MimeMessage;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -45,15 +43,11 @@ class EmailNotificationIntegrationTest {
     @Autowired
     private GreenMail greenMail;
 
-    @Autowired
-    private FaultSimulationState faultSimulationState;
-
     private String jwt;
     private Long jobId;
 
     @BeforeEach
     void setUp() throws Exception {
-        faultSimulationState.resetAll();
         greenMail.purgeEmailFromAllMailboxes();
         String loginBody = objectMapper.writeValueAsString(Map.of(
                 "email", "recruiter@udom.ac.tz",

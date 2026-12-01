@@ -3,21 +3,14 @@ package com.udom.cp316.recruitment.config;
 import com.icegreen.greenmail.util.GreenMail;
 import com.icegreen.greenmail.util.ServerSetup;
 import jakarta.annotation.PreDestroy;
-import jakarta.mail.Address;
-import jakarta.mail.internet.MimeMessage;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.Collections;
-import java.util.List;
-
 /**
- * Provides an embedded local Jakarta Mail SMTP server (GreenMail) so Spring Mail
- * executes real SMTP transactions locally during development, demo, and integration tests.
+ * Provides an embedded local Jakarta Mail SMTP server (GreenMail) for local development
+ * and automated integration tests when APP_MAIL_EMBEDDED is enabled.
  */
 @Configuration
 public class EmbeddedSmtpConfig {
@@ -42,54 +35,8 @@ public class EmbeddedSmtpConfig {
 
     @PreDestroy
     public void shutdown() {
-        if (greenMail != null) {
+        if (greenMail != null && greenMail.isRunning()) {
             greenMail.stop();
         }
-    }
-
-    public List<CapturedEmail> getCapturedEmails() {
-        if (greenMail == null) {
-            return List.of();
-        }
-        MimeMessage[] messages = greenMail.getReceivedMessages();
-        List<CapturedEmail> list = new ArrayList<>();
-        for (int i = messages.length - 1; i >= 0; i--) {
-            MimeMessage msg = messages[i];
-            try {
-                String from = msg.getFrom() != null && msg.getFrom().length > 0
-                        ? msg.getFrom()[0].toString() : "unknown";
-                Address[] recipients = msg.getAllRecipients();
-                String to = recipients != null
-                        ? String.join(", ", Arrays.stream(recipients).map(Address::toString).toList())
-                        : "unknown";
-                String subject = msg.getSubject() != null ? msg.getSubject() : "(no subject)";
-                String body = msg.getContent() != null ? msg.getContent().toString() : "";
-                String sentAt = msg.getSentDate() != null ? msg.getSentDate().toInstant().toString() : "";
-                list.add(new CapturedEmail(messages.length - i, from, to, subject, body, sentAt));
-            } catch (Exception ignored) {
-                // Skip malformed test envelope
-            }
-        }
-        return Collections.unmodifiableList(list);
-    }
-
-    public void clearEmails() {
-        if (greenMail != null) {
-            try {
-                greenMail.purgeEmailFromAllMailboxes();
-            } catch (Exception ignored) {
-                // Ignore if already empty
-            }
-        }
-    }
-
-    public record CapturedEmail(
-            int sequence,
-            String from,
-            String to,
-            String subject,
-            String body,
-            String sentAt
-    ) {
     }
 }
