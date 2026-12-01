@@ -395,8 +395,11 @@ Full end-to-end verification was executed in Google Chrome (via Chrome DevTools 
 #### 6. Recruiter Table View - Dark Mode (`Rounded Corners & JetBrains Mono Typography`)
 ![Recruiter Table View Dark](screenshots/02d_table_view_dark.png)
 
-#### 7. Candidate Detail Inspection Modal (`ScoreGauge` + Matched Skills + Breakdown)
+#### 7. Candidate Detail Inspection Modal (`ScoreGauge`, PDF Download & Handwriting Preview)
 ![Candidate Detail Modal](screenshots/02c_candidate_detail_modal.png)
+
+#### 8. Screen Candidate Resume (`5-Row Scrollable Directory Dropdown`)
+![Screen Candidate Resume Dropdown](screenshots/02e_screen_resume_dropdown.png)
 
 #### 8. Candidate Portal (`Desktop 1440x900`)
 ![Candidate Portal](screenshots/03_candidate_portal.png)

@@ -292,6 +292,7 @@ public class ResumeScreeningOrchestrator {
         app.setRankingExplanation(ranking.explanation());
         app.setStatus(ApplicationStatus.SCREENED);
         app.setResumeExcerpt(signals.summaryExcerpt());
+        app.setResumeContent(pdfBytes);
 
         if (sendInitialEmail) {
             app.setNotificationStatus("PENDING");

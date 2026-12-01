@@ -111,13 +111,13 @@ public class OpenNlpSkillExtractorAdapter implements SkillExtractionComponent {
         EducationMatch education = detectEducation(lower);
         double yearsExp = detectYearsOfExperience(lower);
 
-        String excerpt;
-        if (normalized.length() > 3000) {
-            int cut = normalized.lastIndexOf(' ', 3000);
-            excerpt = normalized.substring(0, cut > 2400 ? cut : 3000) + "...";
-        } else {
-            excerpt = normalized;
-        }
+        String structuredPreview = buildStructuredPreview(
+                normalized,
+                extractedSkills,
+                education.label(),
+                certifications,
+                yearsExp
+        );
 
         return new ExtractedCandidateSignals(
                 new ArrayList<>(extractedSkills),
@@ -125,8 +125,46 @@ public class OpenNlpSkillExtractorAdapter implements SkillExtractionComponent {
                 education.tier(),
                 new ArrayList<>(certifications),
                 yearsExp,
-                excerpt
+                structuredPreview
         );
+    }
+
+    private String buildStructuredPreview(
+            String normalized,
+            Set<String> skills,
+            String educationLabel,
+            Set<String> certifications,
+            double yearsExp
+    ) {
+        StringBuilder sb = new StringBuilder();
+        String skillsText = skills.isEmpty() ? "Not specified" : String.join(", ", skills);
+        String certsText = certifications.isEmpty() ? "None detected" : String.join(", ", certifications);
+        String expText = yearsExp > 0 ? String.format(Locale.ROOT, "%.1f years detected", yearsExp) : "Entry level";
+
+        String headline = normalized.length() > 110
+                ? trimAtWordBoundary(normalized, 110)
+                : normalized;
+
+        String summaryBody = trimAtWordBoundary(normalized, 480);
+
+        sb.append("Headline: ").append(headline).append('\n');
+        sb.append("Key Skills: ").append(skillsText).append('\n');
+        sb.append("Experience: ").append(expText).append('\n');
+        sb.append("Education: ").append(educationLabel).append('\n');
+        sb.append("Certifications: ").append(certsText).append('\n');
+        sb.append("Highlights: ").append(summaryBody);
+        return sb.toString();
+    }
+
+    private String trimAtWordBoundary(String text, int maxChars) {
+        if (text.length() <= maxChars) {
+            return text;
+        }
+        int cut = text.lastIndexOf(' ', maxChars);
+        if (cut < maxChars / 2) {
+            cut = maxChars;
+        }
+        return text.substring(0, cut).trim() + "...";
     }
 
     private Dictionary buildDictionary(List<String> entries) {

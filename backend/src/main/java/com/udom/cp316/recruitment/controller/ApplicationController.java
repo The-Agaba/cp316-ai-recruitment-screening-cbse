@@ -1,11 +1,15 @@
 package com.udom.cp316.recruitment.controller;
 
 import com.udom.cp316.recruitment.dto.ApplicationDtos.ApplicationResponse;
+import com.udom.cp316.recruitment.dto.ApplicationDtos.CandidateDirectoryEntry;
 import com.udom.cp316.recruitment.dto.ApplicationDtos.ScreeningResultResponse;
 import com.udom.cp316.recruitment.dto.ApplicationDtos.StatusUpdateRequest;
 import com.udom.cp316.recruitment.dto.ApplicationDtos.StatusUpdateResponse;
 import com.udom.cp316.recruitment.service.ScreeningService;
+import com.udom.cp316.recruitment.service.ScreeningService.ResumeDownload;
 import jakarta.validation.Valid;
+import org.springframework.http.ContentDisposition;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -77,6 +81,12 @@ public class ApplicationController {
         return ResponseEntity.ok(screeningService.getCandidateApplications(principal.getName()));
     }
 
+    @GetMapping("/candidates")
+    @PreAuthorize("hasRole('RECRUITER')")
+    public ResponseEntity<List<CandidateDirectoryEntry>> listCandidateDirectory() {
+        return ResponseEntity.ok(screeningService.listCandidateDirectory());
+    }
+
     @GetMapping("/{id}")
     public ResponseEntity<ApplicationResponse> getApplicationById(
             @PathVariable Long id,
@@ -85,6 +95,21 @@ public class ApplicationController {
         return ResponseEntity.ok(
                 screeningService.getApplicationById(id, authentication.getName(), isRecruiter(authentication))
         );
+    }
+
+    @GetMapping("/{id}/resume")
+    public ResponseEntity<byte[]> downloadResume(
+            @PathVariable Long id,
+            Authentication authentication
+    ) {
+        ResumeDownload download = screeningService.getResumeDownload(
+                id, authentication.getName(), isRecruiter(authentication));
+        HttpHeaders headers = new HttpHeaders();
+        headers.setContentType(MediaType.APPLICATION_PDF);
+        headers.setContentDisposition(
+                ContentDisposition.attachment().filename(download.filename()).build()
+        );
+        return new ResponseEntity<>(download.content(), headers, HttpStatus.OK);
     }
 
     @PatchMapping("/{id}/status")

@@ -93,6 +93,9 @@ public class CandidateApplication {
     @Column(columnDefinition = "TEXT")
     private String resumeExcerpt;
 
+    @Column(name = "resume_content", columnDefinition = "bytea")
+    private byte[] resumeContent;
+
     @Column(nullable = false)
     private Instant submittedAt = Instant.now();
 
@@ -289,6 +292,14 @@ public class CandidateApplication {
 
     public void setResumeExcerpt(String resumeExcerpt) {
         this.resumeExcerpt = resumeExcerpt;
+    }
+
+    public byte[] getResumeContent() {
+        return resumeContent;
+    }
+
+    public void setResumeContent(byte[] resumeContent) {
+        this.resumeContent = resumeContent;
     }
 
     public Instant getSubmittedAt() {

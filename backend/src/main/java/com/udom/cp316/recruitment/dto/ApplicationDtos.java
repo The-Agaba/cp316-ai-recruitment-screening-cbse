@@ -94,6 +94,12 @@ public final class ApplicationDtos {
     ) {
     }
 
+    public record CandidateDirectoryEntry(
+            String fullName,
+            String email
+    ) {
+    }
+
     public record StatusUpdateResponse(
             ApplicationResponse application,
             List<ComponentTraceEntry> componentTrace

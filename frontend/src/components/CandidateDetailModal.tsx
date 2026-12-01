@@ -1,6 +1,17 @@
-import { useEffect, useState } from 'react';
-import { Badge, Button, Col, Modal, ProgressBar, Row } from 'react-bootstrap';
-import { Award, Briefcase, Check, ChevronDown, FileText, Mail, ShieldCheck, X } from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
+import { Alert, Badge, Button, Col, Modal, ProgressBar, Row, Spinner } from 'react-bootstrap';
+import {
+  Award,
+  Briefcase,
+  Check,
+  ChevronDown,
+  Download,
+  FileText,
+  Mail,
+  ShieldCheck,
+  X,
+} from 'lucide-react';
+import { applicationsApi } from '../api';
 import ScoreGauge from './ScoreGauge';
 import type { CandidateApplication } from '../types';
 
@@ -11,6 +22,29 @@ interface CandidateDetailModalProps {
   canModerate?: boolean;
   busy?: boolean;
   onStatusChange?: (app: CandidateApplication, nextStatus: 'SHORTLISTED' | 'REJECTED') => void;
+}
+
+interface ParsedField {
+  key: string | null;
+  value: string;
+}
+
+function parseKeyValueLines(raw: string): ParsedField[] {
+  if (!raw) return [];
+  return raw
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter(Boolean)
+    .map((line) => {
+      const idx = line.indexOf(':');
+      if (idx > 0 && idx < 28) {
+        return {
+          key: line.slice(0, idx).trim(),
+          value: line.slice(idx + 1).trim(),
+        };
+      }
+      return { key: null, value: line };
+    });
 }
 
 function getInitials(name: string): string {
@@ -41,14 +75,62 @@ export default function CandidateDetailModal({
   onStatusChange,
 }: CandidateDetailModalProps) {
   const [excerptExpanded, setExcerptExpanded] = useState(false);
+  const [downloadingPdf, setDownloadingPdf] = useState(false);
+  const [downloadError, setDownloadError] = useState<string | null>(null);
 
   useEffect(() => {
     setExcerptExpanded(false);
+    setDownloadError(null);
   }, [application?.id]);
+
+  const previewRows = useMemo(
+    () => parseKeyValueLines(application?.resumeExcerpt ?? ''),
+    [application?.resumeExcerpt]
+  );
+
+  const summaryRows = useMemo(() => {
+    if (!application) return [];
+    const totalSkills = application.matchedSkills.length + application.missingSkills.length;
+    const skillDetail =
+      totalSkills > 0
+        ? `${application.skillsScore.toFixed(1)} / 50 (${application.matchedSkills.length} of ${totalSkills} required matched)`
+        : `${application.skillsScore.toFixed(1)} / 50`;
+    return [
+      { key: 'Skills Fit', value: skillDetail },
+      {
+        key: 'Experience',
+        value: `${application.experienceScore.toFixed(1)} / 25 (${application.yearsOfExperience} yrs profile)`,
+      },
+      {
+        key: 'Education',
+        value: `${application.educationScore.toFixed(1)} / 15 (${application.highestEducation || 'Not Specified'})`,
+      },
+      {
+        key: 'Certifications',
+        value: `${application.certificationsScore.toFixed(1)} / 10 (${application.certifications.length} detected)`,
+      },
+    ];
+  }, [application]);
 
   if (!application) return null;
 
-  const canExpandPreview = application.resumeExcerpt.length > 160;
+  const hasMultipleRows = previewRows.length > 3;
+  const visiblePreviewRows =
+    excerptExpanded || !hasMultipleRows ? previewRows : previewRows.slice(0, 3);
+  const canToggleLongSingle =
+    !hasMultipleRows && application.resumeExcerpt.length > 160;
+
+  const handleDownloadPdf = async () => {
+    setDownloadingPdf(true);
+    setDownloadError(null);
+    try {
+      await applicationsApi.downloadResume(application.id, application.resumeFilename);
+    } catch {
+      setDownloadError('Unable to download the PDF document for this record.');
+    } finally {
+      setDownloadingPdf(false);
+    }
+  };
 
   return (
     <Modal show={show} onHide={onHide} size="lg" centered fullscreen="sm-down">
@@ -141,26 +223,51 @@ export default function CandidateDetailModal({
             </Row>
 
             <div className="criteria-box rounded p-2 px-3 small mb-3">
-              <div className="fw-semibold d-flex align-items-center gap-1 mb-1">
+              <div className="fw-semibold d-flex align-items-center gap-1 mb-2">
                 <Award size={14} className="text-primary" />
-                Certifications &amp; File
+                <span>Certifications &amp; Sent Document</span>
               </div>
-              <div className="mb-1">
-                <strong>Certifications:</strong>{' '}
-                {application.certifications.length > 0 ? application.certifications.join(', ') : 'None detected'}
+              <div className="structured-kv-row mb-2">
+                <span className="structured-kv-key">Certifications:</span>
+                <span className="structured-kv-val">
+                  {application.certifications.length > 0
+                    ? application.certifications.join(', ')
+                    : 'None detected'}
+                </span>
               </div>
-              <div className="d-flex align-items-center gap-2 text-muted">
-                <FileText size={13} />
-                <span className="text-truncate">{application.resumeFilename}</span>
-                <span>({application.pageCount} pg)</span>
+              <div className="d-flex align-items-center justify-content-between gap-2 flex-wrap">
+                <div className="d-flex align-items-center gap-2 text-muted min-w-0">
+                  <FileText size={14} className="flex-shrink-0 text-primary" />
+                  <span className="ts-mono text-truncate">{application.resumeFilename}</span>
+                  <span className="flex-shrink-0">({application.pageCount} pg)</span>
+                </div>
+                <Button
+                  variant="outline-primary"
+                  size="sm"
+                  disabled={downloadingPdf}
+                  onClick={handleDownloadPdf}
+                  className="d-inline-flex align-items-center gap-1 flex-shrink-0"
+                >
+                  {downloadingPdf ? (
+                    <Spinner animation="border" size="sm" />
+                  ) : (
+                    <Download size={13} />
+                  )}
+                  <span>{downloadingPdf ? 'Downloading...' : 'Download PDF'}</span>
+                </Button>
               </div>
+              {downloadError && (
+                <Alert variant="warning" className="py-1 px-2 small mt-2 mb-0">
+                  {downloadError}
+                </Alert>
+              )}
             </div>
 
-            {application.resumeExcerpt && (
-              <div className="criteria-box rounded p-2 px-3 small">
-                <div className="d-flex align-items-center justify-content-between gap-2 mb-1">
-                  <span className="fw-semibold">Resume Preview</span>
-                  {canExpandPreview && (
+            {previewRows.length > 0 && (
+              <div className="criteria-box rounded p-3 small">
+                <div className="d-flex align-items-center justify-content-between gap-2 mb-2">
+                  <span className="fw-bold">Resume Preview</span>
+                  {(hasMultipleRows || canToggleLongSingle) && (
                     <button
                       type="button"
                       className="resume-toggle-btn"
@@ -175,20 +282,30 @@ export default function CandidateDetailModal({
                     </button>
                   )}
                 </div>
+
                 <div
                   className={
-                    excerptExpanded
-                      ? 'text-muted resume-preview-expanded'
-                      : 'text-muted resume-preview-clamped'
+                    canToggleLongSingle && !excerptExpanded
+                      ? 'resume-preview-clamped'
+                      : excerptExpanded
+                        ? 'resume-preview-expanded'
+                        : ''
                   }
                 >
-                  {application.resumeExcerpt}
+                  <div className="structured-kv-list">
+                    {visiblePreviewRows.map((row, idx) => (
+                      <div key={idx} className="structured-kv-row">
+                        {row.key && <span className="structured-kv-key">{row.key}:</span>}
+                        <span className="structured-kv-handwriting">{row.value}</span>
+                      </div>
+                    ))}
+                  </div>
                 </div>
               </div>
             )}
           </Col>
 
-          {/* Right Score Gauge & Breakdown Column */}
+          {/* Right Score Gauge & Structured Evaluation Summary Column */}
           <Col lg={5}>
             <Row className="g-2 mb-3">
               <Col xs={6}>
@@ -246,12 +363,28 @@ export default function CandidateDetailModal({
               </div>
             </div>
 
-            <div className="criteria-box rounded p-2 px-3 small mb-3">
-              <div className="fw-semibold mb-1">Evaluation Summary</div>
-              <div className="text-muted mb-2">{application.rankingExplanation}</div>
-              <div className="d-flex align-items-center gap-1 text-muted">
-                <Mail size={13} />
-                <span>Notification: {application.notificationStatus}</span>
+            <div className="criteria-box rounded p-3 small mb-3">
+              <div className="fw-bold mb-2">Evaluation Summary</div>
+              <div className="structured-kv-list mb-2">
+                {summaryRows.map((row) => (
+                  <div key={row.key} className="structured-kv-row">
+                    <span className="structured-kv-key">{row.key}:</span>
+                    <span className="structured-kv-val">{row.value}</span>
+                  </div>
+                ))}
+              </div>
+              <div className="d-flex align-items-center justify-content-between flex-wrap gap-2 pt-1">
+                <span className="text-muted" style={{ fontSize: '0.75rem' }}>
+                  Advisory match score for recruiter review
+                </span>
+                <Badge
+                  bg={application.notificationStatus === 'SENT' ? 'success-subtle' : 'secondary'}
+                  text={application.notificationStatus === 'SENT' ? 'success-emphasis' : 'light'}
+                  className="d-inline-flex align-items-center gap-1"
+                >
+                  <Mail size={11} />
+                  {application.notificationStatus}
+                </Badge>
               </div>
             </div>
 

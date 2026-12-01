@@ -3,6 +3,7 @@
   color-scheme: light;
   --font-sans: 'Space Grotesk', system-ui, -apple-system, sans-serif;
   --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  --font-handwriting: 'Kalam', 'Segoe Print', cursive;
   --brand-navy: #0b1d33;
   --brand-navy-mid: #14365d;
   --brand-primary: #1d63dc;
@@ -669,6 +670,112 @@ footer {
 
 .resume-chevron.expanded {
   transform: rotate(180deg);
+}
+
+/* Structured Key: Value Panels (Evaluation Summary & Handwriting Resume Preview) */
+.structured-kv-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+.structured-kv-row {
+  display: flex;
+  flex-direction: column;
+  gap: 0.08rem;
+  padding-bottom: 0.38rem;
+  border-bottom: 1px dashed var(--border-subtle);
+}
+
+.structured-kv-row:last-child {
+  padding-bottom: 0;
+  border-bottom: none;
+}
+
+.structured-kv-key {
+  font-weight: 700;
+  font-size: 0.78rem;
+  color: var(--brand-primary);
+  letter-spacing: 0.02em;
+}
+
+[data-theme='dark'] .structured-kv-key {
+  color: var(--brand-cyan);
+}
+
+.structured-kv-val {
+  color: var(--text-primary);
+  line-height: 1.42;
+}
+
+.structured-kv-handwriting {
+  font-family: var(--font-handwriting);
+  font-size: 0.96rem;
+  line-height: 1.48;
+  color: var(--text-primary);
+}
+
+/* 5-Item Scrollable Candidate Directory Dropdown */
+.candidate-combo-wrap {
+  position: relative;
+}
+
+.candidate-combo-input {
+  padding-right: 2.1rem !important;
+}
+
+.candidate-combo-chevron {
+  position: absolute;
+  right: 0.45rem;
+  top: 50%;
+  transform: translateY(-50%);
+  border: none;
+  background: transparent;
+  color: var(--text-muted-custom);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.2rem;
+  cursor: pointer;
+}
+
+.candidate-combo-menu {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(100% + 4px);
+  z-index: 1060;
+  background: var(--surface-card);
+  border: 1px solid var(--border-subtle);
+  border-radius: 0.75rem;
+  box-shadow: 0 12px 28px rgba(11, 29, 51, 0.28);
+  max-height: 222px;
+  overflow-y: auto;
+  padding: 0.3rem;
+}
+
+.candidate-combo-item {
+  width: 100%;
+  text-align: left;
+  border: none;
+  background: transparent;
+  color: var(--text-primary);
+  padding: 0.35rem 0.6rem;
+  border-radius: 0.55rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.04rem;
+  cursor: pointer;
+  min-height: 41px;
+}
+
+.screen-resume-modal .modal-content {
+  overflow: visible !important;
+}
+
+.candidate-combo-item:hover,
+.candidate-combo-item.selected {
+  background: var(--brand-primary-soft);
 }
 
 .job-hero-banner {

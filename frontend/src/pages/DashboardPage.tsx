@@ -30,7 +30,8 @@ import {
 } from 'lucide-react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import axios from 'axios';
-import { applicationsApi, jobsApi } from '../api';
+import { applicationsApi, jobsApi, type CandidateDirectoryEntry } from '../api';
+import CandidateCombobox from '../components/CandidateCombobox';
 import CandidateDetailModal from '../components/CandidateDetailModal';
 import { usePwaInstall } from '../hooks/usePwaInstall';
 import type { AuthUser, CandidateApplication, JobPosting } from '../types';
@@ -69,6 +70,7 @@ export default function DashboardPage({ user, onLogout }: DashboardPageProps) {
   const [jobs, setJobs] = useState<JobPosting[]>([]);
   const [selectedJobId, setSelectedJobId] = useState<number>(paramJobId || 0);
   const [applications, setApplications] = useState<CandidateApplication[]>([]);
+  const [candidateDirectory, setCandidateDirectory] = useState<CandidateDirectoryEntry[]>([]);
 
   const [candidateName, setCandidateName] = useState('');
   const [candidateEmail, setCandidateEmail] = useState('');
@@ -97,8 +99,12 @@ export default function DashboardPage({ user, onLogout }: DashboardPageProps) {
 
   const loadWorkspace = useCallback(async () => {
     try {
-      const jobList = await jobsApi.list();
+      const [jobList, candidates] = await Promise.all([
+        jobsApi.list(),
+        applicationsApi.listCandidates().catch(() => []),
+      ]);
       setJobs(jobList);
+      setCandidateDirectory(candidates);
       if (jobList.length > 0) {
         setSelectedJobId((prev) => {
           if (paramJobId > 0 && jobList.some((j) => j.id === paramJobId)) return paramJobId;
@@ -328,25 +334,34 @@ export default function DashboardPage({ user, onLogout }: DashboardPageProps) {
         <Col sm={6}>
           <Form.Group controlId="screen-candidate-name">
             <Form.Label className="small fw-semibold">Candidate Name</Form.Label>
-            <Form.Control
+            <CandidateCombobox
               name="candidateName"
-              required
-              placeholder="e.g. Amina Hassan"
+              mode="name"
               value={candidateName}
-              onChange={(e) => setCandidateName(e.target.value)}
+              placeholder="Select or type name..."
+              candidates={candidateDirectory}
+              onChangeValue={setCandidateName}
+              onSelectCandidate={(entry) => {
+                setCandidateName(entry.fullName);
+                setCandidateEmail(entry.email);
+              }}
             />
           </Form.Group>
         </Col>
         <Col sm={6}>
           <Form.Group controlId="screen-candidate-email">
             <Form.Label className="small fw-semibold">Candidate Email</Form.Label>
-            <Form.Control
+            <CandidateCombobox
               name="candidateEmail"
-              type="email"
-              required
-              placeholder="amina@example.com"
+              mode="email"
               value={candidateEmail}
-              onChange={(e) => setCandidateEmail(e.target.value)}
+              placeholder="Select or type email..."
+              candidates={candidateDirectory}
+              onChangeValue={setCandidateEmail}
+              onSelectCandidate={(entry) => {
+                setCandidateName(entry.fullName);
+                setCandidateEmail(entry.email);
+              }}
             />
           </Form.Group>
         </Col>
@@ -927,7 +942,13 @@ export default function DashboardPage({ user, onLogout }: DashboardPageProps) {
       />
 
       {/* Screen Resume Modal */}
-      <Modal show={showScreenModal} onHide={() => setShowScreenModal(false)} centered fullscreen="sm-down">
+      <Modal
+        show={showScreenModal}
+        onHide={() => setShowScreenModal(false)}
+        centered
+        fullscreen="sm-down"
+        className="screen-resume-modal"
+      >
         <Modal.Header closeButton>
           <Modal.Title className="fs-6 fw-semibold d-flex align-items-center gap-2">
             <Upload size={17} className="text-primary" /> Screen Candidate Resume

@@ -72,12 +72,34 @@ export const jobsApi = {
   },
 };
 
+export interface CandidateDirectoryEntry {
+  fullName: string;
+  email: string;
+}
+
 export const applicationsApi = {
   screenUpload: async (formData: FormData): Promise<ScreeningResultResponse> => {
     const { data } = await api.post<ScreeningResultResponse>('/applications/screen', formData, {
       headers: { 'Content-Type': 'multipart/form-data' },
     });
     return data;
+  },
+  listCandidates: async (): Promise<CandidateDirectoryEntry[]> => {
+    const { data } = await api.get<CandidateDirectoryEntry[]>('/applications/candidates');
+    return data;
+  },
+  downloadResume: async (id: number, filename: string): Promise<void> => {
+    const response = await api.get<Blob>(`/applications/${id}/resume`, {
+      responseType: 'blob',
+    });
+    const url = window.URL.createObjectURL(response.data);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = filename || `resume-${id}.pdf`;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    window.URL.revokeObjectURL(url);
   },
   search: async (params: { jobId?: number; status?: string; query?: string }): Promise<CandidateApplication[]> => {
     const { data } = await api.get<CandidateApplication[]>('/applications', { params });

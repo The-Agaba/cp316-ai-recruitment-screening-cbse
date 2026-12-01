@@ -97,11 +97,12 @@ Components communicate solely through standardized **Provides (`o-`)** and **Req
 #### Dedicated Open Positions Board (`/jobs`)
 ![Open Positions](docs/screenshots/01c_jobs_public.png)
 
-#### Recruiter Pipeline (Light, Dark, Rounded Table & Detail Modal)
+#### Recruiter Pipeline (Light, Dark, Rounded Table, Detail Modal & Screening Dropdown)
 ![Recruiter Pipeline Light](docs/screenshots/02_recruiter_dashboard.png)
 ![Recruiter Pipeline Dark](docs/screenshots/02b_recruiter_dashboard_dark.png)
 ![Recruiter Table View Dark](docs/screenshots/02d_table_view_dark.png)
 ![Candidate Detail Modal](docs/screenshots/02c_candidate_detail_modal.png)
+![Screen Candidate Resume 5-Row Dropdown](docs/screenshots/02e_screen_resume_dropdown.png)
 
 #### Candidate Portal & Purposive Phone Shell (`390x844`)
 ![Candidate Portal](docs/screenshots/03_candidate_portal.png)
