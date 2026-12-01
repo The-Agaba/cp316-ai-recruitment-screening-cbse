@@ -31,8 +31,7 @@ import {
 } from 'lucide-react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import axios from 'axios';
-import { applicationsApi, jobsApi, type CandidateDirectoryEntry } from '../api';
-import CandidateCombobox from '../components/CandidateCombobox';
+import { applicationsApi, jobsApi } from '../api';
 import CandidateDetailModal from '../components/CandidateDetailModal';
 import type { AuthUser, CandidateApplication, JobCandidateReviewOption, JobPosting } from '../types';
 
@@ -69,7 +68,6 @@ export default function DashboardPage({ user, onLogout }: DashboardPageProps) {
   const [jobs, setJobs] = useState<JobPosting[]>([]);
   const [selectedJobId, setSelectedJobId] = useState<number>(paramJobId || 0);
   const [applications, setApplications] = useState<CandidateApplication[]>([]);
-  const [candidateDirectory, setCandidateDirectory] = useState<CandidateDirectoryEntry[]>([]);
 
   const [candidateName, setCandidateName] = useState('');
   const [candidateEmail, setCandidateEmail] = useState('');
@@ -104,12 +102,8 @@ export default function DashboardPage({ user, onLogout }: DashboardPageProps) {
 
   const loadWorkspace = useCallback(async () => {
     try {
-      const [jobList, candidates] = await Promise.all([
-        jobsApi.list(),
-        applicationsApi.listCandidates().catch(() => []),
-      ]);
+      const jobList = await jobsApi.list();
       setJobs(jobList);
-      setCandidateDirectory(candidates);
       if (jobList.length > 0) {
         setSelectedJobId((prev) => {
           if (paramJobId > 0 && jobList.some((j) => j.id === paramJobId)) return paramJobId;
@@ -373,34 +367,26 @@ export default function DashboardPage({ user, onLogout }: DashboardPageProps) {
         <Col sm={6}>
           <Form.Group controlId="screen-candidate-name">
             <Form.Label className="small fw-semibold">Candidate Name</Form.Label>
-            <CandidateCombobox
+            <Form.Control
               name="candidateName"
-              mode="name"
+              type="text"
+              required
+              placeholder="e.g. Amina Hassan"
               value={candidateName}
-              placeholder="Select or type name..."
-              candidates={candidateDirectory}
-              onChangeValue={setCandidateName}
-              onSelectCandidate={(entry) => {
-                setCandidateName(entry.fullName);
-                setCandidateEmail(entry.email);
-              }}
+              onChange={(e) => setCandidateName(e.target.value)}
             />
           </Form.Group>
         </Col>
         <Col sm={6}>
           <Form.Group controlId="screen-candidate-email">
             <Form.Label className="small fw-semibold">Candidate Email</Form.Label>
-            <CandidateCombobox
+            <Form.Control
               name="candidateEmail"
-              mode="email"
+              type="email"
+              required
+              placeholder="amina@example.com"
               value={candidateEmail}
-              placeholder="Select or type email..."
-              candidates={candidateDirectory}
-              onChangeValue={setCandidateEmail}
-              onSelectCandidate={(entry) => {
-                setCandidateName(entry.fullName);
-                setCandidateEmail(entry.email);
-              }}
+              onChange={(e) => setCandidateEmail(e.target.value)}
             />
           </Form.Group>
         </Col>
