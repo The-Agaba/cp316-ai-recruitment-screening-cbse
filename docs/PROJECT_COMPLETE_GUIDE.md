@@ -377,26 +377,32 @@ Full end-to-end verification was executed in Google Chrome (via Chrome DevTools 
 * **Removed Non-User-Facing Clutter & Test Hooks:** Removed `DemoController` (`/api/demo/**`), `ComponentInfoController` (`/api/components/**`), `FaultSimulationState`, `ArchitecturePage`, `ComponentTracePanel`, demo quick-login buttons, academic/course footers and notices, and excessive UI color accents.
 * **Purified CBSE Adapters:** `TesseractOcrAdapter` and `SpringMailNotificationAdapter` now adhere strictly to standard Adapter patterns without embedded test-toggle flags; integration tests `TC-09` and `TC-10` now verify failure paths cleanly via `ReflectionTestUtils` and real `GreenMail.stop()`.
 
-#### 1. Hero Login Page - Dark Mode (`Desktop 1440x900`, 11 Shuffled Slides)
-![Login Page Dark](screenshots/01_login_page.png)
+#### 1. Hero Login Page - Dark Mode (`Desktop 1440x900`, Full-Bleed Blob & 11 Shuffled Slides)
+![Login Page Dark](screenshots/01_login_dark.png)
 
 #### 2. Hero Login Page - Light Mode (`Desktop 1440x900`)
 ![Login Page Light](screenshots/01b_login_light.png)
 
-#### 3. Recruiter Dashboard - Light Mode (`Desktop 1440x900`, PostgreSQL `recruitdb`)
+#### 3. Dedicated Open Positions Page (`/jobs`, `Desktop 1440x900`)
+![Public Jobs Page](screenshots/01c_jobs_public.png)
+
+#### 4. Recruiter Pipeline - Light Mode (`Desktop 1440x900`, Unified AppShell + PostgreSQL `recruitdb`)
 ![Recruiter Dashboard Light](screenshots/02_recruiter_dashboard.png)
 
-#### 4. Recruiter Dashboard - Dark Mode (`Desktop 1440x900`, Aurora Transition)
+#### 5. Recruiter Pipeline - Dark Mode (`Desktop 1440x900`, Swift 500ms Aurora Transition)
 ![Recruiter Dashboard Dark](screenshots/02b_recruiter_dashboard_dark.png)
 
-#### 5. Candidate Portal (`Desktop 1440x900`)
+#### 6. Candidate Detail Inspection Modal (`ScoreGauge` + Matched Skills + Breakdown)
+![Candidate Detail Modal](screenshots/02c_candidate_detail_modal.png)
+
+#### 7. Candidate Portal (`Desktop 1440x900`)
 ![Candidate Portal](screenshots/03_candidate_portal.png)
 
-#### 6. Tablet Responsiveness Check (`768x1024`)
+#### 8. Tablet Responsiveness Check (`768x1024`)
 ![Tablet Responsive Layout](screenshots/04_tablet_responsive.png)
 
-#### 7. Mobile Responsiveness Check (`390x844`)
-![Mobile Responsive Layout](screenshots/05_mobile_responsive.png)
+#### 9. Purposive Mobile Phone Layout (`390x844`, Fixed Bottom Navigation & PWA Ready)
+![Mobile Purposive Recruiter Layout](screenshots/05_mobile_recruiter_app.png)
 
 ---
 

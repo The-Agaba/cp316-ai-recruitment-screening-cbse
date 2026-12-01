@@ -77,7 +77,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
 
     setAurora({ id: Date.now(), direction });
 
-    // Switch DOM theme beneath peak Aurora luminosity at 330ms so components dissolve smoothly
+    // Switch DOM theme beneath peak Aurora luminosity at 170ms for a swift, organic dissolve
     swapTimerRef.current = window.setTimeout(() => {
       try {
         localStorage.setItem(THEME_STORAGE_KEY, nextTheme);
@@ -85,12 +85,12 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
         // Ignore storage restriction
       }
       setTheme(nextTheme);
-    }, 330);
+    }, 170);
 
-    // Unmount overlay cleanly after the 900ms Aurora transition finishes
+    // Unmount overlay cleanly after the 500ms swift Aurora transition finishes
     endTimerRef.current = window.setTimeout(() => {
       setAurora(null);
-    }, 920);
+    }, 520);
   }, [theme]);
 
   return (

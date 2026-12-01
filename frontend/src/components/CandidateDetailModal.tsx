@@ -1,0 +1,248 @@
+import { Badge, Button, Col, Modal, ProgressBar, Row } from 'react-bootstrap';
+import { Award, Briefcase, Check, FileText, Mail, ShieldCheck, X } from 'lucide-react';
+import ScoreGauge from './ScoreGauge';
+import type { CandidateApplication } from '../types';
+
+interface CandidateDetailModalProps {
+  application: CandidateApplication | null;
+  show: boolean;
+  onHide: () => void;
+  canModerate?: boolean;
+  busy?: boolean;
+  onStatusChange?: (app: CandidateApplication, nextStatus: 'SHORTLISTED' | 'REJECTED') => void;
+}
+
+function getInitials(name: string): string {
+  const parts = name.trim().split(/\s+/);
+  if (parts.length === 0) return 'TS';
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return `${parts[0][0] ?? ''}${parts[parts.length - 1][0] ?? ''}`.toUpperCase();
+}
+
+function statusBadgeVariant(status: CandidateApplication['status']) {
+  if (status === 'SHORTLISTED') return 'success';
+  if (status === 'REJECTED') return 'danger';
+  return 'primary';
+}
+
+export default function CandidateDetailModal({
+  application,
+  show,
+  onHide,
+  canModerate = false,
+  busy = false,
+  onStatusChange,
+}: CandidateDetailModalProps) {
+  if (!application) return null;
+
+  return (
+    <Modal show={show} onHide={onHide} size="lg" centered fullscreen="sm-down">
+      <Modal.Header closeButton className="border-bottom">
+        <Modal.Title className="fs-6 fw-semibold d-flex align-items-center gap-2">
+          <span>Candidates</span>
+          <span className="text-muted">&gt;</span>
+          <span className="badge bg-primary-subtle text-primary-emphasis fw-semibold">
+            {application.candidateName}
+          </span>
+        </Modal.Title>
+      </Modal.Header>
+
+      <Modal.Body className="p-3 p-md-4">
+        <Row className="g-3">
+          {/* Left Profile & Skills Column (Inspired by Sample Image 1) */}
+          <Col lg={7}>
+            <div className="detail-banner mb-3">
+              <div className="d-flex align-items-center gap-3">
+                <div
+                  className="avatar-circle border border-2 border-white"
+                  style={{ width: 52, height: 52, fontSize: '1.05rem' }}
+                >
+                  {getInitials(application.candidateName)}
+                </div>
+                <div>
+                  <h5 className="mb-0 fw-bold text-white">{application.candidateName}</h5>
+                  <div className="small text-white-50">{application.candidateEmail}</div>
+                </div>
+              </div>
+              <Badge
+                bg="light"
+                text="dark"
+                className="d-inline-flex align-items-center gap-1 px-2 py-1"
+              >
+                <ShieldCheck size={13} className="text-primary" />
+                {application.extractionMethod}
+              </Badge>
+            </div>
+
+            <div className="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-3">
+              <div className="d-flex align-items-center gap-2">
+                <Briefcase size={15} className="text-primary" />
+                <span className="fw-semibold">{application.jobTitle}</span>
+              </div>
+              <Badge bg={statusBadgeVariant(application.status)}>{application.status}</Badge>
+            </div>
+
+            <div className="mb-3">
+              <div className="small fw-semibold text-muted mb-1">Matched Skills</div>
+              <div className="d-flex flex-wrap gap-1">
+                {application.matchedSkills.length > 0 ? (
+                  application.matchedSkills.map((skill) => (
+                    <span key={skill} className="skill-chip skill-chip-matched">
+                      {skill}
+                    </span>
+                  ))
+                ) : (
+                  <span className="small text-muted">No required skills matched yet.</span>
+                )}
+              </div>
+            </div>
+
+            {application.missingSkills.length > 0 && (
+              <div className="mb-3">
+                <div className="small fw-semibold text-muted mb-1">Missing Skills</div>
+                <div className="d-flex flex-wrap gap-1">
+                  {application.missingSkills.map((skill) => (
+                    <span key={skill} className="skill-chip skill-chip-missing">
+                      {skill}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            <Row className="g-2 mb-3">
+              <Col sm={6}>
+                <div className="criteria-box rounded p-2 px-3 small h-100">
+                  <div className="text-muted">Education</div>
+                  <div className="fw-semibold">{application.highestEducation || 'Not Specified'}</div>
+                </div>
+              </Col>
+              <Col sm={6}>
+                <div className="criteria-box rounded p-2 px-3 small h-100">
+                  <div className="text-muted">Experience</div>
+                  <div className="fw-semibold">{application.yearsOfExperience} years</div>
+                </div>
+              </Col>
+            </Row>
+
+            <div className="criteria-box rounded p-2 px-3 small mb-3">
+              <div className="fw-semibold d-flex align-items-center gap-1 mb-1">
+                <Award size={14} className="text-primary" />
+                Certifications &amp; File
+              </div>
+              <div className="mb-1">
+                <strong>Certifications:</strong>{' '}
+                {application.certifications.length > 0 ? application.certifications.join(', ') : 'None detected'}
+              </div>
+              <div className="d-flex align-items-center gap-2 text-muted">
+                <FileText size={13} />
+                <span className="text-truncate">{application.resumeFilename}</span>
+                <span>({application.pageCount} pg)</span>
+              </div>
+            </div>
+
+            {application.resumeExcerpt && (
+              <div className="criteria-box rounded p-2 px-3 small">
+                <div className="fw-semibold mb-1">Parsed Resume Excerpt</div>
+                <div className="text-muted" style={{ maxHeight: 110, overflowY: 'auto' }}>
+                  {application.resumeExcerpt}
+                </div>
+              </div>
+            )}
+          </Col>
+
+          {/* Right Score Gauge & Breakdown Column (Inspired by Sample Image 1) */}
+          <Col lg={5}>
+            <Row className="g-2 mb-3">
+              <Col xs={6}>
+                <div className="criteria-box rounded p-2 px-3 text-center">
+                  <div className="fs-5 fw-bold text-primary">
+                    {application.skillsScore.toFixed(1)}
+                    <span className="fs-6 fw-normal text-muted">/50</span>
+                  </div>
+                  <div className="small text-muted">Skills Score</div>
+                </div>
+              </Col>
+              <Col xs={6}>
+                <div className="criteria-box rounded p-2 px-3 text-center">
+                  <div className="fs-5 fw-bold text-info">
+                    {application.experienceScore.toFixed(1)}
+                    <span className="fs-6 fw-normal text-muted">/25</span>
+                  </div>
+                  <div className="small text-muted">Experience</div>
+                </div>
+              </Col>
+            </Row>
+
+            <div className="criteria-box rounded p-3 mb-3">
+              <ScoreGauge score={application.totalScore} label="Overall Match Score" />
+
+              <div className="d-flex flex-column gap-2 mt-2 small">
+                <div>
+                  <div className="d-flex justify-content-between mb-1">
+                    <span>Skills (50%)</span>
+                    <span className="fw-semibold">{application.skillsScore.toFixed(1)} / 50</span>
+                  </div>
+                  <ProgressBar now={(application.skillsScore / 50) * 100} variant="primary" style={{ height: 6 }} />
+                </div>
+                <div>
+                  <div className="d-flex justify-content-between mb-1">
+                    <span>Experience (25%)</span>
+                    <span className="fw-semibold">{application.experienceScore.toFixed(1)} / 25</span>
+                  </div>
+                  <ProgressBar now={(application.experienceScore / 25) * 100} variant="info" style={{ height: 6 }} />
+                </div>
+                <div>
+                  <div className="d-flex justify-content-between mb-1">
+                    <span>Education (15%)</span>
+                    <span className="fw-semibold">{application.educationScore.toFixed(1)} / 15</span>
+                  </div>
+                  <ProgressBar now={(application.educationScore / 15) * 100} variant="success" style={{ height: 6 }} />
+                </div>
+                <div>
+                  <div className="d-flex justify-content-between mb-1">
+                    <span>Certifications (10%)</span>
+                    <span className="fw-semibold">{application.certificationsScore.toFixed(1)} / 10</span>
+                  </div>
+                  <ProgressBar now={(application.certificationsScore / 10) * 100} variant="warning" style={{ height: 6 }} />
+                </div>
+              </div>
+            </div>
+
+            <div className="criteria-box rounded p-2 px-3 small mb-3">
+              <div className="fw-semibold mb-1">Evaluation Summary</div>
+              <div className="text-muted mb-2">{application.rankingExplanation}</div>
+              <div className="d-flex align-items-center gap-1 text-muted">
+                <Mail size={13} />
+                <span>Notification: {application.notificationStatus}</span>
+              </div>
+            </div>
+
+            {canModerate && onStatusChange && (
+              <div className="d-grid gap-2">
+                <Button
+                  variant="success"
+                  disabled={busy || application.status === 'SHORTLISTED'}
+                  onClick={() => onStatusChange(application, 'SHORTLISTED')}
+                  className="d-inline-flex align-items-center justify-content-center gap-1"
+                >
+                  <Check size={16} />
+                  {application.status === 'SHORTLISTED' ? 'Already Shortlisted' : 'Shortlist Candidate'}
+                </Button>
+                <Button
+                  variant="outline-danger"
+                  disabled={busy || application.status === 'REJECTED'}
+                  onClick={() => onStatusChange(application, 'REJECTED')}
+                  className="d-inline-flex align-items-center justify-content-center gap-1"
+                >
+                  <X size={16} />
+                  {application.status === 'REJECTED' ? 'Already Rejected' : 'Reject Candidate'}
+                </Button>
+              </div>
+            )}
+          </Col>
+        </Row>
+      </Modal.Body>
+    </Modal>
+  );
+}

@@ -29,7 +29,7 @@ Key capabilities delivered end-to-end:
 3. **NLP Skill and Credential Extraction:** **Apache OpenNLP 2.5.1** (`SimpleTokenizer` + `DictionaryNameFinder`) tokenizes normalized resume text and extracts deduplicated technical skills, education tiers, certifications, and years of experience.
 4. **Custom Candidate Ranking Engine (`CandidateRankingEngine`):** Group 5's original deterministic, rule-based decision-support component evaluates candidates on a 100-point weighted rubric (Skills 50%, Experience 25%, Education 15%, Certifications 10%) with NaN/negative sanitization and human-in-the-loop recommendations (`SHORTLIST`, `REVIEW`, `REJECT`).
 5. **SMTP Email Notifications:** **Spring Mail** dispatches candidate screening confirmations and Shortlist/Reject status emails over SMTP (external SMTP relay in production, or embedded GreenMail in local dev) with graceful degradation on relay failure.
-6. **Responsive Theme-Aware Web UI (Dark/Light + Aurora Transition):** Features a full-bleed Hero Login & Candidate Registration interface (11-image Fisher-Yates shuffled carousel, no Home clutter, Open Roles modal), color- and state-coded Recruiter Dashboard, and isolated Candidate Portal that automatically sense the browser's `prefers-color-scheme` and transition cleanly with a 900ms **Aurora Transition (Living Light Effect)** and synchronized Sun/Moon icon animation.
+6. **Unified Theme-Aware PWA & Purposive Mobile Web UI:** Features a custom theme-matched **TalentScreen** brand mark and slogan (*"Right Talent. Right Role."*), full-bleed Hero Login & Candidate Registration page (11-image Fisher-Yates shuffled carousel filled edge-to-edge inside an organic blob with zero Home clutter), dedicated public `/jobs` directory with sign-in redirect flow, cohesive Desktop Left Icon Rail + Card/Table Recruiter Pipeline + semicircular `ScoreGauge` Candidate Inspection Modal + Candidate Portal, swift **500ms Aurora Transition (Living Light Effect)** synchronized with browser `prefers-color-scheme`, purposive `< 768px` fixed bottom mobile navigation bar, and full installable **PWA** support (`manifest.webmanifest`, icons, and `/sw.js` service worker).
 
 ---
 
@@ -73,11 +73,35 @@ Every component is modeled using standard **UML 2.x Component Diagram** notation
 
 ---
 
-## UI Architecture: Theme System, Aurora Transition & Carousel
+## UI Architecture: Unified Color System, Swift Aurora Transition, Dedicated Jobs & PWA
 
-- **Browser-Sensed Dark & Light Mode (`ThemeContext.tsx`):** Automatically detects `window.matchMedia('(prefers-color-scheme: dark)')` on initial load and responds live to OS/browser theme changes unless the user toggles manually (persisted in `localStorage` under `talentscreen_theme`). Synchronizes both CSS custom properties (`[data-theme]`) and Bootstrap 5 (`data-bs-theme`).
-- **Aurora Transition (Living Light Effect):** Switching between Light and Dark mode triggers a **900ms** full-screen organic wave transition (`cubic-bezier(0.22, 1, 0.36, 1)`) featuring subtle flowing purple/blue/cyan luminous trails while components cross-dissolve smoothly underneath and the Sun/Moon toggle icon rotates seamlessly.
-- **Hero Login Image Carousel (`LoginPage.tsx`):** Integrates 11 career/hiring images (`frontend/src/assets/images/p1.jpg` through `p11.jpg`) inside an organic layered SVG blob showcase. Slides are randomized via Fisher-Yates shuffle on every page load and re-shuffled cleanly after every full cycle without repeating the previous image.
+- **Brand Identity (`BrandLogo.tsx`):** Displays the theme-matched TalentScreen emblem and slogan *"Right Talent. Right Role."* consistently across the Hero Login header, Desktop AppShell, and compact Mobile header (with drop-in support for `frontend/src/assets/images/logo.png`).
+- **Browser-Sensed Dark & Light Mode (`ThemeContext.tsx`):** Automatically detects `window.matchMedia('(prefers-color-scheme: dark)')` on initial load and responds live to OS/browser theme changes unless toggled manually (persisted in `localStorage` under `talentscreen_theme`). Uses rich cobalt, cyan, indigo, emerald, amber, and rose semantics across both Light and deep-navy Dark themes.
+- **Swift Aurora Transition (Living Light Effect):** Switching modes triggers a swift **500ms** full-screen luminous Aurora wave sweep (`cubic-bezier(0.22, 1, 0.36, 1)`) while swapping themes smoothly at `170ms` alongside a rotating Sun/Moon toggle icon.
+- **Hero Login & Full-Bleed 11-Slide Carousel (`LoginPage.tsx`):** Integrates 11 career/hiring images (`frontend/src/assets/images/p1.jpg` through `p11.jpg`, excluding logo files) inside an enlarged organic SVG blob using `preserveAspectRatio="xMidYMid slice"` (filling the cutout edge-to-edge with zero white bars). Slides are Fisher-Yates shuffled on load and after each cycle.
+- **Dedicated Open Positions Page (`/jobs` -> `JobsPage.tsx`):** Allows guests and signed-in users to search and filter openings by department/skill; clicking *Sign In to Apply* directs guests to `/login?mode=login&redirect=/candidate&jobId=<id>` and returns candidates directly to their selected role.
+- **Unified Workspace Shell & Purposive Mobile UX (`AppShell.tsx`, `CandidateDetailModal.tsx`, `ScoreGauge.tsx`):** Desktop uses a 72px slim left icon rail, unified topbar, horizontal Pipeline Summary Strip, Grid/Table toggle, and an interactive Candidate Detail Modal with a semicircular radial `ScoreGauge`. Viewports below `768px` switch purposively to a compact mobile header and fixed bottom tab bar (`Pipeline`, `Screen`, `Jobs`, `Account` for Recruiters; `My Apps`, `Apply`, `Open Jobs`, `Account` for Candidates).
+- **Installable Progressive Web App (PWA):** Includes [manifest.webmanifest](frontend/public/manifest.webmanifest), anti-aliased `192x192` / `512x512` / maskable PNG icons in [frontend/public/icons/](frontend/public/icons/), a network-first service worker in [sw.js](frontend/public/sw.js), and `beforeinstallprompt` handling in [usePwaInstall.ts](frontend/src/hooks/usePwaInstall.ts).
+
+---
+
+## Verified UI Screenshots
+
+### Hero Login (Dark & Light Modes)
+![Hero Login Dark](docs/screenshots/01_login_dark.png)
+![Hero Login Light](docs/screenshots/01b_login_light.png)
+
+### Dedicated Open Positions Page (`/jobs`)
+![Available Job Positions](docs/screenshots/01c_jobs_public.png)
+
+### Recruiter Pipeline (Unified Light & Dark Modes + Detail Modal Gauge)
+![Recruiter Pipeline Light](docs/screenshots/02_recruiter_dashboard.png)
+![Recruiter Pipeline Dark](docs/screenshots/02b_recruiter_dashboard_dark.png)
+![Candidate Detail Modal with Semicircular ScoreGauge](docs/screenshots/02c_candidate_detail_modal.png)
+
+### Candidate Portal & Purposive Mobile Phone Shell (`390x844`)
+![Candidate Portal](docs/screenshots/03_candidate_portal.png)
+![Mobile Phone Purposive Recruiter View](docs/screenshots/05_mobile_recruiter_app.png)
 
 ---
 

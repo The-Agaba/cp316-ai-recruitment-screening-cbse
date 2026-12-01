@@ -1,36 +1,39 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { Alert, Badge, Button, Col, Form, Modal, Row } from 'react-bootstrap';
-import { Briefcase, Play } from 'lucide-react';
+import { Alert, Button, Col, Form, Row } from 'react-bootstrap';
+import { Briefcase, Download, Play } from 'lucide-react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import axios from 'axios';
-import { authApi, jobsApi } from '../api';
+import { authApi } from '../api';
+import BrandLogo from '../components/BrandLogo';
 import ThemeToggleButton from '../components/ThemeToggleButton';
-import type { AuthUser, JobPosting } from '../types';
+import { usePwaInstall } from '../hooks/usePwaInstall';
+import type { AuthUser } from '../types';
 
 interface LoginPageProps {
-  onAuthSuccess: (user: AuthUser) => void;
+  onAuthSuccess: (user: AuthUser, redirectTarget?: string | null) => void;
 }
 
 interface SlideItem {
   id: string;
   src: string;
   label: string;
-  aspect: 'xMidYMid slice' | 'xMidYMid meet';
 }
 
-const SLIDE_META: Record<string, { label: string; aspect: 'xMidYMid slice' | 'xMidYMid meet' }> = {
-  p1: { label: 'Search career opportunities online', aspect: 'xMidYMid slice' },
-  p2: { label: 'Discover matching roles faster', aspect: 'xMidYMid meet' },
-  p3: { label: 'Inspect job listings clearly', aspect: 'xMidYMid meet' },
-  p4: { label: 'Connect skills and talent teams', aspect: 'xMidYMid meet' },
-  p5: { label: 'Explore open positions', aspect: 'xMidYMid meet' },
-  p6: { label: 'Smart candidate discovery', aspect: 'xMidYMid meet' },
-  p7: { label: 'Showcase career credentials', aspect: 'xMidYMid meet' },
-  p8: { label: 'Automate resume evaluation', aspect: 'xMidYMid meet' },
-  p9: { label: 'Streamline hiring workflows', aspect: 'xMidYMid meet' },
-  p10: { label: 'Match qualifications accurately', aspect: 'xMidYMid meet' },
-  p11: { label: 'Build stronger engineering teams', aspect: 'xMidYMid meet' },
+const SLIDE_META: Record<string, string> = {
+  p1: 'Search career opportunities online',
+  p2: 'Discover matching roles faster',
+  p3: 'Inspect job listings clearly',
+  p4: 'Connect skills and talent teams',
+  p5: 'Explore open positions',
+  p6: 'Smart candidate discovery',
+  p7: 'Showcase career credentials',
+  p8: 'Automate resume evaluation',
+  p9: 'Streamline hiring workflows',
+  p10: 'Match qualifications accurately',
+  p11: 'Build stronger engineering teams',
 };
 
+// Load only slide images (p*.jpg) so logo assets are never included in the carousel
 const imageModules = import.meta.glob('../assets/images/p*.jpg', {
   eager: true,
   import: 'default',
@@ -40,8 +43,11 @@ const ALL_SLIDES: SlideItem[] = Object.entries(imageModules)
   .map(([path, src]) => {
     const match = path.match(/(p\d+)\.jpg$/i);
     const id = match ? match[1].toLowerCase() : path;
-    const meta = SLIDE_META[id] ?? { label: 'Recruitment platform showcase', aspect: 'xMidYMid meet' as const };
-    return { id, src, label: meta.label, aspect: meta.aspect };
+    return {
+      id,
+      src,
+      label: SLIDE_META[id] ?? 'Recruitment platform showcase',
+    };
   })
   .sort((a, b) => a.id.localeCompare(b.id, undefined, { numeric: true }));
 
@@ -59,7 +65,13 @@ function shuffleSlides(items: SlideItem[], avoidFirstId?: string): SlideItem[] {
 }
 
 export default function LoginPage({ onAuthSuccess }: LoginPageProps) {
-  const [mode, setMode] = useState<'login' | 'register'>('login');
+  const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const initialMode = searchParams.get('mode') === 'register' ? 'register' : 'login';
+  const redirectPath = searchParams.get('redirect');
+  const jobIdParam = searchParams.get('jobId');
+
+  const [mode, setMode] = useState<'login' | 'register'>(initialMode);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [fullName, setFullName] = useState('');
@@ -68,10 +80,11 @@ export default function LoginPage({ onAuthSuccess }: LoginPageProps) {
 
   const [slides, setSlides] = useState<SlideItem[]>(() => shuffleSlides(ALL_SLIDES));
   const [activeSlide, setActiveSlide] = useState(0);
+  const { canInstall, promptInstall } = usePwaInstall();
 
-  const [showRolesModal, setShowRolesModal] = useState(false);
-  const [openRoles, setOpenRoles] = useState<JobPosting[]>([]);
-  const [loadingRoles, setLoadingRoles] = useState(false);
+  useEffect(() => {
+    setMode(searchParams.get('mode') === 'register' ? 'register' : 'login');
+  }, [searchParams]);
 
   // Auto-advance and re-shuffle with a fresh sequence after every full cycle
   useEffect(() => {
@@ -89,19 +102,6 @@ export default function LoginPage({ onAuthSuccess }: LoginPageProps) {
     return () => window.clearInterval(timer);
   }, [slides]);
 
-  const handleOpenRoles = async () => {
-    setShowRolesModal(true);
-    setLoadingRoles(true);
-    try {
-      const list = await jobsApi.list();
-      setOpenRoles(list);
-    } catch {
-      setOpenRoles([]);
-    } finally {
-      setLoadingRoles(false);
-    }
-  };
-
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     setLoading(true);
@@ -111,7 +111,13 @@ export default function LoginPage({ onAuthSuccess }: LoginPageProps) {
         mode === 'login'
           ? await authApi.login(email, password)
           : await authApi.register(fullName, email, password, 'CANDIDATE');
-      onAuthSuccess(user);
+
+      let target: string | null = null;
+      if (user.role === 'CANDIDATE' && (redirectPath || jobIdParam)) {
+        const base = redirectPath && redirectPath.startsWith('/') ? redirectPath : '/candidate';
+        target = jobIdParam ? `${base}?jobId=${encodeURIComponent(jobIdParam)}` : base;
+      }
+      onAuthSuccess(user, target);
     } catch (err) {
       if (axios.isAxiosError(err) && err.response?.data?.message) {
         setErrorMsg(err.response.data.message);
@@ -133,15 +139,7 @@ export default function LoginPage({ onAuthSuccess }: LoginPageProps) {
     <div className="login-hero-shell">
       {/* Top Hero Navigation (No Home button per requirement) */}
       <header className="login-hero-nav">
-        <div className="login-brand-mark">
-          <svg width="32" height="32" viewBox="0 0 36 36" fill="none" aria-hidden="true">
-            <circle cx="18" cy="7" r="4" fill="#f97316" />
-            <path d="M9 14c0-2.5 2-4 4.5-4h9c2.5 0 4.5 1.5 4.5 4v10a9 9 0 0 1-18 0V14Z" fill="#00b8f4" />
-            <path d="M13 14v9a5 5 0 0 0 10 0v-9" stroke="#0b1d33" strokeWidth="2.5" strokeLinecap="round" />
-            <path d="M9 22a9 9 0 0 0 9 7v-5a4 4 0 0 1-4-4H9Z" fill="#10b981" />
-          </svg>
-          <span>TALENTSCREEN</span>
-        </div>
+        <BrandLogo variant="hero" showSlogan />
 
         <nav className="login-nav-links" aria-label="Authentication navigation">
           <button
@@ -164,9 +162,19 @@ export default function LoginPage({ onAuthSuccess }: LoginPageProps) {
           >
             Register
           </button>
-          <button type="button" className="login-nav-btn" onClick={handleOpenRoles}>
+          <button type="button" className="login-nav-btn" onClick={() => navigate('/jobs')}>
             Open Roles
           </button>
+          {canInstall && (
+            <button
+              type="button"
+              className="login-nav-btn d-inline-flex align-items-center gap-1"
+              onClick={() => void promptInstall()}
+            >
+              <Download size={13} />
+              Install App
+            </button>
+          )}
           <ThemeToggleButton variant="hero" />
         </nav>
       </header>
@@ -179,13 +187,24 @@ export default function LoginPage({ onAuthSuccess }: LoginPageProps) {
               {mode === 'login' ? 'Sign In Now' : 'Create Account'}
             </h1>
             <h2 className="login-headline-accent">
-              {mode === 'login' ? 'to TalentScreen' : 'Start Your Search'}
+              {mode === 'login' ? 'to TalentScreen' : 'Right Talent. Right Role.'}
             </h2>
             <p className="login-subcopy">
               {mode === 'login'
-                ? 'Access your recruitment workspace or candidate portal to submit resumes, track screening scores, and manage hiring pipelines.'
-                : 'Register as a candidate to apply for active openings, upload your PDF resume, and follow your application status in real time.'}
+                ? 'Access your recruitment workspace or candidate portal to submit resumes, inspect NLP match scores, and manage hiring pipelines.'
+                : 'Register as a candidate to apply for active openings, upload your PDF resume, and track your evaluation in real time.'}
             </p>
+
+            {jobIdParam && (
+              <Alert
+                variant="info"
+                className="py-2 px-3 small mb-3 d-flex align-items-center gap-2"
+                style={{ maxWidth: '340px', borderRadius: '0.85rem' }}
+              >
+                <Briefcase size={15} className="flex-shrink-0" />
+                <span>Sign in or register to continue applying for your selected position.</span>
+              </Alert>
+            )}
 
             {errorMsg && (
               <Alert
@@ -273,7 +292,7 @@ export default function LoginPage({ onAuthSuccess }: LoginPageProps) {
             </Form>
           </Col>
 
-          {/* Right Column: Enlarged Layered Organic Blob Showcase */}
+          {/* Right Column: Enlarged Layered Organic Blob Showcase (Edge-to-Edge Fill, Zero White Bars) */}
           <Col lg={7} className="px-0 px-lg-2">
             <div className="login-blob-stage">
               {currentSlide && (
@@ -294,13 +313,13 @@ export default function LoginPage({ onAuthSuccess }: LoginPageProps) {
                     </clipPath>
                   </defs>
 
-                  {/* Larger Rear Electric-Blue/Cyan/Indigo Organic Blob */}
+                  {/* Rear Electric-Blue/Cyan/Indigo Organic Blob */}
                   <path
                     d="M156,142 C214,32 410,20 524,98 C646,182 658,390 582,506 C508,616 254,588 134,510 C28,442 90,268 156,142 Z"
                     fill="url(#heroBlobGrad)"
                   />
 
-                  {/* Larger Offset Contour Stroke */}
+                  {/* Offset Contour Stroke */}
                   <path
                     d="M126,148 C184,24 396,8 526,90 C650,170 670,378 588,500 C510,614 246,592 112,504 C-2,428 54,274 126,148 Z"
                     fill="none"
@@ -308,16 +327,15 @@ export default function LoginPage({ onAuthSuccess }: LoginPageProps) {
                     strokeWidth="2.5"
                   />
 
-                  {/* Foreground Larger Organic Clipped Image Container */}
+                  {/* Full-Bleed Edge-to-Edge Clipped Slide Image (No White Padding Bars) */}
                   <g clipPath="url(#heroImageClip)">
-                    <rect x="25" y="15" width="620" height="560" fill="#ffffff" />
                     <image
                       href={currentSlide.src}
-                      x="42"
-                      y="32"
-                      width="580"
-                      height="526"
-                      preserveAspectRatio={currentSlide.aspect}
+                      x="25"
+                      y="18"
+                      width="610"
+                      height="548"
+                      preserveAspectRatio="xMidYMid slice"
                     />
                   </g>
                 </svg>
@@ -341,54 +359,17 @@ export default function LoginPage({ onAuthSuccess }: LoginPageProps) {
         </Row>
       </main>
 
-      <footer className="login-hero-footer">
-        www.talentscreen.app
+      <footer className="login-hero-footer d-flex align-items-center justify-content-between flex-wrap gap-2">
+        <span>TalentScreen - Right Talent. Right Role.</span>
+        <button
+          type="button"
+          className="btn btn-link btn-sm p-0 text-decoration-none"
+          style={{ color: 'inherit' }}
+          onClick={() => navigate('/jobs')}
+        >
+          Browse Open Positions
+        </button>
       </footer>
-
-      {/* Open Roles Preview Modal */}
-      <Modal show={showRolesModal} onHide={() => setShowRolesModal(false)} size="lg" centered>
-        <Modal.Header closeButton>
-          <Modal.Title className="d-flex align-items-center gap-2 fs-5">
-            <Briefcase size={18} className="text-primary" /> Active Job Openings
-          </Modal.Title>
-        </Modal.Header>
-        <Modal.Body>
-          {loadingRoles ? (
-            <div className="text-muted small py-3">Loading available positions...</div>
-          ) : openRoles.length === 0 ? (
-            <div className="text-muted small py-3">No open roles available right now.</div>
-          ) : (
-            <div className="d-flex flex-column gap-3">
-              {openRoles.map((job) => (
-                <div key={job.id} className="p-3 rounded border criteria-box">
-                  <div className="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-1">
-                    <div className="fw-semibold">{job.title}</div>
-                    <Badge bg="primary">{job.location}</Badge>
-                  </div>
-                  <div className="small text-muted mb-1">{job.description}</div>
-                  <div className="small">
-                    <strong>Skills:</strong> {job.requiredSkills} | <strong>Min Exp:</strong> {job.minExperienceYears} yrs
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-        </Modal.Body>
-        <Modal.Footer>
-          <Button variant="secondary" onClick={() => setShowRolesModal(false)}>
-            Close
-          </Button>
-          <Button
-            className="btn-brand"
-            onClick={() => {
-              setShowRolesModal(false);
-              setMode('register');
-            }}
-          >
-            Register to Apply
-          </Button>
-        </Modal.Footer>
-      </Modal>
     </div>
   );
 }

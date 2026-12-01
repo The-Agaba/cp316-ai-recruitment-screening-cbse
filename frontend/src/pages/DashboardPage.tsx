@@ -1,4 +1,4 @@
-import { Fragment, useCallback, useEffect, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
 import {
   Alert,
   Badge,
@@ -6,16 +6,39 @@ import {
   Card,
   Col,
   Form,
+  InputGroup,
   Modal,
   ProgressBar,
   Row,
   Spinner,
   Table,
 } from 'react-bootstrap';
-import { Briefcase, Check, Edit3, Plus, Search, Trash2, Upload, X } from 'lucide-react';
+import {
+  Briefcase,
+  Check,
+  Download,
+  Edit3,
+  Eye,
+  LayoutGrid,
+  List,
+  LogOut,
+  Plus,
+  Search,
+  Trash2,
+  Upload,
+  X,
+} from 'lucide-react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import axios from 'axios';
 import { applicationsApi, jobsApi } from '../api';
-import type { CandidateApplication, JobPosting } from '../types';
+import CandidateDetailModal from '../components/CandidateDetailModal';
+import { usePwaInstall } from '../hooks/usePwaInstall';
+import type { AuthUser, CandidateApplication, JobPosting } from '../types';
+
+interface DashboardPageProps {
+  user: AuthUser;
+  onLogout: () => void;
+}
 
 const EMPTY_JOB_FORM = {
   title: '',
@@ -29,9 +52,22 @@ const EMPTY_JOB_FORM = {
   preferredCertifications: 'AWS Certified',
 };
 
-export default function DashboardPage() {
+function getInitials(name: string): string {
+  const parts = name.trim().split(/\s+/);
+  if (parts.length === 0) return 'TS';
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return `${parts[0][0] ?? ''}${parts[parts.length - 1][0] ?? ''}`.toUpperCase();
+}
+
+export default function DashboardPage({ user, onLogout }: DashboardPageProps) {
+  const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const activeTab = searchParams.get('tab') || 'pipeline';
+  const paramJobId = Number(searchParams.get('jobId') || 0);
+  const { canInstall, promptInstall } = usePwaInstall();
+
   const [jobs, setJobs] = useState<JobPosting[]>([]);
-  const [selectedJobId, setSelectedJobId] = useState<number>(0);
+  const [selectedJobId, setSelectedJobId] = useState<number>(paramJobId || 0);
   const [applications, setApplications] = useState<CandidateApplication[]>([]);
 
   const [candidateName, setCandidateName] = useState('');
@@ -41,12 +77,14 @@ export default function DashboardPage() {
 
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState('ALL');
-  const [expandedAppId, setExpandedAppId] = useState<number | null>(null);
+  const [viewMode, setViewMode] = useState<'grid' | 'table'>('grid');
+  const [detailApp, setDetailApp] = useState<CandidateApplication | null>(null);
 
   const [loadingList, setLoadingList] = useState(false);
   const [busy, setBusy] = useState(false);
   const [alertInfo, setAlertInfo] = useState<{ variant: string; title: string; detail: string } | null>(null);
 
+  const [showScreenModal, setShowScreenModal] = useState(false);
   const [showJobModal, setShowJobModal] = useState(false);
   const [editingJobId, setEditingJobId] = useState<number | null>(null);
   const [jobForm, setJobForm] = useState(EMPTY_JOB_FORM);
@@ -62,7 +100,10 @@ export default function DashboardPage() {
       const jobList = await jobsApi.list();
       setJobs(jobList);
       if (jobList.length > 0) {
-        setSelectedJobId((prev) => (prev === 0 || !jobList.some((j) => j.id === prev) ? jobList[0].id : prev));
+        setSelectedJobId((prev) => {
+          if (paramJobId > 0 && jobList.some((j) => j.id === paramJobId)) return paramJobId;
+          return prev > 0 && jobList.some((j) => j.id === prev) ? prev : jobList[0].id;
+        });
       } else {
         setSelectedJobId(0);
       }
@@ -73,7 +114,7 @@ export default function DashboardPage() {
         detail: 'Unable to load job postings. Please ensure the backend service is available.',
       });
     }
-  }, []);
+  }, [paramJobId]);
 
   const loadApplications = useCallback(async () => {
     setLoadingList(true);
@@ -84,8 +125,12 @@ export default function DashboardPage() {
         query: searchQuery,
       });
       setApplications(list);
+      setDetailApp((current) => {
+        if (!current) return null;
+        return list.find((a) => a.id === current.id) ?? current;
+      });
     } catch {
-      // Handled if backend unavailable
+      // Handled gracefully
     } finally {
       setLoadingList(false);
     }
@@ -150,7 +195,11 @@ export default function DashboardPage() {
       setCandidateName('');
       setCandidateEmail('');
       setResumeFile(null);
+      setShowScreenModal(false);
       await loadApplications();
+      if (activeTab === 'screen') {
+        setSearchParams({});
+      }
     } catch (err) {
       handleApiError(err, 'Resume Screening Failed');
     } finally {
@@ -246,11 +295,152 @@ export default function DashboardPage() {
   };
 
   const selectedJob = jobs.find((j) => j.id === selectedJobId);
-  const shortlistedCount = applications.filter((a) => a.status === 'SHORTLISTED').length;
-  const avgScore =
-    applications.length > 0
-      ? applications.reduce((sum, a) => sum + a.totalScore, 0) / applications.length
-      : 0;
+  const stats = useMemo(() => {
+    const shortlisted = applications.filter((a) => a.status === 'SHORTLISTED').length;
+    const screened = applications.filter((a) => a.status === 'SCREENED').length;
+    const rejected = applications.filter((a) => a.status === 'REJECTED').length;
+    const ocrCount = applications.filter((a) => a.extractionMethod === 'TESSERACT_OCR').length;
+    const avgScore =
+      applications.length > 0
+        ? applications.reduce((sum, a) => sum + a.totalScore, 0) / applications.length
+        : 0;
+    return { shortlisted, screened, rejected, ocrCount, avgScore };
+  }, [applications]);
+
+  const renderScreeningForm = () => (
+    <Form onSubmit={handleUploadScreen}>
+      <Form.Group className="mb-3" controlId="screen-job-select">
+        <Form.Label className="small fw-semibold">Target Job Position</Form.Label>
+        <Form.Select
+          value={selectedJobId}
+          onChange={(e) => setSelectedJobId(Number(e.target.value))}
+          required
+        >
+          {jobs.map((job) => (
+            <option key={job.id} value={job.id}>
+              {job.title} ({job.location})
+            </option>
+          ))}
+        </Form.Select>
+      </Form.Group>
+
+      <Row className="g-2 mb-3">
+        <Col sm={6}>
+          <Form.Group controlId="screen-candidate-name">
+            <Form.Label className="small fw-semibold">Candidate Name</Form.Label>
+            <Form.Control
+              required
+              placeholder="e.g. Amina Hassan"
+              value={candidateName}
+              onChange={(e) => setCandidateName(e.target.value)}
+            />
+          </Form.Group>
+        </Col>
+        <Col sm={6}>
+          <Form.Group controlId="screen-candidate-email">
+            <Form.Label className="small fw-semibold">Candidate Email</Form.Label>
+            <Form.Control
+              type="email"
+              required
+              placeholder="amina@example.com"
+              value={candidateEmail}
+              onChange={(e) => setCandidateEmail(e.target.value)}
+            />
+          </Form.Group>
+        </Col>
+      </Row>
+
+      <Form.Group className="mb-3" controlId="screen-resume-file">
+        <Form.Label className="small fw-semibold">PDF Resume (Text or Scanned OCR, max 10 MB)</Form.Label>
+        <Form.Control
+          type="file"
+          required
+          accept=".pdf"
+          onChange={(e) => {
+            const target = e.target as HTMLInputElement;
+            setResumeFile(target.files?.[0] || null);
+          }}
+        />
+      </Form.Group>
+
+      <Form.Check
+        id="screen-send-email"
+        type="switch"
+        className="mb-3 small"
+        label="Send confirmation email to candidate after screening"
+        checked={sendEmailOnScreen}
+        onChange={(e) => setSendEmailOnScreen(e.target.checked)}
+      />
+
+      <div className="d-flex justify-content-end gap-2">
+        {showScreenModal && (
+          <Button variant="secondary" onClick={() => setShowScreenModal(false)}>
+            Cancel
+          </Button>
+        )}
+        <Button type="submit" className="btn-brand" disabled={busy || !selectedJobId}>
+          {busy ? (
+            <>
+              <Spinner size="sm" animation="border" className="me-1" /> Screening...
+            </>
+          ) : (
+            <>
+              <Upload size={15} className="me-1" /> Run AI Screening
+            </>
+          )}
+        </Button>
+      </div>
+    </Form>
+  );
+
+  // Mobile Account Tab View (< 768px purposive navigation)
+  if (activeTab === 'profile') {
+    return (
+      <div className="d-flex flex-column gap-3">
+        <Card className="card-shadow">
+          <Card.Body className="p-4">
+            <div className="d-flex align-items-center gap-3 mb-3">
+              <div className="avatar-circle" style={{ width: 52, height: 52 }}>
+                {getInitials(user.fullName)}
+              </div>
+              <div>
+                <h5 className="fw-bold mb-0">{user.fullName}</h5>
+                <div className="small text-muted">{user.email}</div>
+                <Badge bg="primary" className="mt-1">
+                  {user.role}
+                </Badge>
+              </div>
+            </div>
+            <div className="criteria-box rounded p-3 small mb-3">
+              <div className="fw-semibold mb-1">Active Stack</div>
+              <div>Database: PostgreSQL (recruitdb)</div>
+              <div>NLP / OCR: Apache OpenNLP + Tesseract 5</div>
+            </div>
+            <div className="d-grid gap-2">
+              {canInstall && (
+                <Button
+                  className="btn-brand d-inline-flex align-items-center justify-content-center gap-2"
+                  onClick={() => void promptInstall()}
+                >
+                  <Download size={16} /> Install App on Device
+                </Button>
+              )}
+              <Button variant="outline-primary" onClick={() => navigate('/jobs')}>
+                View Public Job Board
+              </Button>
+              <Button
+                variant="outline-danger"
+                onClick={onLogout}
+                className="d-inline-flex align-items-center justify-content-center gap-2"
+              >
+                <LogOut size={16} /> Sign Out
+              </Button>
+            </div>
+          </Card.Body>
+        </Card>
+      </div>
+    );
+  }
 
   return (
     <div className="d-flex flex-column gap-3">
@@ -261,359 +451,469 @@ export default function DashboardPage() {
         </Alert>
       )}
 
-      {/* KPI Metrics Strip */}
-      <Row className="g-3">
-        <Col xs={6} md={3}>
-          <Card className="card-shadow kpi-card kpi-cobalt h-100">
-            <Card.Body className="py-2 px-3">
-              <div className="text-muted small">Active Jobs</div>
-              <div className="fs-4 fw-bold text-primary">{jobs.length}</div>
-            </Card.Body>
-          </Card>
-        </Col>
-        <Col xs={6} md={3}>
-          <Card className="card-shadow kpi-card kpi-teal h-100">
-            <Card.Body className="py-2 px-3">
-              <div className="text-muted small">Screened Candidates</div>
-              <div className="fs-4 fw-bold text-info-emphasis">{applications.length}</div>
-            </Card.Body>
-          </Card>
-        </Col>
-        <Col xs={6} md={3}>
-          <Card className="card-shadow kpi-card kpi-emerald h-100">
-            <Card.Body className="py-2 px-3">
-              <div className="text-muted small">Shortlisted</div>
-              <div className="fs-4 fw-bold text-success">{shortlistedCount}</div>
-            </Card.Body>
-          </Card>
-        </Col>
-        <Col xs={6} md={3}>
-          <Card className="card-shadow kpi-card kpi-indigo h-100">
-            <Card.Body className="py-2 px-3">
-              <div className="text-muted small">Average Score</div>
-              <div className="fs-4 fw-bold text-body">{avgScore.toFixed(1)}</div>
-            </Card.Body>
-          </Card>
-        </Col>
-      </Row>
+      {/* Purposive Screen Tab View */}
+      {activeTab === 'screen' && (
+        <Card className="card-shadow">
+          <Card.Header className="fw-semibold d-flex justify-content-between align-items-center">
+            <span className="d-flex align-items-center gap-2">
+              <Upload size={17} className="text-primary" /> Screen New Resume
+            </span>
+            <Button variant="outline-secondary" size="sm" onClick={() => setSearchParams({})}>
+              Back to Pipeline
+            </Button>
+          </Card.Header>
+          <Card.Body>{renderScreeningForm()}</Card.Body>
+        </Card>
+      )}
 
-      {/* Top Row: Job Postings + Resume Screening */}
-      <Row className="g-3">
-        <Col lg={6}>
-          <Card className="card-shadow h-100">
-            <Card.Header className="bg-white d-flex justify-content-between align-items-center flex-wrap gap-2">
-              <span className="fw-semibold d-flex align-items-center gap-2">
-                <Briefcase size={17} className="text-primary" /> Job Postings
-              </span>
-              <div className="d-flex gap-2 flex-wrap">
-                {selectedJob && (
-                  <>
-                    <Button size="sm" variant="outline-primary" onClick={() => openEditJobModal(selectedJob)}>
-                      <Edit3 size={14} className="me-1" /> Edit
-                    </Button>
-                    <Button size="sm" variant="outline-danger" onClick={() => setDeleteJobTarget(selectedJob)}>
-                      <Trash2 size={14} className="me-1" /> Delete
-                    </Button>
-                  </>
-                )}
-                <Button size="sm" className="btn-brand" onClick={openCreateJobModal}>
-                  <Plus size={14} className="me-1" /> New Job
-                </Button>
-              </div>
-            </Card.Header>
-            <Card.Body>
-              <Form.Group controlId="dashboard-job-select" className="mb-3">
-                <Form.Label className="visually-hidden">Filter by Job Posting</Form.Label>
+      {/* Purposive Jobs Management Tab View */}
+      {activeTab === 'jobs' && (
+        <Card className="card-shadow">
+          <Card.Header className="d-flex justify-content-between align-items-center flex-wrap gap-2">
+            <span className="fw-semibold d-flex align-items-center gap-2">
+              <Briefcase size={17} className="text-primary" /> Manage Job Postings ({jobs.length})
+            </span>
+            <div className="d-flex gap-2">
+              <Button variant="outline-secondary" size="sm" onClick={() => setSearchParams({})}>
+                Pipeline
+              </Button>
+              <Button className="btn-brand" size="sm" onClick={openCreateJobModal}>
+                <Plus size={15} className="me-1" /> Post Job
+              </Button>
+            </div>
+          </Card.Header>
+          <Card.Body>
+            <Row className="g-3">
+              {jobs.map((job) => (
+                <Col key={job.id} md={6} lg={4}>
+                  <div className="job-card">
+                    <div className="d-flex justify-content-between align-items-start gap-2 mb-1">
+                      <div>
+                        <Badge bg="primary-subtle" text="primary-emphasis" className="mb-1">
+                          {job.department}
+                        </Badge>
+                        <h6 className="fw-bold mb-0">{job.title}</h6>
+                      </div>
+                      <Badge bg="info" text="dark">
+                        {job.location}
+                      </Badge>
+                    </div>
+                    <p className="small text-muted mb-2">{job.description}</p>
+                    <div className="criteria-box rounded p-2 small mb-3 mt-auto">
+                      <div><strong>Required:</strong> {job.requiredSkills}</div>
+                      <div>
+                        <strong>Min Exp:</strong> {job.minExperienceYears} yrs |{' '}
+                        <strong>Ed:</strong> {job.requiredEducation}
+                      </div>
+                    </div>
+                    <div className="d-flex gap-2">
+                      <Button
+                        variant="outline-primary"
+                        size="sm"
+                        className="flex-grow-1"
+                        onClick={() => openEditJobModal(job)}
+                      >
+                        <Edit3 size={14} className="me-1" /> Edit
+                      </Button>
+                      <Button
+                        variant="outline-danger"
+                        size="sm"
+                        onClick={() => setDeleteJobTarget(job)}
+                        aria-label={`Delete ${job.title}`}
+                      >
+                        <Trash2 size={14} />
+                      </Button>
+                    </div>
+                  </div>
+                </Col>
+              ))}
+            </Row>
+          </Card.Body>
+        </Card>
+      )}
+
+      {/* Primary Pipeline View (Default Desktop + Mobile Pipeline Tab) */}
+      {activeTab !== 'screen' && activeTab !== 'jobs' && (
+        <>
+          {/* Sample Image 2 Inspired Pipeline Stage Summary Strip */}
+          <section className="pipeline-stage-bar">
+            <Row className="g-0">
+              <Col xs={6} lg={2} className="pipeline-stat-cell">
+                <div className="small text-muted fw-semibold">Screened</div>
+                <div className="pipeline-stat-value text-primary">{applications.length}</div>
+                <div className="small text-muted">Filtered candidates</div>
+              </Col>
+              <Col xs={6} lg={2} className="pipeline-stat-cell">
+                <div className="small text-muted fw-semibold">Shortlisted</div>
+                <div className="pipeline-stat-value text-success">{stats.shortlisted}</div>
+                <div className="small text-muted">Ready for interview</div>
+              </Col>
+              <Col xs={6} lg={2} className="pipeline-stat-cell">
+                <div className="small text-muted fw-semibold">Under Review</div>
+                <div className="pipeline-stat-value text-info">{stats.screened}</div>
+                <div className="small text-muted">Awaiting decision</div>
+              </Col>
+              <Col xs={6} lg={2} className="pipeline-stat-cell">
+                <div className="small text-muted fw-semibold">Rejected</div>
+                <div className="pipeline-stat-value text-danger">{stats.rejected}</div>
+                <div className="small text-muted">Archived items</div>
+              </Col>
+              <Col xs={6} lg={2} className="pipeline-stat-cell">
+                <div className="small text-muted fw-semibold">Average Score</div>
+                <div className="pipeline-stat-value">{stats.avgScore.toFixed(1)}%</div>
+                <div className="small text-muted">NLP weighted score</div>
+              </Col>
+              <Col xs={6} lg={2} className="pipeline-stat-cell">
+                <div className="small text-muted fw-semibold">OCR Parsed</div>
+                <div className="pipeline-stat-value" style={{ color: 'var(--brand-indigo)' }}>
+                  {stats.ocrCount}
+                </div>
+                <div className="small text-muted">Scanned PDF resumes</div>
+              </Col>
+            </Row>
+          </section>
+
+          {/* Sample Image 2 Inspired Unified Toolbar */}
+          <div className="d-flex flex-column gap-2">
+            <div className="d-flex flex-wrap align-items-center justify-content-between gap-2">
+              <div className="d-flex flex-wrap align-items-center gap-2 flex-grow-1">
+                <InputGroup size="sm" style={{ maxWidth: 260 }}>
+                  <InputGroup.Text className="criteria-box">
+                    <Search size={14} />
+                  </InputGroup.Text>
+                  <Form.Control
+                    placeholder="Search candidate or skill..."
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                  />
+                </InputGroup>
+
                 <Form.Select
-                  name="selectedJobId"
-                  className="fw-semibold"
+                  size="sm"
+                  style={{ maxWidth: 260 }}
+                  aria-label="Filter by Job Posting"
                   value={selectedJobId}
                   onChange={(e) => setSelectedJobId(Number(e.target.value))}
                 >
-                  <option value={0}>All Job Postings</option>
+                  <option value={0}>All Jobs ({jobs.length})</option>
                   {jobs.map((job) => (
                     <option key={job.id} value={job.id}>
-                      {job.title} ({job.department} - {job.location})
+                      {job.title}
                     </option>
                   ))}
                 </Form.Select>
-              </Form.Group>
-              {selectedJob ? (
-                <div className="small criteria-box p-3 rounded">
-                  <div className="mb-1">
-                    <strong>Description:</strong> {selectedJob.description}
-                  </div>
-                  <div className="mb-1">
-                    <strong>Required Skills:</strong> {selectedJob.requiredSkills}
-                  </div>
-                  <div className="mb-1">
-                    <strong>Minimum Experience:</strong> {selectedJob.minExperienceYears} yrs |{' '}
-                    <strong>Education:</strong> {selectedJob.requiredEducation}
-                  </div>
-                  <div>
-                    <strong>Preferred Certifications:</strong> {selectedJob.preferredCertifications || 'None specified'}
-                  </div>
-                </div>
-              ) : (
-                <div className="text-muted small">
-                  Select a specific job posting above to view criteria or screen a new candidate resume.
-                </div>
-              )}
-            </Card.Body>
-          </Card>
-        </Col>
 
-        <Col lg={6}>
-          <Card className="card-shadow h-100">
-            <Card.Header className="bg-white fw-semibold d-flex align-items-center gap-2">
-              <Upload size={17} className="text-primary" /> Screen Candidate Resume
-            </Card.Header>
-            <Card.Body>
-              <Form onSubmit={handleUploadScreen}>
-                <Row className="g-2 mb-2">
-                  <Col sm={6}>
-                    <Form.Group controlId="screen-candidate-name">
-                      <Form.Label className="small fw-semibold">Candidate Name</Form.Label>
-                      <Form.Control
-                        name="candidateName"
-                        size="sm"
-                        required
-                        placeholder="Full name"
-                        value={candidateName}
-                        onChange={(e) => setCandidateName(e.target.value)}
-                      />
-                    </Form.Group>
-                  </Col>
-                  <Col sm={6}>
-                    <Form.Group controlId="screen-candidate-email">
-                      <Form.Label className="small fw-semibold">Candidate Email</Form.Label>
-                      <Form.Control
-                        name="candidateEmail"
-                        size="sm"
-                        type="email"
-                        required
-                        placeholder="candidate@example.com"
-                        value={candidateEmail}
-                        onChange={(e) => setCandidateEmail(e.target.value)}
-                      />
-                    </Form.Group>
-                  </Col>
-                </Row>
-                <Form.Group className="mb-2" controlId="screen-resume-file">
-                  <Form.Label className="small fw-semibold">Resume PDF (max 10 MB)</Form.Label>
-                  <Form.Control
-                    name="file"
-                    size="sm"
-                    type="file"
-                    required
-                    accept=".pdf"
-                    onChange={(e) => {
-                      const target = e.target as HTMLInputElement;
-                      setResumeFile(target.files?.[0] || null);
-                    }}
-                  />
-                </Form.Group>
-                <Form.Check
-                  type="checkbox"
-                  id="send-email-screen"
-                  className="small mb-3"
-                  label="Send confirmation email to candidate"
-                  checked={sendEmailOnScreen}
-                  onChange={(e) => setSendEmailOnScreen(e.target.checked)}
-                />
-                <Button type="submit" className="btn-brand" size="sm" disabled={busy || selectedJobId === 0}>
-                  {busy ? (
-                    <>
-                      <Spinner size="sm" animation="border" className="me-1" /> Screening...
-                    </>
-                  ) : (
-                    'Screen Resume'
-                  )}
-                </Button>
-              </Form>
-            </Card.Body>
-          </Card>
-        </Col>
-      </Row>
+                <div className="view-toggle-group" role="group" aria-label="Layout toggle">
+                  <button
+                    type="button"
+                    className={`view-toggle-btn ${viewMode === 'grid' ? 'active' : ''}`}
+                    onClick={() => setViewMode('grid')}
+                    title="Card Grid View"
+                    aria-label="Card Grid View"
+                  >
+                    <LayoutGrid size={16} />
+                  </button>
+                  <button
+                    type="button"
+                    className={`view-toggle-btn ${viewMode === 'table' ? 'active' : ''}`}
+                    onClick={() => setViewMode('table')}
+                    title="Table View"
+                    aria-label="Table View"
+                  >
+                    <List size={16} />
+                  </button>
+                </div>
+              </div>
 
-      {/* Bottom Row: Ranked Candidate Leaderboard */}
-      <Card className="card-shadow">
-        <Card.Header className="bg-white d-flex justify-content-between align-items-center flex-wrap gap-2">
-          <span className="fw-semibold">Candidates</span>
-          <div className="d-flex gap-2 align-items-center flex-wrap">
-            <div className="input-group input-group-sm" style={{ minWidth: '200px', maxWidth: '260px' }}>
-              <span className="input-group-text">
-                <Search size={14} />
-              </span>
-              <Form.Control
-                name="searchQuery"
-                aria-label="Search candidates"
-                placeholder="Search name, skill, degree..."
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-              />
-            </div>
-            <Form.Select
-              name="statusFilter"
-              aria-label="Filter by status"
-              size="sm"
-              style={{ width: '150px' }}
-              value={statusFilter}
-              onChange={(e) => setStatusFilter(e.target.value)}
-            >
-              <option value="ALL">All Statuses</option>
-              <option value="SCREENED">Screened</option>
-              <option value="SHORTLISTED">Shortlisted</option>
-              <option value="REJECTED">Rejected</option>
-            </Form.Select>
-          </div>
-        </Card.Header>
-        <Card.Body className="p-0">
-          <Table responsive hover className="mb-0 align-middle">
-            <thead className="table-light small">
-              <tr>
-                <th>Rank</th>
-                <th>Candidate</th>
-                <th>Job Title</th>
-                <th>Score</th>
-                <th>Advisory</th>
-                <th>Status</th>
-                <th className="text-end">Actions</th>
-              </tr>
-            </thead>
-            <tbody className="small">
-              {loadingList ? (
-                <tr>
-                  <td colSpan={7} className="text-center text-muted py-4">
-                    <Spinner size="sm" animation="border" className="me-2" /> Loading candidates...
-                  </td>
-                </tr>
-              ) : applications.length === 0 ? (
-                <tr>
-                  <td colSpan={7} className="text-center text-muted py-4">
-                    No applications match the current filter.
-                  </td>
-                </tr>
-              ) : (
-                applications.map((app, index) => (
-                  <Fragment key={app.id}>
-                    <tr
-                      style={{ cursor: 'pointer' }}
-                      onClick={() => setExpandedAppId(expandedAppId === app.id ? null : app.id)}
+              <div className="d-flex align-items-center gap-2 flex-wrap">
+                {selectedJob && (
+                  <>
+                    <Button
+                      variant="outline-primary"
+                      size="sm"
+                      onClick={() => openEditJobModal(selectedJob)}
                     >
-                      <td className="fw-bold">#{index + 1}</td>
-                      <td>
-                        <div className="fw-semibold">{app.candidateName}</div>
-                        <div className="text-muted">{app.candidateEmail}</div>
-                      </td>
-                      <td>{app.jobTitle}</td>
-                      <td>
-                        <Badge
-                          bg={app.totalScore >= 72 ? 'success' : app.totalScore >= 45 ? 'primary' : 'secondary'}
-                          className="score-pill fs-6"
-                        >
-                          {app.totalScore.toFixed(1)}
-                        </Badge>
-                      </td>
-                      <td>
-                        <Badge
-                          bg={
-                            app.recommendation === 'SHORTLIST'
-                              ? 'success'
-                              : app.recommendation === 'REVIEW'
-                                ? 'warning'
-                                : 'danger'
-                          }
-                          text={app.recommendation === 'REVIEW' ? 'dark' : 'light'}
-                        >
-                          {app.recommendation}
-                        </Badge>
-                      </td>
-                      <td>
-                        <Badge
-                          bg={
-                            app.status === 'SHORTLISTED'
-                              ? 'success'
-                              : app.status === 'REJECTED'
-                                ? 'danger'
-                                : 'secondary'
-                          }
-                        >
-                          {app.status}
-                        </Badge>
-                      </td>
-                      <td className="text-end" onClick={(e) => e.stopPropagation()}>
-                        <div className="d-inline-flex gap-1">
-                          <Button
-                            size="sm"
-                            variant="outline-success"
-                            disabled={busy}
-                            onClick={() => setStatusConfirmTarget({ app, nextStatus: 'SHORTLISTED' })}
-                          >
-                            <Check size={14} /> Shortlist
-                          </Button>
-                          <Button
-                            size="sm"
-                            variant="outline-danger"
-                            disabled={busy}
-                            onClick={() => setStatusConfirmTarget({ app, nextStatus: 'REJECTED' })}
-                          >
-                            <X size={14} /> Reject
-                          </Button>
+                      <Edit3 size={14} className="me-1" /> Edit Job
+                    </Button>
+                    <Button
+                      variant="outline-danger"
+                      size="sm"
+                      onClick={() => setDeleteJobTarget(selectedJob)}
+                      aria-label="Delete selected job"
+                    >
+                      <Trash2 size={14} />
+                    </Button>
+                  </>
+                )}
+                <Button variant="outline-primary" size="sm" onClick={openCreateJobModal}>
+                  <Plus size={15} className="me-1" /> Post Job
+                </Button>
+                <Button
+                  className="btn-brand"
+                  size="sm"
+                  onClick={() => setShowScreenModal(true)}
+                >
+                  <Upload size={14} className="me-1" /> Screen Resume
+                </Button>
+              </div>
+            </div>
+
+            {/* Stage Filter Pill Row */}
+            <div className="filter-pill-row">
+              {(['ALL', 'SHORTLISTED', 'SCREENED', 'REJECTED'] as const).map((status) => (
+                <button
+                  key={status}
+                  type="button"
+                  className={`filter-pill-btn ${statusFilter === status ? 'active' : ''}`}
+                  onClick={() => setStatusFilter(status)}
+                >
+                  {status === 'ALL'
+                    ? 'All Stages'
+                    : status === 'SHORTLISTED'
+                      ? 'Shortlisted'
+                      : status === 'SCREENED'
+                        ? 'Under Review'
+                        : 'Rejected'}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* Candidate Results: Grid Cards (Default) or Table View */}
+          {loadingList ? (
+            <div className="text-center py-5 text-muted">
+              <Spinner animation="border" size="sm" className="me-2" />
+              Loading candidate pipeline...
+            </div>
+          ) : applications.length === 0 ? (
+            <div className="criteria-box rounded p-5 text-center text-muted">
+              No candidates match the selected job or filter. Click <strong>Screen Resume</strong> to upload a PDF resume.
+            </div>
+          ) : viewMode === 'grid' ? (
+            <Row className="g-3">
+              {applications.map((app, index) => (
+                <Col key={app.id} md={6} xl={4}>
+                  <article
+                    className="candidate-card"
+                    onClick={() => setDetailApp(app)}
+                    role="button"
+                    tabIndex={0}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') setDetailApp(app);
+                    }}
+                  >
+                    <div className="d-flex justify-content-between align-items-start gap-2 mb-2">
+                      <div className="d-flex align-items-center gap-2 min-w-0">
+                        <div className="avatar-circle">{getInitials(app.candidateName)}</div>
+                        <div className="min-w-0">
+                          <div className="fw-bold text-truncate">
+                            #{index + 1} {app.candidateName}
+                          </div>
+                          <div className="small text-muted text-truncate">{app.candidateEmail}</div>
                         </div>
-                      </td>
+                      </div>
+                      <Badge
+                        bg={
+                          app.status === 'SHORTLISTED'
+                            ? 'success'
+                            : app.status === 'REJECTED'
+                              ? 'danger'
+                              : 'primary'
+                        }
+                      >
+                        {app.status}
+                      </Badge>
+                    </div>
+
+                    <div className="criteria-box rounded p-2 px-3 small mb-2">
+                      <div className="d-flex justify-content-between mb-1">
+                        <span className="text-muted">Role</span>
+                        <span className="fw-semibold text-truncate ms-2">{app.jobTitle}</span>
+                      </div>
+                      <div className="d-flex justify-content-between mb-1">
+                        <span className="text-muted">Experience</span>
+                        <span className="fw-semibold">{app.yearsOfExperience} yrs</span>
+                      </div>
+                      <div className="d-flex justify-content-between">
+                        <span className="text-muted">Parser</span>
+                        <span className="fw-semibold">{app.extractionMethod}</span>
+                      </div>
+                    </div>
+
+                    <div className="mb-2">
+                      <div className="d-flex justify-content-between small mb-1">
+                        <span className="fw-semibold">Match Score</span>
+                        <span className="fw-bold text-primary">{app.totalScore.toFixed(1)} / 100</span>
+                      </div>
+                      <ProgressBar
+                        now={app.totalScore}
+                        variant={app.totalScore >= 75 ? 'success' : app.totalScore >= 50 ? 'primary' : 'warning'}
+                        style={{ height: 6 }}
+                      />
+                    </div>
+
+                    <div className="d-flex flex-wrap gap-1 mb-3">
+                      {app.matchedSkills.slice(0, 4).map((skill) => (
+                        <span key={skill} className="skill-chip skill-chip-matched">
+                          {skill}
+                        </span>
+                      ))}
+                      {app.matchedSkills.length > 4 && (
+                        <span className="skill-chip">+{app.matchedSkills.length - 4}</span>
+                      )}
+                    </div>
+
+                    <div
+                      className="d-flex align-items-center justify-content-between gap-2 mt-auto pt-2 border-top"
+                      onClick={(e) => e.stopPropagation()}
+                    >
+                      <Button
+                        variant="outline-primary"
+                        size="sm"
+                        className="d-inline-flex align-items-center gap-1"
+                        onClick={() => setDetailApp(app)}
+                      >
+                        <Eye size={14} /> Inspect
+                      </Button>
+                      <div className="d-flex gap-1">
+                        <Button
+                          variant="outline-success"
+                          size="sm"
+                          disabled={busy || app.status === 'SHORTLISTED'}
+                          onClick={() => setStatusConfirmTarget({ app, nextStatus: 'SHORTLISTED' })}
+                          title="Shortlist candidate"
+                          aria-label={`Shortlist ${app.candidateName}`}
+                        >
+                          <Check size={14} />
+                        </Button>
+                        <Button
+                          variant="outline-danger"
+                          size="sm"
+                          disabled={busy || app.status === 'REJECTED'}
+                          onClick={() => setStatusConfirmTarget({ app, nextStatus: 'REJECTED' })}
+                          title="Reject candidate"
+                          aria-label={`Reject ${app.candidateName}`}
+                        >
+                          <X size={14} />
+                        </Button>
+                      </div>
+                    </div>
+                  </article>
+                </Col>
+              ))}
+            </Row>
+          ) : (
+            <Card className="card-shadow">
+              <Card.Body className="p-0">
+                <Table responsive hover className="mb-0 align-middle small">
+                  <thead className="table-light">
+                    <tr>
+                      <th>Rank</th>
+                      <th>Candidate</th>
+                      <th>Job Position</th>
+                      <th>Matched Skills</th>
+                      <th>Score</th>
+                      <th>Extraction</th>
+                      <th>Status</th>
+                      <th className="text-end">Actions</th>
                     </tr>
-                    {expandedAppId === app.id && (
-                      <tr className="bg-light">
-                        <td colSpan={7} className="p-3">
-                          <Row className="g-3">
-                            <Col md={6}>
-                              <div className="fw-semibold mb-2">Score Breakdown</div>
-                              <div className="mb-1">
-                                Skills ({app.skillsScore.toFixed(1)} / 50)
-                                <ProgressBar now={(app.skillsScore / 50) * 100} variant="primary" style={{ height: 7 }} />
-                              </div>
-                              <div className="mb-1">
-                                Experience ({app.experienceScore.toFixed(1)} / 25 - {app.yearsOfExperience} yrs)
-                                <ProgressBar now={(app.experienceScore / 25) * 100} variant="info" style={{ height: 7 }} />
-                              </div>
-                              <div className="mb-1">
-                                Education ({app.educationScore.toFixed(1)} / 15 - {app.highestEducation})
-                                <ProgressBar now={(app.educationScore / 15) * 100} variant="success" style={{ height: 7 }} />
-                              </div>
-                              <div>
-                                Certifications ({app.certificationsScore.toFixed(1)} / 10)
-                                <ProgressBar now={(app.certificationsScore / 10) * 100} variant="warning" style={{ height: 7 }} />
-                              </div>
-                            </Col>
-                            <Col md={6}>
-                              <div className="fw-semibold mb-1">Qualifications Summary</div>
-                              <div className="mb-1">
-                                <strong>Skills:</strong> {app.extractedSkills.join(', ') || 'None'}
-                              </div>
-                              <div className="mb-1">
-                                <strong>Matched Required:</strong> {app.matchedSkills.join(', ') || 'None'} |{' '}
-                                <strong>Missing:</strong> {app.missingSkills.join(', ') || 'None'}
-                              </div>
-                              <div className="mb-1">
-                                <strong>Certifications:</strong> {app.certifications.join(', ') || 'None'}
-                              </div>
-                              <div className="text-muted">{app.rankingExplanation}</div>
-                            </Col>
-                          </Row>
+                  </thead>
+                  <tbody>
+                    {applications.map((app, index) => (
+                      <tr
+                        key={app.id}
+                        style={{ cursor: 'pointer' }}
+                        onClick={() => setDetailApp(app)}
+                      >
+                        <td className="fw-bold text-primary">#{index + 1}</td>
+                        <td>
+                          <div className="fw-semibold">{app.candidateName}</div>
+                          <div className="text-muted">{app.candidateEmail}</div>
+                        </td>
+                        <td>{app.jobTitle}</td>
+                        <td>
+                          <div className="d-flex flex-wrap gap-1">
+                            {app.matchedSkills.slice(0, 3).map((s) => (
+                              <span key={s} className="skill-chip skill-chip-matched">
+                                {s}
+                              </span>
+                            ))}
+                          </div>
+                        </td>
+                        <td>
+                          <Badge bg={app.totalScore >= 75 ? 'success' : app.totalScore >= 50 ? 'primary' : 'warning'}>
+                            {app.totalScore.toFixed(1)}
+                          </Badge>
+                        </td>
+                        <td>{app.extractionMethod}</td>
+                        <td>
+                          <Badge
+                            bg={
+                              app.status === 'SHORTLISTED'
+                                ? 'success'
+                                : app.status === 'REJECTED'
+                                  ? 'danger'
+                                  : 'primary'
+                            }
+                          >
+                            {app.status}
+                          </Badge>
+                        </td>
+                        <td className="text-end" onClick={(e) => e.stopPropagation()}>
+                          <div className="d-inline-flex gap-1">
+                            <Button variant="outline-primary" size="sm" onClick={() => setDetailApp(app)}>
+                              <Eye size={14} />
+                            </Button>
+                            <Button
+                              variant="outline-success"
+                              size="sm"
+                              disabled={busy || app.status === 'SHORTLISTED'}
+                              onClick={() => setStatusConfirmTarget({ app, nextStatus: 'SHORTLISTED' })}
+                            >
+                              <Check size={14} />
+                            </Button>
+                            <Button
+                              variant="outline-danger"
+                              size="sm"
+                              disabled={busy || app.status === 'REJECTED'}
+                              onClick={() => setStatusConfirmTarget({ app, nextStatus: 'REJECTED' })}
+                            >
+                              <X size={14} />
+                            </Button>
+                          </div>
                         </td>
                       </tr>
-                    )}
-                  </Fragment>
-                ))
-              )}
-            </tbody>
-          </Table>
-        </Card.Body>
-      </Card>
+                    ))}
+                  </tbody>
+                </Table>
+              </Card.Body>
+            </Card>
+          )}
+        </>
+      )}
+
+      {/* Sample Image 1 Inspired Candidate Detail Inspection Modal */}
+      <CandidateDetailModal
+        application={detailApp}
+        show={detailApp !== null}
+        onHide={() => setDetailApp(null)}
+        canModerate
+        busy={busy}
+        onStatusChange={(app, nextStatus) => setStatusConfirmTarget({ app, nextStatus })}
+      />
+
+      {/* Screen Resume Modal */}
+      <Modal show={showScreenModal} onHide={() => setShowScreenModal(false)} centered fullscreen="sm-down">
+        <Modal.Header closeButton>
+          <Modal.Title className="fs-6 fw-semibold d-flex align-items-center gap-2">
+            <Upload size={17} className="text-primary" /> Screen Candidate Resume
+          </Modal.Title>
+        </Modal.Header>
+        <Modal.Body>{renderScreeningForm()}</Modal.Body>
+      </Modal>
 
       {/* Create / Edit Job Modal */}
-      <Modal show={showJobModal} onHide={() => setShowJobModal(false)} size="lg">
+      <Modal show={showJobModal} onHide={() => setShowJobModal(false)} size="lg" centered fullscreen="sm-down">
         <Form onSubmit={handleSaveJob}>
           <Modal.Header closeButton>
             <Modal.Title>{editingJobId ? 'Edit Job Posting' : 'Create Job Posting'}</Modal.Title>
@@ -730,7 +1030,9 @@ export default function DashboardPage() {
                   <Form.Control
                     name="preferredCertifications"
                     value={jobForm.preferredCertifications}
-                    onChange={(e) => setJobForm((prev) => ({ ...prev, preferredCertifications: e.target.value }))}
+                    onChange={(e) =>
+                      setJobForm((prev) => ({ ...prev, preferredCertifications: e.target.value }))
+                    }
                   />
                 </Form.Group>
               </Col>
@@ -748,7 +1050,7 @@ export default function DashboardPage() {
       </Modal>
 
       {/* Delete Job Confirmation Modal */}
-      <Modal show={deleteJobTarget !== null} onHide={() => setDeleteJobTarget(null)}>
+      <Modal show={deleteJobTarget !== null} onHide={() => setDeleteJobTarget(null)} centered>
         <Modal.Header closeButton>
           <Modal.Title>Confirm Job Deletion</Modal.Title>
         </Modal.Header>
@@ -766,7 +1068,7 @@ export default function DashboardPage() {
       </Modal>
 
       {/* Status Confirmation Modal */}
-      <Modal show={statusConfirmTarget !== null} onHide={() => setStatusConfirmTarget(null)}>
+      <Modal show={statusConfirmTarget !== null} onHide={() => setStatusConfirmTarget(null)} centered>
         <Modal.Header closeButton>
           <Modal.Title>Confirm Decision</Modal.Title>
         </Modal.Header>
@@ -783,7 +1085,7 @@ export default function DashboardPage() {
             variant={statusConfirmTarget?.nextStatus === 'SHORTLISTED' ? 'success' : 'danger'}
             onClick={confirmStatusChange}
           >
-            Confirm & Notify
+            Confirm &amp; Notify
           </Button>
         </Modal.Footer>
       </Modal>
