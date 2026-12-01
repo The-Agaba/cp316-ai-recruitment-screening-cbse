@@ -45,41 +45,46 @@
 
 [data-theme='dark'] {
   color-scheme: dark;
-  --brand-navy: #071221;
-  --brand-navy-mid: #0d213a;
-  --brand-primary: #3b82f6;
-  --brand-cyan: #00b8f4;
-  --brand-teal: #22d3ee;
-  --brand-indigo: #818cf8;
-  --brand-violet: #a78bfa;
+  --brand-navy: #14182d;
+  --brand-navy-mid: #202849;
+  --brand-primary: #60a5fa;
+  --brand-cyan: #2dd4bf;
+  --brand-teal: #2dd4bf;
+  --brand-indigo: #a78bfa;
+  --brand-violet: #c084fc;
 
-  --state-success: #10b981;
-  --state-success-soft: rgba(16, 185, 129, 0.16);
-  --state-warning: #f59e0b;
-  --state-warning-soft: rgba(245, 158, 11, 0.16);
-  --state-danger: #ef4444;
-  --state-danger-soft: rgba(239, 68, 68, 0.16);
-  --brand-primary-soft: rgba(59, 130, 246, 0.16);
-  --brand-indigo-soft: rgba(129, 140, 248, 0.18);
+  --state-success: #34d399;
+  --state-success-soft: rgba(52, 211, 153, 0.16);
+  --state-warning: #fbbf24;
+  --state-warning-soft: rgba(251, 191, 36, 0.16);
+  --state-danger: #fb7185;
+  --state-danger-soft: rgba(251, 113, 133, 0.16);
+  --brand-primary-soft: rgba(96, 165, 250, 0.18);
+  --brand-indigo-soft: rgba(167, 139, 250, 0.2);
 
-  --surface-bg: #081220;
-  --surface-card: #0f1e33;
-  --surface-subtle: #152842;
-  --surface-rail: #0b182b;
-  --border-subtle: #1f3554;
-  --text-primary: #f1f5f9;
-  --text-muted-custom: #94a3b8;
+  --surface-bg: #161c31;
+  --surface-bg-grad:
+    radial-gradient(circle at 14% 12%, rgba(139, 92, 246, 0.16) 0%, transparent 44%),
+    radial-gradient(circle at 86% 18%, rgba(45, 212, 191, 0.14) 0%, transparent 46%),
+    linear-gradient(145deg, #161b30 0%, #1b233d 52%, #16263d 100%);
+  --surface-card: #222a46;
+  --surface-card-grad: linear-gradient(155deg, #252e4d 0%, #1f2844 62%, #1d2c48 100%);
+  --surface-subtle: #2a3457;
+  --surface-rail: linear-gradient(180deg, #1e2540 0%, #19223b 100%);
+  --border-subtle: #35436d;
+  --text-primary: #f4f7ff;
+  --text-muted-custom: #b4c2df;
 
   --hero-bg:
-    radial-gradient(circle at 78% 52%, rgba(0, 168, 255, 0.24) 0%, rgba(7, 18, 33, 0) 50%),
-    radial-gradient(circle at 16% 18%, rgba(99, 102, 241, 0.18) 0%, rgba(7, 18, 33, 0) 44%),
-    linear-gradient(135deg, #071221 0%, #0d213a 55%, #09172b 100%);
-  --hero-text: #ffffff;
-  --hero-subcopy: #cbd5e1;
-  --hero-nav-text: rgba(255, 255, 255, 0.86);
-  --hero-footer-text: rgba(203, 213, 225, 0.78);
-  --hero-contour: rgba(255, 255, 255, 0.88);
-  --hero-dot-inactive: rgba(255, 255, 255, 0.72);
+    radial-gradient(circle at 78% 48%, rgba(45, 212, 191, 0.24) 0%, rgba(22, 27, 48, 0) 52%),
+    radial-gradient(circle at 16% 20%, rgba(168, 85, 247, 0.24) 0%, rgba(22, 27, 48, 0) 48%),
+    linear-gradient(135deg, #191834 0%, #1f294a 52%, #162d46 100%);
+  --hero-text: #f8faff;
+  --hero-subcopy: #d0dcf5;
+  --hero-nav-text: rgba(244, 247, 255, 0.88);
+  --hero-footer-text: rgba(203, 213, 225, 0.82);
+  --hero-contour: rgba(167, 139, 250, 0.85);
+  --hero-dot-inactive: rgba(244, 247, 255, 0.56);
   --pill-bg: #ffffff;
   --pill-text: #0f172a;
   --pill-border: transparent;
@@ -644,14 +649,62 @@ footer {
 }
 
 [data-theme='dark'] .table-light {
-  --bs-table-bg: #152842;
-  --bs-table-color: #e2e8f0;
-  --bs-table-border-color: #1f3554;
+  --bs-table-bg: #29345a;
+  --bs-table-color: #f4f7ff;
+  --bs-table-border-color: #3a4a78;
+}
+
+[data-theme='dark'] .table {
+  --bs-table-bg: transparent;
+  --bs-table-color: #f4f7ff;
+  --bs-table-border-color: #35436d;
+  --bs-table-hover-bg: rgba(96, 165, 250, 0.09);
 }
 
 [data-theme='dark'] .bg-light {
-  background-color: #13253e !important;
-  color: #e2e8f0 !important;
+  background-color: #242e4e !important;
+  color: #f4f7ff !important;
+}
+
+[data-theme='dark'] body,
+[data-theme='dark'] .ts-shell {
+  background: var(--surface-bg-grad);
+  background-attachment: fixed;
+}
+
+[data-theme='dark'] .ts-sidebar {
+  background: var(--surface-rail);
+}
+
+[data-theme='dark'] .ts-topbar,
+[data-theme='dark'] .ts-mobile-header,
+[data-theme='dark'] .ts-bottom-nav,
+[data-theme='dark'] .ts-footer {
+  background: linear-gradient(90deg, #1e2642 0%, #1d2846 100%);
+}
+
+[data-theme='dark'] .card-shadow,
+[data-theme='dark'] .pipeline-stage-bar,
+[data-theme='dark'] .candidate-card,
+[data-theme='dark'] .job-card,
+[data-theme='dark'] .ts-table-wrap,
+[data-theme='dark'] .modal-content {
+  background: var(--surface-card-grad) !important;
+}
+
+[data-theme='dark'] .card-shadow .card-header {
+  background: rgba(42, 52, 87, 0.48) !important;
+}
+
+[data-theme='dark'] .form-control,
+[data-theme='dark'] .form-select {
+  background-color: #1c243f;
+  border-color: #394875;
+  color: #f4f7ff;
+}
+
+[data-theme='dark'] .form-control::placeholder {
+  color: #94a3c8;
 }
 
 /* Primary Career Action Button with State Transitions */
