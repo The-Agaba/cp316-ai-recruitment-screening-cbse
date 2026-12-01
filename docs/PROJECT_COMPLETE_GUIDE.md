@@ -377,19 +377,25 @@ Full end-to-end verification was executed in Google Chrome (via Chrome DevTools 
 * **Removed Non-User-Facing Clutter & Test Hooks:** Removed `DemoController` (`/api/demo/**`), `ComponentInfoController` (`/api/components/**`), `FaultSimulationState`, `ArchitecturePage`, `ComponentTracePanel`, demo quick-login buttons, academic/course footers and notices, and excessive UI color accents.
 * **Purified CBSE Adapters:** `TesseractOcrAdapter` and `SpringMailNotificationAdapter` now adhere strictly to standard Adapter patterns without embedded test-toggle flags; integration tests `TC-09` and `TC-10` now verify failure paths cleanly via `ReflectionTestUtils` and real `GreenMail.stop()`.
 
-#### 1. Login Page (`Desktop 1440x900`)
-![Login Page](screenshots/01_login_page.png)
+#### 1. Hero Login Page - Dark Mode (`Desktop 1440x900`, 11 Shuffled Slides)
+![Login Page Dark](screenshots/01_login_page.png)
 
-#### 2. Recruiter Dashboard (`Desktop 1440x900`)
-![Recruiter Dashboard](screenshots/02_recruiter_dashboard.png)
+#### 2. Hero Login Page - Light Mode (`Desktop 1440x900`)
+![Login Page Light](screenshots/01b_login_light.png)
 
-#### 3. Candidate Portal (`Desktop 1440x900`)
+#### 3. Recruiter Dashboard - Light Mode (`Desktop 1440x900`, PostgreSQL `recruitdb`)
+![Recruiter Dashboard Light](screenshots/02_recruiter_dashboard.png)
+
+#### 4. Recruiter Dashboard - Dark Mode (`Desktop 1440x900`, Aurora Transition)
+![Recruiter Dashboard Dark](screenshots/02b_recruiter_dashboard_dark.png)
+
+#### 5. Candidate Portal (`Desktop 1440x900`)
 ![Candidate Portal](screenshots/03_candidate_portal.png)
 
-#### 4. Tablet Responsiveness Check (`768x1024`)
+#### 6. Tablet Responsiveness Check (`768x1024`)
 ![Tablet Responsive Layout](screenshots/04_tablet_responsive.png)
 
-#### 5. Mobile Responsiveness Check (`390x844`)
+#### 7. Mobile Responsiveness Check (`390x844`)
 ![Mobile Responsive Layout](screenshots/05_mobile_responsive.png)
 
 ---

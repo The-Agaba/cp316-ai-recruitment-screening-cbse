@@ -107,7 +107,7 @@ export default function CandidatePortalPage({ user }: CandidatePortalPageProps) 
                 </Form.Group>
 
                 {selectedJob && (
-                  <div className="bg-light p-2 px-3 rounded border small mb-3">
+                  <div className="criteria-box p-2 px-3 rounded small mb-3">
                     <div className="fw-semibold d-flex align-items-center gap-1 mb-1">
                       <Briefcase size={13} /> Role Requirements
                     </div>

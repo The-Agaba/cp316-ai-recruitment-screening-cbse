@@ -3,22 +3,60 @@ import { Alert, Badge, Button, Col, Form, Modal, Row } from 'react-bootstrap';
 import { Briefcase, Play } from 'lucide-react';
 import axios from 'axios';
 import { authApi, jobsApi } from '../api';
+import ThemeToggleButton from '../components/ThemeToggleButton';
 import type { AuthUser, JobPosting } from '../types';
-import p1Img from '../assets/images/p1.jpg';
-import p2Img from '../assets/images/p2.jpg';
-import p3Img from '../assets/images/p3.jpg';
-import p4Img from '../assets/images/p4.jpg';
 
 interface LoginPageProps {
   onAuthSuccess: (user: AuthUser) => void;
 }
 
-const SLIDES = [
-  { src: p1Img, label: 'Search career opportunities online', aspect: 'xMidYMid slice' as const },
-  { src: p2Img, label: 'Discover matching roles faster', aspect: 'xMidYMid meet' as const },
-  { src: p3Img, label: 'Evaluate skills and qualifications', aspect: 'xMidYMid meet' as const },
-  { src: p4Img, label: 'Connect talent with hiring teams', aspect: 'xMidYMid meet' as const },
-];
+interface SlideItem {
+  id: string;
+  src: string;
+  label: string;
+  aspect: 'xMidYMid slice' | 'xMidYMid meet';
+}
+
+const SLIDE_META: Record<string, { label: string; aspect: 'xMidYMid slice' | 'xMidYMid meet' }> = {
+  p1: { label: 'Search career opportunities online', aspect: 'xMidYMid slice' },
+  p2: { label: 'Discover matching roles faster', aspect: 'xMidYMid meet' },
+  p3: { label: 'Inspect job listings clearly', aspect: 'xMidYMid meet' },
+  p4: { label: 'Connect skills and talent teams', aspect: 'xMidYMid meet' },
+  p5: { label: 'Explore open positions', aspect: 'xMidYMid meet' },
+  p6: { label: 'Smart candidate discovery', aspect: 'xMidYMid meet' },
+  p7: { label: 'Showcase career credentials', aspect: 'xMidYMid meet' },
+  p8: { label: 'Automate resume evaluation', aspect: 'xMidYMid meet' },
+  p9: { label: 'Streamline hiring workflows', aspect: 'xMidYMid meet' },
+  p10: { label: 'Match qualifications accurately', aspect: 'xMidYMid meet' },
+  p11: { label: 'Build stronger engineering teams', aspect: 'xMidYMid meet' },
+};
+
+const imageModules = import.meta.glob('../assets/images/p*.jpg', {
+  eager: true,
+  import: 'default',
+}) as Record<string, string>;
+
+const ALL_SLIDES: SlideItem[] = Object.entries(imageModules)
+  .map(([path, src]) => {
+    const match = path.match(/(p\d+)\.jpg$/i);
+    const id = match ? match[1].toLowerCase() : path;
+    const meta = SLIDE_META[id] ?? { label: 'Recruitment platform showcase', aspect: 'xMidYMid meet' as const };
+    return { id, src, label: meta.label, aspect: meta.aspect };
+  })
+  .sort((a, b) => a.id.localeCompare(b.id, undefined, { numeric: true }));
+
+function shuffleSlides(items: SlideItem[], avoidFirstId?: string): SlideItem[] {
+  const arr = [...items];
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  if (avoidFirstId && arr.length > 1 && arr[0].id === avoidFirstId) {
+    const swapIdx = 1 + Math.floor(Math.random() * (arr.length - 1));
+    [arr[0], arr[swapIdx]] = [arr[swapIdx], arr[0]];
+  }
+  return arr;
+}
 
 export default function LoginPage({ onAuthSuccess }: LoginPageProps) {
   const [mode, setMode] = useState<'login' | 'register'>('login');
@@ -27,18 +65,29 @@ export default function LoginPage({ onAuthSuccess }: LoginPageProps) {
   const [fullName, setFullName] = useState('');
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+
+  const [slides, setSlides] = useState<SlideItem[]>(() => shuffleSlides(ALL_SLIDES));
   const [activeSlide, setActiveSlide] = useState(0);
 
   const [showRolesModal, setShowRolesModal] = useState(false);
   const [openRoles, setOpenRoles] = useState<JobPosting[]>([]);
   const [loadingRoles, setLoadingRoles] = useState(false);
 
+  // Auto-advance and re-shuffle with a fresh sequence after every full cycle
   useEffect(() => {
+    if (slides.length <= 1) return;
     const timer = window.setInterval(() => {
-      setActiveSlide((prev) => (prev + 1) % SLIDES.length);
-    }, 4500);
+      setActiveSlide((prev) => {
+        if (prev + 1 < slides.length) {
+          return prev + 1;
+        }
+        const lastShownId = slides[prev]?.id;
+        setSlides((current) => shuffleSlides(current, lastShownId));
+        return 0;
+      });
+    }, 4200);
     return () => window.clearInterval(timer);
-  }, []);
+  }, [slides]);
 
   const handleOpenRoles = async () => {
     setShowRolesModal(true);
@@ -78,14 +127,14 @@ export default function LoginPage({ onAuthSuccess }: LoginPageProps) {
     }
   };
 
-  const currentSlide = SLIDES[activeSlide];
+  const currentSlide = slides[activeSlide] ?? slides[0];
 
   return (
     <div className="login-hero-shell">
-      {/* Top Hero Navigation (No Home button per design requirement) */}
+      {/* Top Hero Navigation (No Home button per requirement) */}
       <header className="login-hero-nav">
         <div className="login-brand-mark">
-          <svg width="30" height="30" viewBox="0 0 36 36" fill="none" aria-hidden="true">
+          <svg width="32" height="32" viewBox="0 0 36 36" fill="none" aria-hidden="true">
             <circle cx="18" cy="7" r="4" fill="#f97316" />
             <path d="M9 14c0-2.5 2-4 4.5-4h9c2.5 0 4.5 1.5 4.5 4v10a9 9 0 0 1-18 0V14Z" fill="#00b8f4" />
             <path d="M13 14v9a5 5 0 0 0 10 0v-9" stroke="#0b1d33" strokeWidth="2.5" strokeLinecap="round" />
@@ -118,6 +167,7 @@ export default function LoginPage({ onAuthSuccess }: LoginPageProps) {
           <button type="button" className="login-nav-btn" onClick={handleOpenRoles}>
             Open Roles
           </button>
+          <ThemeToggleButton variant="hero" />
         </nav>
       </header>
 
@@ -223,58 +273,61 @@ export default function LoginPage({ onAuthSuccess }: LoginPageProps) {
             </Form>
           </Col>
 
-          {/* Right Column: Layered Organic Blob Image Showcase */}
+          {/* Right Column: Enlarged Layered Organic Blob Showcase */}
           <Col lg={7} className="px-0 px-lg-2">
             <div className="login-blob-stage">
-              <svg
-                viewBox="0 0 640 560"
-                className="w-100 h-auto d-block"
-                role="img"
-                aria-label={currentSlide.label}
-              >
-                <defs>
-                  <linearGradient id="heroBlobGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-                    <stop offset="0%" stopColor="#00b8f4" />
-                    <stop offset="100%" stopColor="#1d63dc" />
-                  </linearGradient>
-                  <clipPath id="heroImageClip">
-                    <path d="M128,176 C140,80 232,38 332,66 C446,98 548,140 554,250 C560,364 522,492 384,504 C252,516 96,496 76,386 C58,284 116,258 128,176 Z" />
-                  </clipPath>
-                </defs>
+              {currentSlide && (
+                <svg
+                  viewBox="0 0 680 600"
+                  className="w-100 h-auto d-block"
+                  role="img"
+                  aria-label={currentSlide.label}
+                >
+                  <defs>
+                    <linearGradient id="heroBlobGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                      <stop offset="0%" stopColor="#00b8f4" />
+                      <stop offset="55%" stopColor="#1d63dc" />
+                      <stop offset="100%" stopColor="#6366f1" />
+                    </linearGradient>
+                    <clipPath id="heroImageClip">
+                      <path d="M104,174 C122,58 242,20 364,46 C494,74 606,126 616,256 C626,392 574,536 408,548 C250,560 72,528 50,400 C30,282 88,268 104,174 Z" />
+                    </clipPath>
+                  </defs>
 
-                {/* Rear Vibrant Cobalt/Cyan Gradient Blob */}
-                <path
-                  d="M172,148 C222,52 386,44 486,112 C594,186 606,368 538,468 C472,564 252,538 148,472 C56,414 114,262 172,148 Z"
-                  fill="url(#heroBlobGrad)"
-                />
-
-                {/* Offset Crisp White Contour Stroke */}
-                <path
-                  d="M148,154 C196,44 374,26 488,104 C598,180 618,354 544,462 C474,562 246,544 128,468 C24,400 84,266 148,154 Z"
-                  fill="none"
-                  stroke="rgba(255,255,255,0.85)"
-                  strokeWidth="2.5"
-                />
-
-                {/* Foreground Organic Clipped Image Container */}
-                <g clipPath="url(#heroImageClip)">
-                  <rect x="40" y="30" width="560" height="500" fill="#ffffff" />
-                  <image
-                    href={currentSlide.src}
-                    x="60"
-                    y="45"
-                    width="505"
-                    height="470"
-                    preserveAspectRatio={currentSlide.aspect}
+                  {/* Larger Rear Electric-Blue/Cyan/Indigo Organic Blob */}
+                  <path
+                    d="M156,142 C214,32 410,20 524,98 C646,182 658,390 582,506 C508,616 254,588 134,510 C28,442 90,268 156,142 Z"
+                    fill="url(#heroBlobGrad)"
                   />
-                </g>
-              </svg>
 
-              {/* Interactive 4-Slide Pagination Dots matching reference */}
+                  {/* Larger Offset Contour Stroke */}
+                  <path
+                    d="M126,148 C184,24 396,8 526,90 C650,170 670,378 588,500 C510,614 246,592 112,504 C-2,428 54,274 126,148 Z"
+                    fill="none"
+                    stroke="var(--hero-contour)"
+                    strokeWidth="2.5"
+                  />
+
+                  {/* Foreground Larger Organic Clipped Image Container */}
+                  <g clipPath="url(#heroImageClip)">
+                    <rect x="25" y="15" width="620" height="560" fill="#ffffff" />
+                    <image
+                      href={currentSlide.src}
+                      x="42"
+                      y="32"
+                      width="580"
+                      height="526"
+                      preserveAspectRatio={currentSlide.aspect}
+                    />
+                  </g>
+                </svg>
+              )}
+
+              {/* Shuffled Slides Pagination Dots */}
               <div className="login-carousel-dots" role="tablist" aria-label="Showcase slides">
-                {SLIDES.map((slide, idx) => (
+                {slides.map((slide, idx) => (
                   <button
-                    key={slide.label}
+                    key={slide.id}
                     type="button"
                     aria-label={`View slide ${idx + 1}: ${slide.label}`}
                     aria-selected={idx === activeSlide}
@@ -307,9 +360,9 @@ export default function LoginPage({ onAuthSuccess }: LoginPageProps) {
           ) : (
             <div className="d-flex flex-column gap-3">
               {openRoles.map((job) => (
-                <div key={job.id} className="p-3 rounded border bg-light">
+                <div key={job.id} className="p-3 rounded border criteria-box">
                   <div className="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-1">
-                    <div className="fw-semibold text-dark">{job.title}</div>
+                    <div className="fw-semibold">{job.title}</div>
                     <Badge bg="primary">{job.location}</Badge>
                   </div>
                   <div className="small text-muted mb-1">{job.description}</div>

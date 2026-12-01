@@ -21,73 +21,109 @@
 
 ## Project Overview
 
-The **AI-Assisted Recruitment Screening System** (web UI product name: **TalentScreen**) demonstrates **Component-Based Software Engineering (CBSE)** by composing six publicly available, independently developed open-source components with an original custom **Candidate Ranking Engine** and standard Java **Provides / Requires** interface adapters.
+The **AI-Assisted Recruitment Screening System** (web application product name: **TalentScreen**) demonstrates **Component-Based Software Engineering (CBSE)** by composing mature, publicly available open-source software components with an original custom **Candidate Ranking Engine** and standard Java **Provides / Requires** interface adapters.
 
-The application automates end-to-end candidate screening across heterogeneous PDF resumes:
-1. **Authentication and RBAC Isolation:** Stateless JWT authentication, BCrypt password hashing, and role separation (`RECRUITER` and `CANDIDATE`) powered by **Spring Security 6**. Self-registration is restricted to `CANDIDATE`, and candidates can view or submit only their own applications.
-2. **Digital PDF Extraction and OCR Fallback:** **Apache PDFBox 3.0.3** extracts text from digital PDFs (up to 25 pages); when an image-only scanned PDF yields fewer than 30 characters, PDFBox renders pages at 220 DPI (up to 5 pages) and delegates sequentially to **Tesseract OCR (Tess4J 5.13.0)**.
-3. **NLP Skill and Credential Extraction:** **Apache OpenNLP 2.5.1** (`SimpleTokenizer` + `DictionaryNameFinder`) extracts deduplicated technical skills, education tier, certifications, and years of experience.
-4. **Original Custom Ranking Engine (`CandidateRankingEngine`):** Group 5's original deterministic, rule-based NLP-assisted decision-support component evaluates candidates on a 100-point rubric (Skills 50%, Experience 25%, Education 15%, Certifications 10%) with input sanitization and human-in-the-loop advisory recommendations (`SHORTLIST`, `REVIEW`, `REJECT`).
-5. **SMTP Email Notifications:** **Spring Mail** sends screening and shortlisting updates over real SMTP (backed locally by **GreenMail** when `APP_MAIL_EMBEDDED=true`, with graceful degradation on relay failure).
-6. **Production-Clean React + Bootstrap 5 UI:** Provides a clean, responsive Recruiter Dashboard (KPI metrics, Job Posting CRUD, PDF resume upload & screening, ranked candidate leaderboard with expandable breakdowns, and Shortlist/Reject email confirmations), an isolated Candidate Portal, and a focused Sign In / Registration page. All non-user-facing demo harnesses, academic banners, and component inspector views have been removed from the runtime UI and API.
-
----
-
-## Integrated Components (Reused and Custom)
-
-| Component | Type | Purpose | Version | License | Official Source Repository | Package Registry |
-|---|---|---|---|---|---|---|
-| **Apache PDFBox** | Reused | Extract text from PDFs and render scanned pages at 220 DPI | `3.0.3` | Apache-2.0 | [github.com/apache/pdfbox](https://github.com/apache/pdfbox) | [Maven Central](https://central.sonatype.com/artifact/org.apache.pdfbox/pdfbox/3.0.3) |
-| **Tesseract OCR (Tess4J)** | Reused | Optical Character Recognition for scanned image-only resumes | `5.13.0` (Tesseract `5.x`) | Apache-2.0 | [github.com/tesseract-ocr/tesseract](https://github.com/tesseract-ocr/tesseract) / [tess4j](https://github.com/nguyenq/tess4j) | [Maven Central](https://central.sonatype.com/artifact/net.sourceforge.tess4j/tess4j/5.13.0) |
-| **Apache OpenNLP** | Reused | NLP tokenization and dictionary-based skill/certification extraction | `2.5.1` | Apache-2.0 | [github.com/apache/opennlp](https://github.com/apache/opennlp) | [Maven Central](https://central.sonatype.com/artifact/org.apache.opennlp/opennlp-tools/2.5.1) |
-| **Spring Security** | Reused | BCrypt hashing, JWT verification, and RBAC authorization | `6.4.x` (Spring Boot `3.4.3`) | Apache-2.0 | [github.com/spring-projects/spring-security](https://github.com/spring-projects/spring-security) | [Maven Central](https://central.sonatype.com/artifact/org.springframework.boot/spring-boot-starter-security) |
-| **Spring Mail** | Reused | Jakarta Mail SMTP transport for recruitment notifications | `3.4.3` | Apache-2.0 | [github.com/spring-projects/spring-boot](https://github.com/spring-projects/spring-boot) | [Maven Central](https://central.sonatype.com/artifact/org.springframework.boot/spring-boot-starter-mail) |
-| **Bootstrap 5 & React-Bootstrap** | Reused | Responsive UI grid, cards, tables, modals, and alert components | `5.3.9` / `2.10.10` | MIT | [github.com/twbs/bootstrap](https://github.com/twbs/bootstrap) | [npm](https://www.npmjs.com/package/bootstrap) |
-| **Candidate Ranking Engine** | Custom (Group 5) | Rule-based multi-factor candidate scoring (50/25/15/10 weights) and advisory recommendations | `1.0.0` | Academic | [CandidateRankingEngine.java](backend/src/main/java/com/udom/cp316/recruitment/component/custom/CandidateRankingEngine.java) | Internal Java Component |
-| **CBSE Adapters & Orchestrator** | Custom (Group 5) | Pure adapter wrappers implementing Provides/Requires contracts and Sequential/Hierarchical/Additive orchestration | `1.0.0` | Academic | [ResumeScreeningOrchestrator.java](backend/src/main/java/com/udom/cp316/recruitment/service/ResumeScreeningOrchestrator.java) | Internal Spring Service |
-
-Full third-party license notices are documented in [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md).
+Key capabilities delivered end-to-end:
+1. **Authentication and Role-Based Access Control (RBAC):** Stateless JWT authentication, BCrypt password hashing, and strict role isolation (`RECRUITER` and `CANDIDATE`) powered by **Spring Security 6**. Self-registration is restricted to `CANDIDATE`, and candidates can submit or view only their own applications.
+2. **Digital PDF Extraction and Neural OCR Fallback:** **Apache PDFBox 3.0.3** extracts text from digital PDFs (up to 25 pages); when an image-only scanned PDF yields fewer than 30 embedded characters, PDFBox rasterizes up to 5 pages at 220 DPI and delegates sequentially to **Tesseract OCR (Tess4J 5.13.0)**.
+3. **NLP Skill and Credential Extraction:** **Apache OpenNLP 2.5.1** (`SimpleTokenizer` + `DictionaryNameFinder`) tokenizes normalized resume text and extracts deduplicated technical skills, education tiers, certifications, and years of experience.
+4. **Custom Candidate Ranking Engine (`CandidateRankingEngine`):** Group 5's original deterministic, rule-based decision-support component evaluates candidates on a 100-point weighted rubric (Skills 50%, Experience 25%, Education 15%, Certifications 10%) with NaN/negative sanitization and human-in-the-loop recommendations (`SHORTLIST`, `REVIEW`, `REJECT`).
+5. **SMTP Email Notifications:** **Spring Mail** dispatches candidate screening confirmations and Shortlist/Reject status emails over SMTP (external SMTP relay in production, or embedded GreenMail in local dev) with graceful degradation on relay failure.
+6. **Responsive Theme-Aware Web UI (Dark/Light + Aurora Transition):** Features a full-bleed Hero Login & Candidate Registration interface (11-image Fisher-Yates shuffled carousel, no Home clutter, Open Roles modal), color- and state-coded Recruiter Dashboard, and isolated Candidate Portal that automatically sense the browser's `prefers-color-scheme` and transition cleanly with a 900ms **Aurora Transition (Living Light Effect)** and synchronized Sun/Moon icon animation.
 
 ---
 
-## CBSE System Architecture
+## Is AI Adopted? Reused AI / NLP / OCR vs. Custom Components
+
+Yes, **AI/NLP and Neural OCR capabilities are adopted through reused open-source CBSE components**, paired intentionally with a transparent **deterministic rule-based scoring engine** authored by Group 5:
+
+| Layer | Component | Adopted AI / Engineering Technique | Reused vs. Custom | Role in Pipeline |
+|---|---|---|---|---|
+| **Natural Language Processing (NLP)** | **Apache OpenNLP `2.5.1`** | Tokenization (`SimpleTokenizer`) and Named-Entity Recognition (`DictionaryNameFinder`) across multi-word technical skills and certifications | **Reused** (Apache-2.0) | Extracts structured candidate skills, certifications, education tier, and experience years from unstructured resume text |
+| **Optical Character Recognition (OCR / Vision AI)** | **Tesseract OCR `5.x` (via Tess4J `5.13.0`)** | LSTM deep-learning text recognition engine (`eng.traineddata` fast neural model) | **Reused** (Apache-2.0) | Recovers readable resume text from scanned image-only PDFs where embedded digital text is absent |
+| **Document Parsing & Rasterization** | **Apache PDFBox `3.0.3`** | PDF byte-stream validation (`%PDF-`), text stripping, and 220 DPI RGB rendering | **Reused** (Apache-2.0) | Reads digital resumes directly and supplies rasterized page images to Tesseract OCR when needed |
+| **Decision-Support Ranking** | **Candidate Ranking Engine (`CandidateRankingEngine`)** | Deterministic weighted scoring (`50%` Skills + `25%` Experience + `15%` Education + `10%` Certifications) | **Custom (Group 5)** | Scores extracted candidate signals against job criteria transparently without opaque black-box bias |
+| **Security & Auth** | **Spring Security `6.4.x` + JJWT `0.12.6`** | BCrypt hashing, stateless JWT bearer verification, and `@PreAuthorize` RBAC | **Reused** (Apache-2.0) | Protects API routes, enforces role separation, and isolates candidate data |
+| **Messaging** | **Spring Mail `3.4.3`** | Jakarta Mail SMTP transport | **Reused** (Apache-2.0) | Sends application confirmations and shortlist/reject status emails with additive graceful degradation |
+| **Web UI Framework** | **Bootstrap `5.3.9` + React-Bootstrap `2.10.10`** | Responsive grid, modals, tables, badges, and theme tokens | **Reused** (MIT) | Powers the responsive UI across desktop, tablet, and mobile viewports |
+| **Adapters & Orchestrator** | **`ResumeScreeningOrchestrator` & Adapters** | GoF Adapter pattern + Sequential / Hierarchical / Additive CBSE composition | **Custom (Group 5)** | Decouples third-party vendor libraries behind clean Java `Provides`/`Requires` interfaces |
+
+> **Why Pair Reused AI Components with a Deterministic Ranking Engine?** Calling external paid LLM APIs introduces API-key dependency, non-deterministic hallucinations, latency spikes, and GDPR/privacy risks with applicant PII. By integrating **Apache OpenNLP** and **Tesseract OCR (LSTM)** locally alongside an explainable `CandidateRankingEngine`, the platform works offline with deterministic auditability while respecting every CBSE interface boundary.
+
+Full third-party license notices are maintained in [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md).
+
+---
+
+## CBSE System Architecture & UML Diagrams
+
+Every component is modeled using standard **UML 2.x Component Diagram** notation (`Provides` ball `o-` and `Requires` socket `)-`), cleanly separating reused off-the-shelf components, adapter/orchestration glue code, and custom business logic.
+
+### 1. UML 2.x Component Diagram
 
 ![UML 2.x Component Diagram](deliverables/assets/uml-component-diagram.png)
 
+### 2. Component Interaction Sequence Diagram
+
+![Component Interaction Sequence Diagram](deliverables/assets/component-sequence-diagram.png)
+
 ### Composition Patterns Applied
-- **Sequential Composition:** `Apache PDFBox` -> conditional `Tesseract OCR` (skipped when digital text >= 30 chars) -> `Apache OpenNLP`.
+- **Sequential Composition:** `Apache PDFBox` -> conditional `Tesseract OCR` (skipped automatically when embedded digital text >= 30 characters) -> `Apache OpenNLP`.
 - **Hierarchical Composition:** `ResumeScreeningOrchestrator` invokes `CandidateRankingComponent` and `CandidateApplicationRepository` (Spring Data JPA).
-- **Additive Composition:** `EmailNotificationComponent` (Spring Mail) dispatches notifications with graceful degradation so an SMTP failure never aborts screening or status persistence.
+- **Additive Composition:** `EmailNotificationComponent` (Spring Mail) dispatches SMTP notifications with graceful degradation so an SMTP outage never breaks core screening or database persistence.
 
 ---
 
-## Prerequisites, Configuration, and Quick Start
+## UI Architecture: Theme System, Aurora Transition & Carousel
+
+- **Browser-Sensed Dark & Light Mode (`ThemeContext.tsx`):** Automatically detects `window.matchMedia('(prefers-color-scheme: dark)')` on initial load and responds live to OS/browser theme changes unless the user toggles manually (persisted in `localStorage` under `talentscreen_theme`). Synchronizes both CSS custom properties (`[data-theme]`) and Bootstrap 5 (`data-bs-theme`).
+- **Aurora Transition (Living Light Effect):** Switching between Light and Dark mode triggers a **900ms** full-screen organic wave transition (`cubic-bezier(0.22, 1, 0.36, 1)`) featuring subtle flowing purple/blue/cyan luminous trails while components cross-dissolve smoothly underneath and the Sun/Moon toggle icon rotates seamlessly.
+- **Hero Login Image Carousel (`LoginPage.tsx`):** Integrates 11 career/hiring images (`frontend/src/assets/images/p1.jpg` through `p11.jpg`) inside an organic layered SVG blob showcase. Slides are randomized via Fisher-Yates shuffle on every page load and re-shuffled cleanly after every full cycle without repeating the previous image.
+
+---
+
+## Prerequisites, Database Configuration, and Quick Start
 
 ### Prerequisites
-- **Java JDK 21** (`JAVA_HOME` pointing to JDK 21)
+- **Java JDK 21** (`JAVA_HOME` configured to JDK 21)
 - **Apache Maven 3.9+ / 4.x**
 - **Node.js 20+ and npm**
-- **Docker (optional):** Only required for running PostgreSQL 16 (`docker-compose.yml`). By default, the backend uses H2 in `MODE=PostgreSQL` with an embedded GreenMail SMTP server (`APP_MAIL_EMBEDDED=true`) for offline local development.
+- **PostgreSQL 16 / 18** (`recruitdb`, username `postgres`, password `1234`) or Docker (`docker-compose.yml`), or default offline H2 `MODE=PostgreSQL` for zero-setup evaluation.
 
-### Configuration
-Environment variables (with safe local-development defaults) are documented in [.env.example](.env.example). When deploying to staging or production, set strong values for `APP_JWT_SECRET`, `SPRING_DATASOURCE_URL`, `SPRING_DATASOURCE_USERNAME`, `SPRING_DATASOURCE_PASSWORD`, `APP_MAIL_EMBEDDED=false`, SMTP credentials, and `APP_CORS_ALLOWED_ORIGINS`.
+### Database & Environment Configuration
+
+`application-postgres.properties` defaults directly to local PostgreSQL:
+- **URL:** `jdbc:postgresql://localhost:5432/recruitdb`
+- **Database:** `recruitdb`
+- **Username:** `postgres`
+- **Password:** `1234` (override via `SPRING_DATASOURCE_PASSWORD` in production)
+
+All configurable environment variables are listed in [.env.example](.env.example).
 
 ### 1. Start the Spring Boot Backend (Port 8080)
 
+With local PostgreSQL (`recruitdb`):
+
 ```powershell
 cd backend
-mvn spring-boot:run
+mvn spring-boot:run "-Dspring-boot.run.profiles=postgres"
 ```
 
-Health check: `GET http://127.0.0.1:8080/api/health` -> `{"status":"UP"}`.
-
-Optional PostgreSQL 16 mode:
+Or using Docker Compose for PostgreSQL:
 
 ```powershell
 docker compose up -d postgres
 cd backend
 mvn spring-boot:run "-Dspring-boot.run.profiles=postgres"
 ```
+
+Or zero-dependency H2 `MODE=PostgreSQL` fallback:
+
+```powershell
+cd backend
+mvn spring-boot:run
+```
+
+Health verification: `GET http://127.0.0.1:8080/api/health` -> `{"status":"UP"}`.
 
 ### 2. Start the React + Bootstrap 5 Frontend (Port 5173)
 
@@ -99,22 +135,28 @@ npm run dev
 
 Open **http://localhost:5173** in your browser.
 
-### 3. Local Seeded Accounts (Development Only)
+### 3. Production Build
 
-For local testing when starting against an empty database (`DataSeeder`):
+```powershell
+npm --prefix frontend run build
+```
+
+### 4. Local Seeded Accounts (Development Only)
+
+Seeded automatically on an empty database by `DataSeeder.java`:
 
 | Role | Email | Password |
 |---|---|---|
 | Recruiter (Admin) | `recruiter@udom.ac.tz` | `Recruiter123!` |
 | Candidate | `candidate@udom.ac.tz` | `Candidate123!` |
 
-Sample PDFs for manual upload testing are in [sample-resumes/](sample-resumes/) (`alice_senior_java_dev.pdf`, `bob_junior_dev.pdf`, `carol_scanned_resume.pdf`, `invalid_corrupt_resume.txt`).
+Sample resumes for manual testing live in [sample-resumes/](sample-resumes/) (`alice_senior_java_dev.pdf`, `bob_junior_dev.pdf`, `carol_scanned_resume.pdf`, `invalid_corrupt_resume.txt`).
 
 ---
 
 ## Running Automated Unit and Integration Tests
 
-The backend includes **18 automated tests** across 7 JUnit 5 test classes covering authentication, RBAC and candidate isolation, Job CRUD, digital PDF parsing, scanned-image OCR fallback, large multi-page PDFs, OpenNLP deduplication, CandidateRankingEngine math/clamping guards, real SMTP delivery (GreenMail), and component exception handling:
+The backend includes **18 automated tests** across 7 JUnit 5 test classes verifying authentication, RBAC and candidate isolation, Job CRUD, digital PDF parsing, scanned-image OCR fallback, large multi-page PDFs, OpenNLP deduplication, `CandidateRankingEngine` scoring/sanitization guards, real SMTP delivery (GreenMail), and typed component exception handling:
 
 ```powershell
 cd backend
@@ -125,13 +167,30 @@ Verified result: `Tests run: 18, Failures: 0, Errors: 0, Skipped: 0` (`BUILD SUC
 
 ---
 
-## Production Readiness & Remaining Action Items
+## REST API Reference
 
-While the core CBSE application is cleaned, hardened, and tested, the following items are required before real-world multi-tenant production rollout:
-1. **External Secrets & Seed Removal:** Override `APP_JWT_SECRET`, database credentials, and SMTP relay credentials (`APP_MAIL_EMBEDDED=false`), and disable or restrict `DataSeeder` demo passwords in production.
-2. **PostgreSQL + Schema Migrations:** Run with PostgreSQL 16 (`--spring.profiles.active=postgres`) and introduce versioned Flyway or Liquibase migrations instead of `spring.jpa.hibernate.ddl-auto=update`.
-3. **Production Hosting & TLS:** Serve the built `frontend/dist/` bundle behind HTTPS with a reverse proxy (Nginx/Caddy) and restrict `APP_CORS_ALLOWED_ORIGINS` to the production origin.
-4. **Expanded OpenNLP Skill Dictionary & Persistent Audit Trail:** Externalize `OpenNlpSkillExtractorAdapter`'s static skill/certification dictionary to configurable JSON/DB entries and add persistent audit logging for recruiter status decisions.
+| Method & Endpoint | Access | Purpose |
+|---|---|---|
+| `GET /api/health` | Public | Backend health check (`{"status":"UP"}`) |
+| `POST /api/auth/login` | Public | Authenticate user and receive stateless JWT + role |
+| `POST /api/auth/register` | Public | Register a new `CANDIDATE` account (`RECRUITER` blocked with HTTP `403`) |
+| `GET /api/auth/me` | Authenticated | Return current authenticated email |
+| `GET /api/jobs`, `GET /api/jobs/{id}` | Public | List active job postings or fetch by ID |
+| `POST /api/jobs`, `PUT /api/jobs/{id}`, `DELETE /api/jobs/{id}` | `RECRUITER` | Full job posting lifecycle (`409 Conflict` when applications exist) |
+| `POST /api/applications/screen` | Authenticated | Upload `.pdf` resume and execute full CBSE screening pipeline |
+| `GET /api/applications` | `RECRUITER` | Search and list ranked candidate applications |
+| `GET /api/applications/my` | Authenticated | List applications submitted by the signed-in candidate |
+| `GET /api/applications/{id}` | Authenticated | View application details (owner or `RECRUITER` only) |
+| `PATCH /api/applications/{id}/status` | `RECRUITER` | Update status (`SCREENED`, `SHORTLISTED`, `REJECTED`) and notify by email |
+
+---
+
+## Production Readiness Checklist
+
+1. **External Secrets & Seed Control:** Override `APP_JWT_SECRET`, `SPRING_DATASOURCE_PASSWORD`, `APP_MAIL_EMBEDDED=false`, and real SMTP relay credentials via environment variables, and disable or replace seeded demo accounts before public launch.
+2. **Versioned Database Migrations:** Introduce Flyway or Liquibase migrations on `recruitdb` instead of `spring.jpa.hibernate.ddl-auto=update`.
+3. **HTTPS Reverse Proxy:** Serve the compiled `frontend/dist/` bundle behind HTTPS (Nginx/Caddy) with strict `APP_CORS_ALLOWED_ORIGINS`.
+4. **Configurable Skill Dictionary & Audit Log:** Externalize `OpenNlpSkillExtractorAdapter` dictionaries and store persistent audit trails for recruiter decisions.
 
 ---
 
@@ -139,15 +198,15 @@ While the core CBSE application is cleaned, hardened, and tested, the following 
 
 ```text
 .
-|-- backend/                   Spring Boot 3 (Java 21) CBSE backend, adapters, and 18 tests
-|-- frontend/                  React + TypeScript + Bootstrap 5 web application (TalentScreen)
+|-- backend/                   Spring Boot 3 (Java 21) CBSE backend, adapters, PostgreSQL config, 18 tests
+|-- frontend/                  React 19 + TypeScript + Bootstrap 5 web app (TalentScreen) with Aurora theme
 |-- sample-resumes/            Digital PDF, scanned image PDF, and invalid file samples
 |-- docs/                      Complete audit guide and verified UI screenshots
-|-- deliverables/              Formatted monochrome assignment documents (DOCX, PDF, UML, evidence)
+|-- deliverables/              Formatted monochrome assignment documents (DOCX, PDF, UML diagrams, evidence)
 |-- .env.example               Environment variable configuration reference
-|-- docker-compose.yml         Optional PostgreSQL 16 container definition
+|-- docker-compose.yml         Optional PostgreSQL 16 container definition (recruitdb)
 |-- THIRD_PARTY_LICENSES.md    Full open-source component license register
-`-- README.md                  Project overview and setup documentation
+`-- README.md                  Comprehensive project documentation
 ```
 
 ### Deliverables Checklist (Every Document Includes Full 1-Page UDOM Group 5 Cover Page)

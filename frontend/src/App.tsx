@@ -3,6 +3,7 @@ import { Container, Nav, Navbar, Button, Badge } from 'react-bootstrap';
 import { Link, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import { Briefcase, LogOut, Users } from 'lucide-react';
 import type { AuthUser } from './types';
+import ThemeToggleButton from './components/ThemeToggleButton';
 import LoginPage from './pages/LoginPage';
 import DashboardPage from './pages/DashboardPage';
 import CandidatePortalPage from './pages/CandidatePortalPage';
@@ -37,7 +38,6 @@ export default function App() {
     navigate('/login');
   };
 
-  // Unauthenticated /login renders edge-to-edge hero directly
   if (!user) {
     return (
       <Routes>
@@ -86,9 +86,13 @@ export default function App() {
               )}
             </Nav>
             <Nav className="align-items-lg-center gap-2 mt-2 mt-lg-0">
+              <ThemeToggleButton variant="navbar" />
               <span className="text-light small text-nowrap">
                 {user.fullName}{' '}
-                <Badge bg={user.role === 'RECRUITER' ? 'primary' : 'info'} text={user.role === 'CANDIDATE' ? 'dark' : 'light'}>
+                <Badge
+                  bg={user.role === 'RECRUITER' ? 'primary' : 'info'}
+                  text={user.role === 'CANDIDATE' ? 'dark' : 'light'}
+                >
                   {user.role}
                 </Badge>
               </span>
@@ -134,7 +138,7 @@ export default function App() {
         </Container>
       </main>
 
-      <footer className="bg-white border-top py-3 text-center text-muted small">
+      <footer className="app-footer py-3 text-center small">
         TalentScreen Recruitment Platform
       </footer>
     </div>

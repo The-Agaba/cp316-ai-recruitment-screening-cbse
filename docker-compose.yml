@@ -3,15 +3,15 @@ services:
     image: postgres:16-alpine
     container_name: cp316-recruitment-postgres
     environment:
-      POSTGRES_DB: recruitmentdb
-      POSTGRES_USER: recruitment
-      POSTGRES_PASSWORD: recruitment_pass
+      POSTGRES_DB: ${POSTGRES_DB:-recruitdb}
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-1234}
     ports:
       - "5432:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U recruitment -d recruitmentdb"]
+      test: ["CMD-SHELL", "pg_isready -U postgres -d recruitdb"]
       interval: 5s
       timeout: 5s
       retries: 10

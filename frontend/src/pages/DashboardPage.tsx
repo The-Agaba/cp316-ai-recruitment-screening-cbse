@@ -291,7 +291,7 @@ export default function DashboardPage() {
           <Card className="card-shadow kpi-card kpi-indigo h-100">
             <Card.Body className="py-2 px-3">
               <div className="text-muted small">Average Score</div>
-              <div className="fs-4 fw-bold text-dark">{avgScore.toFixed(1)}</div>
+              <div className="fs-4 fw-bold text-body">{avgScore.toFixed(1)}</div>
             </Card.Body>
           </Card>
         </Col>
@@ -339,7 +339,7 @@ export default function DashboardPage() {
                 </Form.Select>
               </Form.Group>
               {selectedJob ? (
-                <div className="small bg-light p-3 rounded border">
+                <div className="small criteria-box p-3 rounded">
                   <div className="mb-1">
                     <strong>Description:</strong> {selectedJob.description}
                   </div>
@@ -442,7 +442,7 @@ export default function DashboardPage() {
           <span className="fw-semibold">Candidates</span>
           <div className="d-flex gap-2 align-items-center flex-wrap">
             <div className="input-group input-group-sm" style={{ minWidth: '200px', maxWidth: '260px' }}>
-              <span className="input-group-text bg-white">
+              <span className="input-group-text">
                 <Search size={14} />
               </span>
               <Form.Control
