@@ -461,7 +461,7 @@ Full end-to-end verification was executed in Google Chrome (via Chrome DevTools 
 
 * [README.md](../README.md) - Quickstart, architecture overview, configuration, and troubleshooting.
 * [THIRD_PARTY_LICENSES.md](../THIRD_PARTY_LICENSES.md) - Full license attribution for all reused components.
-* `deliverables/01_Technical_Report.pdf` - Formal CP 316 Technical Report (with UDOM Group 5 cover page).
+* `deliverables/01_Technical_Report.pdf` - Formal CP 316 Technical Report .
 * `deliverables/03_Reused_Components_and_Licenses.pdf` - Component catalog and license compliance matrix.
 * `deliverables/04_UML_Component_Diagram.pdf` - UML 2.x Component and Sequence Diagrams.
 * `deliverables/05_Installation_and_Integration_Evidence.pdf` - Maven/npm dependency trees and integration proof.
