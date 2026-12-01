@@ -348,6 +348,7 @@ footer {
 }
 
 @media (max-width: 767.98px) {
+
   .ts-sidebar,
   .ts-topbar,
   .ts-footer {
@@ -454,12 +455,12 @@ footer {
   border-radius: 0.7rem;
 }
 
-.input-group > .input-group-text:first-child {
+.input-group>.input-group-text:first-child {
   border-top-left-radius: 0.7rem;
   border-bottom-left-radius: 0.7rem;
 }
 
-.input-group > .form-control:last-child {
+.input-group>.form-control:last-child {
   border-top-right-radius: 0.7rem;
   border-bottom-right-radius: 0.7rem;
 }
@@ -876,23 +877,32 @@ footer {
 .aurora-trail {
   position: absolute;
   inset: -15% -30%;
-  background: linear-gradient(
-    112deg,
-    transparent 24%,
-    rgba(167, 139, 250, 0.28) 40%,
-    rgba(0, 184, 244, 0.42) 50%,
-    rgba(59, 130, 246, 0.24) 60%,
-    transparent 76%
-  );
+  background: linear-gradient(112deg,
+      transparent 24%,
+      rgba(167, 139, 250, 0.28) 40%,
+      rgba(0, 184, 244, 0.42) 50%,
+      rgba(59, 130, 246, 0.24) 60%,
+      transparent 76%);
   filter: blur(24px);
   animation: auroraRibbonTrail 500ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
 @keyframes auroraOverlayLifecycle {
-  0% { opacity: 0; }
-  30% { opacity: 0.92; }
-  60% { opacity: 0.84; }
-  100% { opacity: 0; }
+  0% {
+    opacity: 0;
+  }
+
+  30% {
+    opacity: 0.92;
+  }
+
+  60% {
+    opacity: 0.84;
+  }
+
+  100% {
+    opacity: 0;
+  }
 }
 
 @keyframes auroraFlowSweep {
@@ -900,10 +910,12 @@ footer {
     transform: translate3d(-16%, 6%, 0) scale(1.02) rotate(-3deg);
     opacity: 0;
   }
+
   42% {
     transform: translate3d(2%, -2%, 0) scale(1.06) rotate(1deg);
     opacity: 0.95;
   }
+
   100% {
     transform: translate3d(18%, -7%, 0) scale(1.1) rotate(3deg);
     opacity: 0;
@@ -915,10 +927,12 @@ footer {
     transform: translate3d(16%, -5%, 0) scale(1.04) rotate(2deg);
     opacity: 0;
   }
+
   45% {
     transform: translate3d(-2%, 2%, 0) scale(1.08) rotate(-1deg);
     opacity: 0.85;
   }
+
   100% {
     transform: translate3d(-16%, 6%, 0) scale(1.05) rotate(-3deg);
     opacity: 0;
@@ -930,10 +944,12 @@ footer {
     transform: translateX(-48%) skewX(-12deg);
     opacity: 0;
   }
+
   45% {
     transform: translateX(0%) skewX(-8deg);
     opacity: 0.9;
   }
+
   100% {
     transform: translateX(52%) skewX(-6deg);
     opacity: 0;
@@ -1129,12 +1145,15 @@ footer {
   .login-pill-stack {
     max-width: 100%;
   }
+
   .login-hero-nav {
     padding: 0.95rem 1rem 0.5rem;
   }
+
   .login-hero-main {
     padding: 0.75rem 1rem 1.25rem;
   }
+
   .login-blob-stage {
     max-width: 360px;
   }
