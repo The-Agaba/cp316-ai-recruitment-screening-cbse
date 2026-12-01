@@ -1,9 +1,11 @@
-const CACHE_NAME = 'talentscreen-shell-v1';
+const CACHE_NAME = 'talentscreen-shell-v2';
 const PRECACHE_URLS = [
   '/',
+  '/offline.html',
   '/manifest.webmanifest',
   '/icons/icon-192.png',
   '/icons/icon-512.png',
+  '/icons/icon-maskable-512.png',
 ];
 
 self.addEventListener('install', (event) => {
@@ -35,7 +37,7 @@ self.addEventListener('fetch', (event) => {
   if (url.origin !== self.location.origin) return;
   if (url.pathname.startsWith('/api/')) return;
 
-  // Network-first strategy with cache fallback for shell & static assets
+  // Network-first strategy with cache + offline fallback for shell & static assets
   event.respondWith(
     fetch(request)
       .then((response) => {
@@ -49,8 +51,10 @@ self.addEventListener('fetch', (event) => {
         const cached = await caches.match(request);
         if (cached) return cached;
         if (request.mode === 'navigate') {
-          const fallback = await caches.match('/');
-          if (fallback) return fallback;
+          const shellFallback = await caches.match('/');
+          if (shellFallback) return shellFallback;
+          const offlineFallback = await caches.match('/offline.html');
+          if (offlineFallback) return offlineFallback;
         }
         return new Response('Offline', { status: 503, statusText: 'Service Unavailable' });
       })

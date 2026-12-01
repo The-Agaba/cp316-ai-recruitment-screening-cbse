@@ -1,12 +1,11 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { Alert, Button, Col, Form, Row } from 'react-bootstrap';
-import { Briefcase, Download, Play } from 'lucide-react';
+import { Briefcase, Play } from 'lucide-react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import axios from 'axios';
 import { authApi } from '../api';
 import BrandLogo from '../components/BrandLogo';
 import ThemeToggleButton from '../components/ThemeToggleButton';
-import { usePwaInstall } from '../hooks/usePwaInstall';
 import type { AuthUser } from '../types';
 
 interface LoginPageProps {
@@ -80,7 +79,6 @@ export default function LoginPage({ onAuthSuccess }: LoginPageProps) {
 
   const [slides, setSlides] = useState<SlideItem[]>(() => shuffleSlides(ALL_SLIDES));
   const [activeSlide, setActiveSlide] = useState(0);
-  const { canInstall, promptInstall } = usePwaInstall();
 
   useEffect(() => {
     setMode(searchParams.get('mode') === 'register' ? 'register' : 'login');
@@ -115,7 +113,14 @@ export default function LoginPage({ onAuthSuccess }: LoginPageProps) {
       let target: string | null = null;
       if (user.role === 'CANDIDATE' && (redirectPath || jobIdParam)) {
         const base = redirectPath && redirectPath.startsWith('/') ? redirectPath : '/candidate';
-        target = jobIdParam ? `${base}?jobId=${encodeURIComponent(jobIdParam)}` : base;
+        if (jobIdParam) {
+          const sep = base.includes('?') ? '&' : '?';
+          target = base.includes('tab=')
+            ? `${base}${sep}jobId=${encodeURIComponent(jobIdParam)}`
+            : `${base}${sep}tab=apply&jobId=${encodeURIComponent(jobIdParam)}`;
+        } else {
+          target = base;
+        }
       }
       onAuthSuccess(user, target);
     } catch (err) {
@@ -165,16 +170,6 @@ export default function LoginPage({ onAuthSuccess }: LoginPageProps) {
           <button type="button" className="login-nav-btn" onClick={() => navigate('/jobs')}>
             Open Roles
           </button>
-          {canInstall && (
-            <button
-              type="button"
-              className="login-nav-btn d-inline-flex align-items-center gap-1"
-              onClick={() => void promptInstall()}
-            >
-              <Download size={13} />
-              Install App
-            </button>
-          )}
           <ThemeToggleButton variant="hero" />
         </nav>
       </header>

@@ -1,11 +1,14 @@
 {
+  "id": "/",
   "name": "TalentScreen - AI Recruitment Screening",
   "short_name": "TalentScreen",
   "description": "Right Talent. Right Role. AI-assisted resume screening and recruitment pipeline.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
+  "display_override": ["window-controls-overlay", "standalone"],
   "orientation": "any",
+  "prefer_related_applications": false,
   "background_color": "#0b1d33",
   "theme_color": "#1d63dc",
   "categories": ["business", "productivity"],
@@ -27,6 +30,22 @@
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"
+    }
+  ],
+  "screenshots": [
+    {
+      "src": "/screenshots/desktop-wide.png",
+      "sizes": "1440x900",
+      "type": "image/png",
+      "form_factor": "wide",
+      "label": "TalentScreen Recruiter Screening Pipeline"
+    },
+    {
+      "src": "/screenshots/mobile-narrow.png",
+      "sizes": "500x844",
+      "type": "image/png",
+      "form_factor": "narrow",
+      "label": "TalentScreen Mobile Workspace"
     }
   ]
 }

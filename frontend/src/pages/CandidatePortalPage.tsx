@@ -10,12 +10,11 @@ import {
   Row,
   Spinner,
 } from 'react-bootstrap';
-import { Briefcase, Download, Eye, FileText, LogOut, Upload } from 'lucide-react';
+import { Briefcase, Eye, FileText, LogOut, Upload } from 'lucide-react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import axios from 'axios';
 import { applicationsApi, jobsApi } from '../api';
 import CandidateDetailModal from '../components/CandidateDetailModal';
-import { usePwaInstall } from '../hooks/usePwaInstall';
 import type { AuthUser, CandidateApplication, JobPosting } from '../types';
 
 interface CandidatePortalPageProps {
@@ -39,7 +38,6 @@ export default function CandidatePortalPage({ user, onLogout }: CandidatePortalP
   const [searchParams, setSearchParams] = useSearchParams();
   const activeTab = searchParams.get('tab') || 'apps';
   const paramJobId = Number(searchParams.get('jobId') || 0);
-  const { canInstall, promptInstall } = usePwaInstall();
 
   const [jobs, setJobs] = useState<JobPosting[]>([]);
   const [selectedJobId, setSelectedJobId] = useState<number>(paramJobId || 0);
@@ -200,14 +198,6 @@ export default function CandidatePortalPage({ user, onLogout }: CandidatePortalP
             </div>
           </div>
           <div className="d-grid gap-2">
-            {canInstall && (
-              <Button
-                className="btn-brand d-inline-flex align-items-center justify-content-center gap-2"
-                onClick={() => void promptInstall()}
-              >
-                <Download size={16} /> Install App on Device
-              </Button>
-            )}
             <Button variant="outline-primary" onClick={() => navigate('/jobs')}>
               Browse Open Positions
             </Button>

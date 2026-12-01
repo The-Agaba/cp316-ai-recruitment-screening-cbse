@@ -198,11 +198,7 @@ export default function JobsPage({ user }: JobsPageProps) {
                       onClick={() => handleApplyClick(job.id)}
                     >
                       <span>
-                        {user?.role === 'RECRUITER'
-                          ? 'View Pipeline'
-                          : user
-                            ? 'Apply Now'
-                            : 'Sign In to Apply'}
+                        {user?.role === 'RECRUITER' ? 'View Pipeline' : 'Apply Now'}
                       </span>
                       <ArrowRight size={14} />
                     </Button>

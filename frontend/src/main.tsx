@@ -4,7 +4,10 @@ import { BrowserRouter } from 'react-router-dom';
 import 'bootstrap/dist/css/bootstrap.min.css';
 import './index.css';
 import { ThemeProvider } from './theme/ThemeContext';
+import { initPwaInstallListener } from './hooks/usePwaInstall';
 import App from './App';
+
+initPwaInstallListener();
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
@@ -18,7 +21,7 @@ createRoot(document.getElementById('root')!).render(
 
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('/sw.js').catch(() => {
+    navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch(() => {
       // Service worker registration optional in unsupported contexts
     });
   });

@@ -2,7 +2,6 @@ import type { ReactNode } from 'react';
 import { Badge, Button } from 'react-bootstrap';
 import {
   Briefcase,
-  Download,
   FileText,
   LayoutGrid,
   LogIn,
@@ -14,7 +13,6 @@ import {
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import BrandLogo, { APP_SLOGAN } from './BrandLogo';
 import ThemeToggleButton from './ThemeToggleButton';
-import { usePwaInstall } from '../hooks/usePwaInstall';
 import type { AuthUser } from '../types';
 
 interface AppShellProps {
@@ -27,7 +25,6 @@ interface AppShellProps {
 export default function AppShell({ user, pageTitle, onLogout, children }: AppShellProps) {
   const location = useLocation();
   const navigate = useNavigate();
-  const { canInstall, promptInstall } = usePwaInstall();
 
   const searchParams = new URLSearchParams(location.search);
   const activeTab = searchParams.get('tab') || 'pipeline';
@@ -147,17 +144,6 @@ export default function AppShell({ user, pageTitle, onLogout, children }: AppShe
         </nav>
 
         <div className="ts-rail-footer">
-          {canInstall && (
-            <button
-              type="button"
-              className="ts-rail-btn"
-              onClick={() => void promptInstall()}
-              title="Install TalentScreen App"
-              aria-label="Install TalentScreen App"
-            >
-              <Download size={19} />
-            </button>
-          )}
           <ThemeToggleButton variant="navbar" />
           {user && onLogout && (
             <button
@@ -184,17 +170,6 @@ export default function AppShell({ user, pageTitle, onLogout, children }: AppShe
           </div>
 
           <div className="ts-topbar-actions">
-            {canInstall && (
-              <Button
-                variant="outline-primary"
-                size="sm"
-                onClick={() => void promptInstall()}
-                className="d-inline-flex align-items-center gap-1"
-              >
-                <Download size={14} />
-                Install App
-              </Button>
-            )}
             <ThemeToggleButton variant="navbar" />
 
             {user ? (
@@ -245,17 +220,6 @@ export default function AppShell({ user, pageTitle, onLogout, children }: AppShe
         <header className="ts-mobile-header">
           <BrandLogo variant="shell" showSlogan={false} />
           <div className="d-flex align-items-center gap-2">
-            {canInstall && (
-              <Button
-                variant="outline-primary"
-                size="sm"
-                onClick={() => void promptInstall()}
-                aria-label="Install App"
-                className="px-2 py-1"
-              >
-                <Download size={15} />
-              </Button>
-            )}
             <ThemeToggleButton variant="navbar" />
             {!user && (
               <Button className="btn-brand" size="sm" onClick={() => navigate('/login')}>

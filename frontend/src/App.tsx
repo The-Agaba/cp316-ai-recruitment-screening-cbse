@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Navigate, Route, Routes, useNavigate } from 'react-router-dom';
 import type { AuthUser } from './types';
 import AppShell from './components/AppShell';
+import PwaInstallBanner from './components/PwaInstallBanner';
 import LoginPage from './pages/LoginPage';
 import DashboardPage from './pages/DashboardPage';
 import CandidatePortalPage from './pages/CandidatePortalPage';
@@ -43,71 +44,93 @@ export default function App() {
 
   if (!user) {
     return (
-      <Routes>
-        <Route path="/login" element={<LoginPage onAuthSuccess={handleAuthSuccess} />} />
-        <Route
-          path="/jobs"
-          element={
-            <AppShell user={null} pageTitle="Open Positions">
-              <JobsPage user={null} />
-            </AppShell>
-          }
-        />
-        <Route path="*" element={<Navigate to="/login" replace />} />
-      </Routes>
+      <>
+        <Routes>
+          <Route path="/login" element={<LoginPage onAuthSuccess={handleAuthSuccess} />} />
+          <Route
+            path="/jobs"
+            element={
+              <AppShell user={null} pageTitle="Open Positions">
+                <JobsPage user={null} />
+              </AppShell>
+            }
+          />
+          <Route
+            path="/open-roles"
+            element={
+              <AppShell user={null} pageTitle="Open Roles">
+                <JobsPage user={null} />
+              </AppShell>
+            }
+          />
+          <Route path="*" element={<Navigate to="/login" replace />} />
+        </Routes>
+        <PwaInstallBanner />
+      </>
     );
   }
 
   const defaultHome = user.role === 'RECRUITER' ? '/dashboard' : '/candidate';
 
   return (
-    <Routes>
-      <Route
-        path="/dashboard"
-        element={
-          user.role === 'RECRUITER' ? (
-            <AppShell user={user} pageTitle="Recruiter Pipeline" onLogout={handleLogout}>
-              <DashboardPage user={user} onLogout={handleLogout} />
+    <>
+      <Routes>
+        <Route
+          path="/dashboard"
+          element={
+            user.role === 'RECRUITER' ? (
+              <AppShell user={user} pageTitle="Recruiter Pipeline" onLogout={handleLogout}>
+                <DashboardPage user={user} onLogout={handleLogout} />
+              </AppShell>
+            ) : (
+              <Navigate to="/candidate" replace />
+            )
+          }
+        />
+        <Route
+          path="/candidate"
+          element={
+            user.role === 'CANDIDATE' ? (
+              <AppShell user={user} pageTitle="Candidate Portal" onLogout={handleLogout}>
+                <CandidatePortalPage user={user} onLogout={handleLogout} />
+              </AppShell>
+            ) : (
+              <Navigate to="/dashboard" replace />
+            )
+          }
+        />
+        <Route
+          path="/resumes/:id"
+          element={
+            user.role === 'RECRUITER' ? (
+              <AppShell user={user} pageTitle="Resume Reader" onLogout={handleLogout}>
+                <ResumeReviewPage />
+              </AppShell>
+            ) : (
+              <Navigate to="/candidate" replace />
+            )
+          }
+        />
+        <Route
+          path="/jobs"
+          element={
+            <AppShell user={user} pageTitle="Open Positions" onLogout={handleLogout}>
+              <JobsPage user={user} />
             </AppShell>
-          ) : (
-            <Navigate to="/candidate" replace />
-          )
-        }
-      />
-      <Route
-        path="/candidate"
-        element={
-          user.role === 'CANDIDATE' ? (
-            <AppShell user={user} pageTitle="Candidate Portal" onLogout={handleLogout}>
-              <CandidatePortalPage user={user} onLogout={handleLogout} />
+          }
+        />
+        <Route
+          path="/open-roles"
+          element={
+            <AppShell user={user} pageTitle="Open Roles" onLogout={handleLogout}>
+              <JobsPage user={user} />
             </AppShell>
-          ) : (
-            <Navigate to="/dashboard" replace />
-          )
-        }
-      />
-      <Route
-        path="/resumes/:id"
-        element={
-          user.role === 'RECRUITER' ? (
-            <AppShell user={user} pageTitle="Resume Reader" onLogout={handleLogout}>
-              <ResumeReviewPage />
-            </AppShell>
-          ) : (
-            <Navigate to="/candidate" replace />
-          )
-        }
-      />
-      <Route
-        path="/jobs"
-        element={
-          <AppShell user={user} pageTitle="Open Positions" onLogout={handleLogout}>
-            <JobsPage user={user} />
-          </AppShell>
-        }
-      />
-      <Route path="/" element={<Navigate to={defaultHome} replace />} />
-      <Route path="*" element={<Navigate to={defaultHome} replace />} />
-    </Routes>
+          }
+        />
+        <Route path="/" element={<Navigate to={defaultHome} replace />} />
+        <Route path="*" element={<Navigate to={defaultHome} replace />} />
+      </Routes>
+      <PwaInstallBanner />
+    </>
   );
 }
