@@ -45,9 +45,11 @@ From an academic **Component-Based Software Engineering (CBSE)** perspective, th
 
 ```mermaid
 flowchart TB
-    subgraph Client["Presentation Tier (TalentScreen - React 19 + TypeScript + Vite + Bootstrap 5)"]
+    subgraph Client["Presentation Tier (TalentScreen PWA - React 19 + TypeScript + Vite + Bootstrap 5)"]
         LP["LoginPage (/login)"]
+        JP["JobsPage (/jobs, /open-roles - Public)"]
         DP["DashboardPage (/dashboard - RECRUITER)"]
+        RP["ResumeReviewPage (/resumes/:id - Full PDF/Text Reader)"]
         CP["CandidatePortalPage (/candidate - CANDIDATE)"]
     end
 
@@ -176,7 +178,7 @@ Also see the formal rendered sequence diagram in `deliverables/assets/component-
 
 ```mermaid
 flowchart TD
-    REQ["Incoming HTTP Request"] --> PUB{"Public Endpoint? /api/auth/**, /api/components/**, GET /api/jobs/**"}
+    REQ["Incoming HTTP Request"] --> PUB{"Public Endpoint? /api/auth/**, /api/health, GET /api/jobs/**"}
     PUB -- Yes --> CTRL["Allow Directly to Controller"]
     PUB -- No --> JWT["JwtAuthenticationFilter: Validate Bearer JWT Signature & Expiry"]
     JWT -- Missing or Invalid --> E401["HTTP 401 Unauthorized (AUTHENTICATION_FAILURE)"]
@@ -238,6 +240,9 @@ erDiagram
         varchar notification_status
         text notification_detail
         text resume_excerpt
+        text full_resume_text
+        varchar submission_source
+        bytea resume_content
         timestamp submitted_at
     }
     JOB_POSTINGS ||--o{ CANDIDATE_APPLICATIONS : "receives"
@@ -256,7 +261,7 @@ Every third-party component in this system is a real, verifiable open-source lib
 | **Apache OpenNLP** | Reused | `2.5.1` | Apache-2.0 | https://github.com/apache/opennlp | Tokenizes resume text (`SimpleTokenizer`) and extracts technical skills and certifications (`DictionaryNameFinder`). |
 | **Spring Security** | Reused | `6.4.x` (Boot `3.4.3`) | Apache-2.0 | https://github.com/spring-projects/spring-security | Stateless JWT authentication (`JJWT 0.12.6`), BCrypt password hashing, CORS configuration, and method-level RBAC (`@PreAuthorize`). |
 | **Spring Mail** | Reused | `3.4.3` | Apache-2.0 | https://github.com/spring-projects/spring-boot | Sends candidate screening, shortlist, and rejection emails via `JavaMailSender` over SMTP (captured locally by GreenMail `2.1.2`). |
-| **Bootstrap 5 & React-Bootstrap** | Reused | `5.3.3` | MIT | https://github.com/twbs/bootstrap | Responsive UI layout, cards, tables, modals, badges, alerts, and form controls for the React 19 + TypeScript frontend. |
+| **Bootstrap 5 & React-Bootstrap** | Reused | `5.3.9` / `2.10.10` | MIT | https://github.com/twbs/bootstrap | Responsive UI layout, cards, tables, modals, badges, alerts, and PWA components for React 19 + TypeScript. |
 | **Candidate Ranking Engine** | **Custom (Group 5)** | `1.0.0` | Academic Project | `backend/.../component/custom/CandidateRankingEngine.java` | Deterministic weighted scoring algorithm (Skills 50%, Experience 25%, Education 15%, Certifications 10%) with explainable output. |
 | **Adapters & Screening Orchestrator** | **Custom (Group 5)** | `1.0.0` | Academic Project | `backend/.../service/ResumeScreeningOrchestrator.java` | Glue code implementing Provides/Requires interfaces, orchestrating Sequential/Hierarchical/Additive composition, and recording live execution traces. |
 
@@ -313,25 +318,28 @@ Every result includes an explicit advisory note: `"Advisory rule-based NLP-assis
 ## 5. Complete Codebase Audit (Backend & Frontend)
 
 ### 5.1 Backend Structure (`backend/src/main/java/com/udom/cp316/recruitment/`)
-* **50 Java production source files** organized cleanly by architectural responsibility:
+* Organized cleanly by architectural responsibility:
   * `component/api/` (5 interfaces): `PdfTextExtractorComponent`, `OcrEngineComponent`, `SkillExtractionComponent`, `CandidateRankingComponent`, `EmailNotificationComponent`.
   * `component/adapter/` (4 adapters): `PdfBoxExtractorAdapter`, `TesseractOcrAdapter`, `OpenNlpSkillExtractorAdapter`, `SpringMailNotificationAdapter`.
   * `component/custom/` (1 custom engine): `CandidateRankingEngine`.
   * `component/model/` (5 immutable Java records): `ComponentTraceEntry`, `ExtractedCandidateSignals`, `JobCriteria`, `PdfExtractionResult`, `RankingResult`.
-  * `controller/` (5 REST controllers): `AuthController`, `JobController`, `ApplicationController`, `DemoController`, `ComponentInfoController`.
-  * `service/` (5 services): `ResumeScreeningOrchestrator`, `ScreeningService`, `JobService`, `AuthService`, `FaultSimulationState`.
+  * `controller/` (4 REST controllers): `AuthController`, `JobController`, `ApplicationController`, `HealthController`.
+  * `service/` (4 services): `ResumeScreeningOrchestrator`, `ScreeningService`, `JobService`, `AuthService`.
   * `security/` (4 classes): `SecurityConfig`, `JwtTokenProvider`, `JwtAuthenticationFilter`, `CustomUserDetailsService`.
-  * `entity/` & `repository/` (5 entities/enums, 3 JPA repositories): `User`, `UserRole`, `JobPosting`, `CandidateApplication`, `ApplicationStatus`.
+  * `entity/` & `repository/` (5 entities/enums, 3 JPA repositories): `User`, `UserRole`, `JobPosting`, `CandidateApplication` (including `submissionSource`, `fullResumeText`, and PDF `resumeContent`), `ApplicationStatus`.
   * `exception/` (7 classes): `ComponentException` base class + 5 specific exceptions + `GlobalExceptionHandler`.
-  * `config/` (2 classes): `DataSeeder` (seeds 2 demo accounts and 3 realistic UDOM/industry job postings), `EmbeddedSmtpConfig` (starts local GreenMail SMTP server on port `3025` and exposes captured emails).
+  * `config/` (2 classes): `DataSeeder` (seeds `recruiter@udom.ac.tz`, `candidate@udom.ac.tz`, 8 additional candidate accounts, 6 job postings across 5 departments, and 12 varied screened applications with real PDFs), `EmbeddedSmtpConfig` (starts local GreenMail SMTP server on port `3025`).
 
-### 5.2 Frontend Structure (`frontend/src/`)
-* **React 19 + TypeScript + Vite 6 + Bootstrap 5 + React-Bootstrap + Lucide Icons** (`8` production source files):
-  * `App.tsx`: Clean `TalentScreen` navigation bar, strictly role-scoped routing (`/login`, `/dashboard` for `RECRUITER`, `/candidate` for `CANDIDATE`), single-row responsive navbar layout, and persistent JWT session in `localStorage` (`talentscreen_auth`).
-  * `pages/LoginPage.tsx`: Clean centered Sign In and Candidate Sign Up card with accessible `controlId`/`name` fields and user-facing error messages.
-  * `pages/DashboardPage.tsx`: Recruiter dashboard with 4-metric KPI summary, Job Postings CRUD (Create, Edit, Delete with `409` guard), PDF Resume Upload & Screening, ranked Candidates leaderboard with expandable score breakdowns, and Shortlist/Reject email confirmation dialogs.
-  * `pages/CandidatePortalPage.tsx`: Candidate self-service portal to browse open jobs, upload a PDF resume (strictly scoped to the logged-in candidate's email), and inspect personal application statuses and score breakdowns.
-  * `api.ts` & `types.ts`: Typed fetch client with automatic `Authorization: Bearer <token>` injection and clean domain types.
+### 5.2 Frontend Structure & PWA Architecture (`frontend/`)
+* **React 19 + TypeScript + Vite 6 + Bootstrap 5.3.9 + React-Bootstrap + Lucide Icons**:
+  * `App.tsx` & `components/AppShell.tsx`: Role-scoped routing (`/login`, `/jobs` & `/open-roles` for guests and signed-in users, `/dashboard` & `/resumes/:id` for `RECRUITER`, `/candidate` for `CANDIDATE`), desktop left icon rail, purposive mobile bottom tab bar (`< 768px`), and global `<PwaInstallBanner />`.
+  * `pages/LoginPage.tsx`: Dark/Light Hero Login + Register with an 11-slide shuffled organic-blob carousel and 500ms Aurora theme toggle.
+  * `pages/JobsPage.tsx`: Public Open Positions board (`/jobs`, `/open-roles`) with search and department pills; directs guests to `/login?mode=login&redirect=/candidate&jobId=<id>` only when clicking **Apply Now**.
+  * `pages/DashboardPage.tsx`: Recruiter pipeline (KPI strip, Grid/Table toggle, Job CRUD), landing page **Review Uploaded Resumes** modal (Target Job -> Applicant -> single-file card or multi-file dropdown -> **Open Resume to Review**), and intact icon-bar **Screen New Resume** upload form (`/dashboard?tab=screen`, automatically tagged `Added by Recruiter`).
+  * `pages/ResumeReviewPage.tsx`: Dedicated unsummarized full resume reader (`/resumes/:id`) with live inline PDF viewer, Full Extracted Text tab, candidate switcher, PDF download, and Shortlist/Reject actions.
+  * `components/CandidateDetailModal.tsx` & `components/CandidateCombobox.tsx`: Semicircular `ScoreGauge`, `Kalam` structured resume preview, downloadable PDF action, and 5-row scrollable candidate selector.
+  * `pages/CandidatePortalPage.tsx`: Isolated candidate portal showing personal submissions, scores, and resume upload form.
+  * **PWA Support:** `public/manifest.webmanifest` (id, maskable/any icons, wide/narrow screenshots), `public/sw.js` (`talentscreen-shell-v2` cache + `public/offline.html`), `hooks/usePwaInstall.ts` (singleton `beforeinstallprompt` listener preserving native browser install UI), and 5-second bottom-right `components/PwaInstallBanner.tsx`.
 
 ### 5.3 REST API Reference
 
@@ -341,14 +349,17 @@ Every result includes an explicit advisory note: `"Advisory rule-based NLP-assis
 | `POST /api/auth/login` | Public | Authenticate user (`email`, `password`) and receive JWT + role. |
 | `POST /api/auth/register` | Public | Register a new `CANDIDATE` account (`RECRUITER` self-registration is blocked with HTTP `403`). |
 | `GET /api/auth/me` | Authenticated | Return current authenticated user email. |
-| `GET /api/jobs` / `GET /api/jobs/{id}` | Public | List all job postings or fetch one by ID. |
+| `GET /api/jobs` / `GET /api/jobs/{id}` | Public | List all job postings or fetch one by ID (safe even with stale Bearer headers). |
 | `POST /api/jobs` | `RECRUITER` | Create a new job posting (`201 Created`). |
 | `PUT /api/jobs/{id}` | `RECRUITER` | Update an existing job posting (`200 OK`). |
 | `DELETE /api/jobs/{id}` | `RECRUITER` | Delete an unused job posting (`204 No Content`; returns `409 Conflict` if applications reference it). |
-| `POST /api/applications/screen` | Authenticated | Upload a PDF resume (`multipart/form-data`) to run the full CBSE screening pipeline (`201 Created`). Candidates can only submit under their own authenticated email. |
+| `POST /api/applications/screen` | Authenticated | Upload a PDF resume (`multipart/form-data`) to run the full CBSE screening pipeline (`201 Created`). Records `submissionSource` (`RECRUITER` vs `CANDIDATE`). |
 | `GET /api/applications` | `RECRUITER` | Search and list all ranked applications (filterable by `jobId`, `status`, `query`). |
+| `GET /api/applications/candidates` | `RECRUITER` | List candidate directory entries for the 5-row scrollable combobox. |
+| `GET /api/applications/review-options?jobId={id}` | `RECRUITER` | Group applicants under `jobId` along with all uploaded resume documents for the Review Uploaded Resumes selector. |
 | `GET /api/applications/my` | Authenticated | List applications belonging to the logged-in candidate. |
-| `GET /api/applications/{id}` | Authenticated | View a single application (candidates can only view their own; others get `403`). |
+| `GET /api/applications/{id}` | Authenticated | View a single application including `fullResumeText` (candidates can only view their own; others get `403`). |
+| `GET /api/applications/{id}/resume?inline={bool}` | Authenticated | Serve stored PDF bytes inline (`inline=true`) for `/resumes/:id` or as downloadable attachment (`inline=false`). |
 | `PATCH /api/applications/{id}/status` | `RECRUITER` | Update application status (`SCREENED`, `SHORTLISTED`, `REJECTED`) and dispatch SMTP email. |
 
 ---
@@ -398,16 +409,22 @@ Full end-to-end verification was executed in Google Chrome (via Chrome DevTools 
 #### 7. Candidate Detail Inspection Modal (`ScoreGauge`, PDF Download & Handwriting Preview)
 ![Candidate Detail Modal](screenshots/02c_candidate_detail_modal.png)
 
-#### 8. Screen Candidate Resume (`5-Row Scrollable Directory Dropdown`)
+#### 8. Review Uploaded Resumes Modal (Target Role -> Applicant -> Multi-File Selector)
+![Review Uploaded Resumes Modal](screenshots/02f_review_resumes_modal.png)
+
+#### 9. Dedicated Full Resume Reader (`/resumes/:id`, Added by Recruiter & Inline PDF)
+![Full Resume Reader](screenshots/02g_full_resume_reader.png)
+
+#### 10. Screen Candidate Resume (`5-Row Scrollable Directory Dropdown`)
 ![Screen Candidate Resume Dropdown](screenshots/02e_screen_resume_dropdown.png)
 
-#### 8. Candidate Portal (`Desktop 1440x900`)
+#### 11. Candidate Portal (`Desktop 1440x900`)
 ![Candidate Portal](screenshots/03_candidate_portal.png)
 
-#### 9. Tablet Responsiveness Check (`768x1024`)
+#### 12. Tablet Responsiveness Check (`768x1024`)
 ![Tablet Responsive Layout](screenshots/04_tablet_responsive.png)
 
-#### 10. Purposive Mobile Phone Layout (`390x844`, Bottom Navigation & Workspace Summary)
+#### 13. Purposive Mobile Phone Layout (`390x844`, Bottom Navigation & Workspace Summary)
 ![Mobile Purposive Recruiter Layout](screenshots/05_mobile_recruiter_app.png)
 ![Mobile Recruiter Workspace Summary](screenshots/05b_mobile_account.png)
 

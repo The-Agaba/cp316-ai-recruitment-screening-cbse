@@ -1,19 +1,33 @@
-=== 1. HEALTH CHECK ===
-GET /api/health -> HTTP 200 | {"status":"UP"}
-=== 2. AUTHENTICATION, RBAC & CLEANUP PROBE ===
-Recruiter: recruiter@udom.ac.tz (RECRUITER) | Candidate: candidate@udom.ac.tz (CANDIDATE)
-Candidate access to /api/applications blocked with HTTP 403
-Removed /api/demo/faults -> HTTP 404 | Removed /api/components/registry -> HTTP 401
-=== 3. JOB MANAGEMENT CRUD ===
-Created ID=33 -> Updated title='Temp QA Lead v2' -> Deleted cleanly (HTTP 204)
-=== 4. DIGITAL PDF SCREENING (PDFBOX + SKIPPED OCR + OPENNLP + RANKING) ===
-Candidate: Alice Mwita | Method: PDFBOX_TEXT | Score: 92.17 | Recommendation: SHORTLIST
-Skills: Java, Spring Boot, Spring Security, Hibernate, JPA, Microservices, PostgreSQL, MySQL, Redis, Docker, Kubernetes, AWS, Terraform, REST APIs, CI/CD, JUnit, Maven, Git, Linux
-Trace steps: 1:Apache PDFBox 3.0.3=SUCCESS -> 2:Tesseract OCR (Tess4J 5.13.0)=SKIPPED -> 3:Apache OpenNLP 2.5.1=SUCCESS -> 4:Candidate Ranking Engine (Group 5)=SUCCESS -> 5:Spring Data JPA (PostgreSQL/H2)=SUCCESS -> 6:Spring Mail (SMTP)=SKIPPED
-=== 5. SCANNED IMAGE-ONLY PDF SCREENING (PDFBOX -> TESSERACT OCR -> OPENNLP) ===
-Candidate: Carol Kiluvia | Method: TESSERACT_OCR | Score: 53.67 | Recommendation: REVIEW
-Skills: Java, Spring Boot, React, TypeScript, Bootstrap, SQL, PostgreSQL, Docker, Git, Azure
-=== 6. SHORTLIST & SPRING MAIL SMTP DELIVERY (GREENMAIL) ===
-Status: SHORTLISTED | MailStatus: SENT
-=== 7. EXCEPTION HANDLING WITH PARTIAL TRACE ===
-HTTP Status: 400 | ErrorCode: INVALID_RESUME_FORMAT | Component: Apache PDFBox | TraceStatus: FAILED
+﻿=== TalentScreen Live API Verification Output (PostgreSQL 18 recruitdb) ===
+GET /api/health (Public) -> HTTP 200 {"status":"UP"}
+GET /api/jobs (Public, No Auth) -> 6 open positions:
+  - #6: Mobile & Progressive Web App Engineer [Digital Platforms | Remote (East Africa) | minExp=2.0 yrs]
+  - #5: Cybersecurity & IAM Analyst [Cybersecurity | Arusha / Hybrid | minExp=3.0 yrs]
+  - #4: Data & Machine Learning Engineer [Data & AI | Dar es Salaam / Hybrid | minExp=3.0 yrs]
+  - #3: Cloud & DevOps Systems Engineer [Infrastructure | Dodoma | minExp=3.0 yrs]
+  - #2: Full-Stack React & Spring Developer [Digital Platforms | Dar es Salaam / Remote | minExp=2.0 yrs]
+  - #1: Senior Java & Spring Boot Engineer [Software Engineering | Dodoma / Hybrid | minExp=4.0 yrs]
+GET /api/applications (Recruiter JWT) -> 14 ranked applications:
+  - ID=5 | Demo Candidate | Full-Stack React & Spring Developer | Score=100.0 | Status=SHORTLISTED | Source=CANDIDATE | File=demo_candidate_fullstack.pdf
+  - ID=4 | Alice Mwita | Senior Java & Spring Boot Engineer | Score=100.0 | Status=SHORTLISTED | Source=CANDIDATE | File=alice_senior_java_dev.pdf
+  - ID=7 | Neema Kessy | Data & Machine Learning Engineer | Score=95.5 | Status=SHORTLISTED | Source=CANDIDATE | File=neema_kessy_ml_engineer.pdf
+  - ID=6 | Demo Candidate | Mobile & Progressive Web App Engineer | Score=95.5 | Status=SCREENED | Source=CANDIDATE | File=demo_candidate_pwa.pdf
+  - ID=1 | Alice Mwita | Cloud & DevOps Systems Engineer | Score=92.17 | Status=SHORTLISTED | Source=CANDIDATE | File=alice_senior_java_dev.pdf
+  - ID=9 | Fatuma Rashid | Mobile & Progressive Web App Engineer | Score=90.0 | Status=SCREENED | Source=RECRUITER | File=fatuma_rashid_mobile_cv.pdf
+  - ID=8 | David Mbowe | Cybersecurity & IAM Analyst | Score=87.0 | Status=SCREENED | Source=RECRUITER | File=david_mbowe_security_cv.pdf
+  - ID=13 | Alice Mwita | Senior Java & Spring Boot Engineer | Score=75.0 | Status=SCREENED | Source=RECRUITER | File=alice_mwita_updated_2026_cv.pdf
+  - ID=10 | Kelvin Nkomo | Senior Java & Spring Boot Engineer | Score=71.35 | Status=SCREENED | Source=CANDIDATE | File=kelvin_nkomo_java_cv.pdf
+  - ID=14 | Carol Kiluvia | Cloud & DevOps Systems Engineer | Score=69.0 | Status=SCREENED | Source=RECRUITER | File=carol_devops_ocr.pdf
+  - ID=2 | Carol Kiluvia | Cloud & DevOps Systems Engineer | Score=53.67 | Status=SCREENED | Source=RECRUITER | File=carol_scanned_resume.pdf
+  - ID=11 | Grace Mushi | Data & Machine Learning Engineer | Score=34.33 | Status=REJECTED | Source=RECRUITER | File=grace_mushi_junior_data.pdf
+  - ID=12 | Bob Juma | Full-Stack React & Spring Developer | Score=29.67 | Status=REJECTED | Source=CANDIDATE | File=bob_junior_cv.pdf
+  - ID=3 | Bob Juma | Cloud & DevOps Systems Engineer | Score=26.0 | Status=SCREENED | Source=CANDIDATE | File=bob_junior_dev.pdf
+GET /api/applications/review-options?jobId=1 -> 2 applicant groups:
+  - Alice Mwita (alice.mwita@example.com): 2 document(s)
+      * appId=4 file=alice_senior_java_dev.pdf score=100.0 source=CANDIDATE
+      * appId=13 file=alice_mwita_updated_2026_cv.pdf score=75.0 source=RECRUITER
+  - Kelvin Nkomo (kelvin.nkomo@example.com): 1 document(s)
+      * appId=10 file=kelvin_nkomo_java_cv.pdf score=71.35 source=CANDIDATE
+GET /api/applications/13/resume?inline=true -> HTTP 200 application/pdf inline; filename="alice_mwita_updated_2026_cv.pdf" (1248 bytes)
+GET /api/applications/my (Candidate JWT) -> 2 applications for candidate@udom.ac.tz
+GET /api/applications (No Auth) -> HTTP 401 Unauthorized

@@ -1354,19 +1354,24 @@ footer {
   width: min(340px, calc(100vw - 24px));
   padding: 0.78rem 0.85rem 0.92rem;
   border-radius: 14px;
-  background: var(--surface-card, rgba(255, 255, 255, 0.96));
-  color: var(--text-main, #0f172a);
-  border: 1px solid var(--border-subtle, rgba(37, 99, 235, 0.25));
-  box-shadow: 0 14px 34px rgba(15, 23, 42, 0.22);
+  background: var(--surface-card-grad, var(--surface-card));
+  color: var(--text-primary);
+  border: 1px solid var(--border-subtle);
+  box-shadow: 0 14px 34px rgba(15, 23, 42, 0.28);
   backdrop-filter: blur(10px);
   overflow: hidden;
   animation: pwaBannerIn 0.24s ease-out;
 }
 
+.pwa-install-subtext {
+  font-size: 0.76rem;
+  color: var(--text-muted-custom);
+}
+
 .pwa-install-banner .btn-close-pwa {
   border: none;
   background: transparent;
-  color: var(--text-muted, #64748b);
+  color: var(--text-muted-custom);
   padding: 2px;
   line-height: 1;
   border-radius: 6px;
@@ -1374,7 +1379,7 @@ footer {
 }
 
 .pwa-install-banner .btn-close-pwa:hover {
-  color: var(--text-main, #0f172a);
+  color: var(--text-primary);
 }
 
 .pwa-install-progress {

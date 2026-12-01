@@ -73,7 +73,7 @@ export default function PwaInstallBanner() {
               <X size={14} />
             </button>
           </div>
-          <div className="text-muted" style={{ fontSize: '0.76rem' }}>
+          <div className="pwa-install-subtext">
             Add TalentScreen to your device for quick app access.
           </div>
           <div className="mt-2 d-flex justify-content-end">

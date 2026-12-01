@@ -43,7 +43,7 @@
 3. **NLP Skill & Credential Extraction:** **Apache OpenNLP 2.5.1** (`SimpleTokenizer` + `DictionaryNameFinder`) normalizes resume text and extracts deduplicated technical skills, certifications, education tiers, and years of experience.
 4. **Transparent Multi-Factor Scoring (`CandidateRankingEngine`):** Deterministic weighted rubric (Skills 50%, Experience 25%, Education 15%, Certifications 10%) with input sanitization and advisory triage (`SHORTLIST`, `REVIEW`, `REJECT`).
 5. **Additive SMTP Notification Pipeline:** **Spring Mail** dispatches screening confirmation and decision notifications with graceful degradation (`DEGRADED_FAILURE` trace on SMTP relay failure so candidate records are never lost).
-6. **Installable PWA & Unified Theme-Aware UI:** Features `Space Grotesk` + `JetBrains Mono` typography, system-aware Light/Dark modes driven by a swift **500ms Aurora Transition**, an 11-slide shuffled full-bleed Hero Login carousel, a dedicated `/jobs` board, a desktop left icon rail + Grid/Table pipeline + semicircular `ScoreGauge` inspection modal, and a purposive mobile bottom navigation bar (`< 768px`).
+6. **Installable PWA, Public Open Roles & Manual Resume Review:** Features `Space Grotesk`, `JetBrains Mono`, and `Kalam` typography; Light and Twilight Indigo-Amethyst-Teal Dark modes driven by a **500ms Aurora Transition**; an 11-slide shuffled hero login carousel; a public `/jobs` & `/open-roles` board (requiring login only on application); a job-scoped **Review Uploaded Resumes** selector (`Added by Recruiter` provenance tagging + multi-document dropdown -> `/resumes/:id` full PDF/text reader); an intact icon-bar **Screen New Resume** upload flow; a **5-second bottom-right `PwaInstallBanner`**; and a purposive mobile bottom navigation bar (`< 768px`).
 
 ---
 
@@ -81,27 +81,30 @@ Components communicate solely through standardized **Provides (`o-`)** and **Req
 
 ## UI Architecture & Verified Screenshots
 
-- **Typography:** Clean geometric `Space Grotesk` headings/body paired with `JetBrains Mono` metrics, status pills, skill chips, and code identifiers.
-- **System-Sensed Light/Dark Mode + Swift 500ms Aurora Transition:** Listens to `prefers-color-scheme`, synchronizes `[data-theme]` and Bootstrap `data-bs-theme`, and sweeps a 500ms luminous purple/cyan Aurora overlay while rotating the Sun/Moon toggle.
+- **Typography:** Clean geometric `Space Grotesk` headings/body paired with `JetBrains Mono` metrics, pills, and file metadata, plus `Kalam` handwriting styling for structured resume excerpts.
+- **System-Sensed Light/Dark Mode + Swift 500ms Aurora Transition:** Listens to `prefers-color-scheme`, synchronizes `[data-theme]` and Bootstrap `data-bs-theme`, renders a Twilight Indigo-Amethyst-Teal dark palette, and sweeps a 500ms luminous Aurora overlay on theme switch.
 - **Hero Login & Shuffled Carousel (`LoginPage.tsx`):** 11 career images (`p1.jpg`..`p11.jpg`, excluding logo files) clipped edge-to-edge inside an organic blob with Fisher-Yates randomization on every load and cycle.
-- **Dedicated Open Positions Board (`/jobs`):** Public searchable job cards that redirect unauthenticated users cleanly through `/login?mode=login&redirect=/candidate&jobId=<id>`.
-- **Purposive Mobile Shell & Installable PWA (`< 768px`):** Replaces the desktop rail with a compact top header and fixed bottom tab bar (`Pipeline`, `Screen`, `Jobs`, `Account` / `My Apps`, `Apply`, `Open Jobs`, `Account`), backed by [manifest.webmanifest](frontend/public/manifest.webmanifest) and [sw.js](frontend/public/sw.js).
+- **Public Open Positions Board (`/jobs` & `/open-roles`):** Searchable public role cards across 5 departments (Software Engineering, Digital Platforms, Infrastructure, Data & AI, Cybersecurity) open to guests; authentication is requested only upon clicking **Apply Now**, returning candidates to `/candidate?tab=apply&jobId=<id>`.
+- **Review Uploaded Resumes & Full Resume Reader (`/resumes/:id`):** Landing page modal filters applicants by target job (`GET /api/applications/review-options?jobId=<id>`), displays a dropdown when a candidate uploaded multiple CVs or a read-only card for single files, clearly tags recruiter uploads with **Added by Recruiter**, and opens the unsummarized embedded PDF and full extracted text in `/resumes/:id`.
+- **Purposive Mobile Shell & Genuine PWA (`< 768px`):** Replaces the desktop rail with a compact top header and fixed bottom tab bar, backed by a full [manifest.webmanifest](frontend/public/manifest.webmanifest) (desktop/mobile screenshots + maskable icons), [sw.js](frontend/public/sw.js), [offline.html](frontend/public/offline.html), browser native install support, and a 5-second bottom-right [PwaInstallBanner.tsx](frontend/src/components/PwaInstallBanner.tsx).
 
 <details open>
-<summary><strong>Click to view verified Light, Dark, Jobs, Detail Gauge, Candidate & Mobile screenshots</strong></summary>
+<summary><strong>Click to view verified Light, Dark, Open Roles, Review Modal, Full Reader, Candidate & Mobile screenshots</strong></summary>
 
 #### Hero Login (Dark & Light Modes)
 ![Hero Login Dark](docs/screenshots/01_login_dark.png)
 ![Hero Login Light](docs/screenshots/01b_login_light.png)
 
-#### Dedicated Open Positions Board (`/jobs`)
+#### Public Open Positions Board (`/jobs` & `/open-roles`, Guests Welcome)
 ![Open Positions](docs/screenshots/01c_jobs_public.png)
 
-#### Recruiter Pipeline (Light, Dark, Rounded Table, Detail Modal & Screening Dropdown)
+#### Recruiter Pipeline, Review Uploaded Resumes & Full Resume Reader (`/resumes/:id`)
 ![Recruiter Pipeline Light](docs/screenshots/02_recruiter_dashboard.png)
 ![Recruiter Pipeline Dark](docs/screenshots/02b_recruiter_dashboard_dark.png)
 ![Recruiter Table View Dark](docs/screenshots/02d_table_view_dark.png)
 ![Candidate Detail Modal](docs/screenshots/02c_candidate_detail_modal.png)
+![Review Uploaded Resumes Multi-File Modal](docs/screenshots/02f_review_resumes_modal.png)
+![Dedicated Full Resume Reader](docs/screenshots/02g_full_resume_reader.png)
 ![Screen Candidate Resume 5-Row Dropdown](docs/screenshots/02e_screen_resume_dropdown.png)
 
 #### Candidate Portal & Purposive Phone Shell (`390x844`)
@@ -153,7 +156,10 @@ Open **http://localhost:5173**. To build for production (`frontend/dist/`):
 npm --prefix frontend run build
 ```
 
-### 3. Seeded Demo Accounts (Development)
+### 3. Seeded Demo Accounts & Rich Variety Dataset (PostgreSQL `recruitdb`)
+
+- **Seeded Roles:** 6 jobs across 5 departments (`Software Engineering`, `Digital Platforms`, `Infrastructure`, `Data & AI`, `Cybersecurity`).
+- **Seeded Applications:** 12 realistic screened records with real PDF binaries, full extracted text, `SHORTLISTED`/`SCREENED`/`REJECTED` stages, and both `CANDIDATE` and `RECRUITER` (`Added by Recruiter`) submissions (including multiple uploaded CVs under `Alice Mwita` for `Senior Java & Spring Boot Engineer`).
 
 | Role | Email | Password |
 |---|---|---|
@@ -187,10 +193,13 @@ Latest verified result: `Tests run: 18, Failures: 0, Errors: 0, Skipped: 0` (`BU
 | `GET /api/auth/me` | Authenticated | Return current authenticated email |
 | `GET /api/jobs`, `GET /api/jobs/{id}` | Public | List active job postings or fetch single role |
 | `POST /api/jobs`, `PUT /api/jobs/{id}`, `DELETE /api/jobs/{id}` | `RECRUITER` | Job lifecycle CRUD (`409 Conflict` when applications exist) |
-| `POST /api/applications/screen` | Authenticated | Upload `.pdf` resume and run CBSE screening pipeline |
+| `POST /api/applications/screen` | Authenticated | Upload `.pdf` resume and run CBSE screening pipeline (auto-tags `submissionSource`: `RECRUITER` vs `CANDIDATE`) |
 | `GET /api/applications` | `RECRUITER` | Search and list ranked candidate applications |
+| `GET /api/applications/candidates` | `RECRUITER` | List candidate directory entries for the 5-row scrollable combobox |
+| `GET /api/applications/review-options?jobId={id}` | `RECRUITER` | List applicants who applied under `jobId` with all uploaded resume documents |
 | `GET /api/applications/my` | Authenticated | List applications for current candidate |
-| `GET /api/applications/{id}` | Authenticated | Fetch application detail (owner or `RECRUITER` only) |
+| `GET /api/applications/{id}` | Authenticated | Fetch application detail + `fullResumeText` (owner or `RECRUITER` only) |
+| `GET /api/applications/{id}/resume?inline={bool}` | Authenticated | Stream stored PDF inline (`inline=true`) or as downloadable attachment (`inline=false`) |
 | `PATCH /api/applications/{id}/status` | `RECRUITER` | Update status (`SCREENED`, `SHORTLISTED`, `REJECTED`) & notify |
 
 ---
