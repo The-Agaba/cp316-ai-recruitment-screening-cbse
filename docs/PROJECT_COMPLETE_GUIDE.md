@@ -392,17 +392,21 @@ Full end-to-end verification was executed in Google Chrome (via Chrome DevTools 
 #### 5. Recruiter Pipeline - Dark Mode (`Desktop 1440x900`, Swift 500ms Aurora Transition)
 ![Recruiter Dashboard Dark](screenshots/02b_recruiter_dashboard_dark.png)
 
-#### 6. Candidate Detail Inspection Modal (`ScoreGauge` + Matched Skills + Breakdown)
+#### 6. Recruiter Table View - Dark Mode (`Rounded Corners & JetBrains Mono Typography`)
+![Recruiter Table View Dark](screenshots/02d_table_view_dark.png)
+
+#### 7. Candidate Detail Inspection Modal (`ScoreGauge` + Matched Skills + Breakdown)
 ![Candidate Detail Modal](screenshots/02c_candidate_detail_modal.png)
 
-#### 7. Candidate Portal (`Desktop 1440x900`)
+#### 8. Candidate Portal (`Desktop 1440x900`)
 ![Candidate Portal](screenshots/03_candidate_portal.png)
 
-#### 8. Tablet Responsiveness Check (`768x1024`)
+#### 9. Tablet Responsiveness Check (`768x1024`)
 ![Tablet Responsive Layout](screenshots/04_tablet_responsive.png)
 
-#### 9. Purposive Mobile Phone Layout (`390x844`, Fixed Bottom Navigation & PWA Ready)
+#### 10. Purposive Mobile Phone Layout (`390x844`, Bottom Navigation & Workspace Summary)
 ![Mobile Purposive Recruiter Layout](screenshots/05_mobile_recruiter_app.png)
+![Mobile Recruiter Workspace Summary](screenshots/05b_mobile_account.png)
 
 ---
 

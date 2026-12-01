@@ -1,6 +1,8 @@
 :root,
 [data-theme='light'] {
   color-scheme: light;
+  --font-sans: 'Space Grotesk', system-ui, -apple-system, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
   --brand-navy: #0b1d33;
   --brand-navy-mid: #14365d;
   --brand-primary: #1d63dc;
@@ -90,12 +92,49 @@ body {
 }
 
 body {
-  font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+  font-family: var(--font-sans);
   background-color: var(--surface-bg);
   color: var(--text-primary);
   transition:
     background-color 280ms cubic-bezier(0.22, 1, 0.36, 1),
     color 240ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.ts-mono,
+.pipeline-stat-value,
+.score-pill,
+.skill-chip,
+.badge,
+.login-nav-btn,
+.brand-logo-name,
+code {
+  font-family: var(--font-mono);
+}
+
+.ts-table th {
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  padding: 0.85rem 1rem;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.ts-table td {
+  padding: 0.85rem 1rem;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.ts-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.ts-table-wrap {
+  background: var(--surface-card);
+  border: 1px solid var(--border-subtle);
+  border-radius: 1rem;
+  overflow: hidden;
+  box-shadow: 0 6px 20px rgba(11, 29, 51, 0.08);
 }
 
 /* Swift smooth dissolve across components during Aurora mode switching */
@@ -376,25 +415,58 @@ footer {
   background-color: var(--surface-card);
   box-shadow: 0 4px 16px rgba(11, 29, 51, 0.06);
   border: 1px solid var(--border-subtle);
-  border-radius: 0.85rem;
+  border-radius: 1rem;
+  overflow: hidden;
 }
 
 .card-shadow .card-header {
   background-color: var(--surface-card) !important;
   border-bottom-color: var(--border-subtle);
   color: var(--text-primary);
+  padding: 0.9rem 1.15rem;
 }
 
 .criteria-box {
   background-color: var(--surface-subtle);
   border: 1px solid var(--border-subtle);
+  border-radius: 0.75rem;
   color: var(--text-primary);
+}
+
+.modal-content {
+  border-radius: 1rem !important;
+  border: 1px solid var(--border-subtle) !important;
+  background-color: var(--surface-card) !important;
+  overflow: hidden;
+}
+
+.btn {
+  border-radius: 0.65rem;
+}
+
+.form-control,
+.form-select {
+  border-radius: 0.7rem;
+}
+
+.input-group > .input-group-text:first-child {
+  border-top-left-radius: 0.7rem;
+  border-bottom-left-radius: 0.7rem;
+}
+
+.input-group > .form-control:last-child {
+  border-top-right-radius: 0.7rem;
+  border-bottom-right-radius: 0.7rem;
+}
+
+.badge {
+  border-radius: 999px;
 }
 
 .pipeline-stage-bar {
   background: var(--surface-card);
   border: 1px solid var(--border-subtle);
-  border-radius: 0.9rem;
+  border-radius: 1rem;
   box-shadow: 0 4px 18px rgba(11, 29, 51, 0.06);
   overflow: hidden;
 }
@@ -483,8 +555,8 @@ footer {
 .candidate-card {
   background: var(--surface-card);
   border: 1px solid var(--border-subtle);
-  border-radius: 0.9rem;
-  padding: 1rem;
+  border-radius: 1rem;
+  padding: 1.05rem;
   box-shadow: 0 3px 12px rgba(11, 29, 51, 0.05);
   transition: transform 0.18s ease, box-shadow 0.2s ease, border-color 0.18s ease;
   cursor: pointer;
@@ -517,9 +589,9 @@ footer {
   display: inline-flex;
   align-items: center;
   gap: 0.25rem;
-  padding: 0.2rem 0.55rem;
-  border-radius: 0.45rem;
-  font-size: 0.72rem;
+  padding: 0.22rem 0.6rem;
+  border-radius: 999px;
+  font-size: 0.7rem;
   font-weight: 600;
   border: 1px solid var(--border-subtle);
   background: var(--surface-subtle);
@@ -540,10 +612,10 @@ footer {
 
 .detail-banner {
   background: linear-gradient(120deg, #1d63dc 0%, #6366f1 55%, #00b8f4 100%);
-  border-radius: 0.75rem;
+  border-radius: 0.9rem;
   min-height: 76px;
   position: relative;
-  padding: 0.75rem 1rem;
+  padding: 0.85rem 1.05rem;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -562,7 +634,8 @@ footer {
   background: var(--surface-card);
   border: 1px solid var(--border-subtle);
   border-top: 3px solid var(--brand-primary);
-  border-radius: 0.9rem;
+  border-radius: 1rem;
+  overflow: hidden;
   padding: 1.15rem;
   height: 100%;
   display: flex;

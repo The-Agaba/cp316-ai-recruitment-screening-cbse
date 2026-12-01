@@ -59,6 +59,10 @@ function getInitials(name: string): string {
   return `${parts[0][0] ?? ''}${parts[parts.length - 1][0] ?? ''}`.toUpperCase();
 }
 
+function formatResumeType(method: string): string {
+  return method === 'TESSERACT_OCR' ? 'Scanned PDF' : 'Digital PDF';
+}
+
 export default function DashboardPage({ user, onLogout }: DashboardPageProps) {
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -299,12 +303,11 @@ export default function DashboardPage({ user, onLogout }: DashboardPageProps) {
     const shortlisted = applications.filter((a) => a.status === 'SHORTLISTED').length;
     const screened = applications.filter((a) => a.status === 'SCREENED').length;
     const rejected = applications.filter((a) => a.status === 'REJECTED').length;
-    const ocrCount = applications.filter((a) => a.extractionMethod === 'TESSERACT_OCR').length;
     const avgScore =
       applications.length > 0
         ? applications.reduce((sum, a) => sum + a.totalScore, 0) / applications.length
         : 0;
-    return { shortlisted, screened, rejected, ocrCount, avgScore };
+    return { shortlisted, screened, rejected, avgScore };
   }, [applications]);
 
   const renderScreeningForm = () => (
@@ -312,6 +315,7 @@ export default function DashboardPage({ user, onLogout }: DashboardPageProps) {
       <Form.Group className="mb-3" controlId="screen-job-select">
         <Form.Label className="small fw-semibold">Target Job Position</Form.Label>
         <Form.Select
+          name="screenJobId"
           value={selectedJobId}
           onChange={(e) => setSelectedJobId(Number(e.target.value))}
           required
@@ -329,6 +333,7 @@ export default function DashboardPage({ user, onLogout }: DashboardPageProps) {
           <Form.Group controlId="screen-candidate-name">
             <Form.Label className="small fw-semibold">Candidate Name</Form.Label>
             <Form.Control
+              name="candidateName"
               required
               placeholder="e.g. Amina Hassan"
               value={candidateName}
@@ -340,6 +345,7 @@ export default function DashboardPage({ user, onLogout }: DashboardPageProps) {
           <Form.Group controlId="screen-candidate-email">
             <Form.Label className="small fw-semibold">Candidate Email</Form.Label>
             <Form.Control
+              name="candidateEmail"
               type="email"
               required
               placeholder="amina@example.com"
@@ -351,8 +357,9 @@ export default function DashboardPage({ user, onLogout }: DashboardPageProps) {
       </Row>
 
       <Form.Group className="mb-3" controlId="screen-resume-file">
-        <Form.Label className="small fw-semibold">PDF Resume (Text or Scanned OCR, max 10 MB)</Form.Label>
+        <Form.Label className="small fw-semibold">PDF Resume (Digital or Scanned PDF, max 10 MB)</Form.Label>
         <Form.Control
+          name="resumeFile"
           type="file"
           required
           accept=".pdf"
@@ -411,10 +418,24 @@ export default function DashboardPage({ user, onLogout }: DashboardPageProps) {
                 </Badge>
               </div>
             </div>
-            <div className="criteria-box rounded p-3 small mb-3">
-              <div className="fw-semibold mb-1">Active Stack</div>
-              <div>Database: PostgreSQL (recruitdb)</div>
-              <div>NLP / OCR: Apache OpenNLP + Tesseract 5</div>
+            <div className="criteria-box p-3 small mb-3">
+              <div className="fw-semibold mb-2">Workspace Summary</div>
+              <div className="d-flex justify-content-between mb-1">
+                <span className="text-muted">Active Job Postings</span>
+                <span className="ts-mono fw-semibold">{jobs.length}</span>
+              </div>
+              <div className="d-flex justify-content-between mb-1">
+                <span className="text-muted">Candidates Screened</span>
+                <span className="ts-mono fw-semibold">{applications.length}</span>
+              </div>
+              <div className="d-flex justify-content-between mb-1">
+                <span className="text-muted">Shortlisted</span>
+                <span className="ts-mono fw-semibold text-success">{stats.shortlisted}</span>
+              </div>
+              <div className="d-flex justify-content-between">
+                <span className="text-muted">Awaiting Review</span>
+                <span className="ts-mono fw-semibold text-primary">{stats.screened}</span>
+              </div>
             </div>
             <div className="d-grid gap-2">
               {canInstall && (
@@ -425,6 +446,9 @@ export default function DashboardPage({ user, onLogout }: DashboardPageProps) {
                   <Download size={16} /> Install App on Device
                 </Button>
               )}
+              <Button variant="outline-primary" onClick={() => setSearchParams({ tab: 'jobs' })}>
+                Manage Job Postings
+              </Button>
               <Button variant="outline-primary" onClick={() => navigate('/jobs')}>
                 View Public Job Board
               </Button>
@@ -561,14 +585,14 @@ export default function DashboardPage({ user, onLogout }: DashboardPageProps) {
               <Col xs={6} lg={2} className="pipeline-stat-cell">
                 <div className="small text-muted fw-semibold">Average Score</div>
                 <div className="pipeline-stat-value">{stats.avgScore.toFixed(1)}%</div>
-                <div className="small text-muted">NLP weighted score</div>
+                <div className="small text-muted">Mean match score</div>
               </Col>
               <Col xs={6} lg={2} className="pipeline-stat-cell">
-                <div className="small text-muted fw-semibold">OCR Parsed</div>
+                <div className="small text-muted fw-semibold">Active Jobs</div>
                 <div className="pipeline-stat-value" style={{ color: 'var(--brand-indigo)' }}>
-                  {stats.ocrCount}
+                  {jobs.length}
                 </div>
-                <div className="small text-muted">Scanned PDF resumes</div>
+                <div className="small text-muted">Open positions</div>
               </Col>
             </Row>
           </section>
@@ -582,6 +606,8 @@ export default function DashboardPage({ user, onLogout }: DashboardPageProps) {
                     <Search size={14} />
                   </InputGroup.Text>
                   <Form.Control
+                    id="pipeline-search-query"
+                    name="searchQuery"
                     placeholder="Search candidate or skill..."
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
@@ -589,6 +615,8 @@ export default function DashboardPage({ user, onLogout }: DashboardPageProps) {
                 </InputGroup>
 
                 <Form.Select
+                  id="pipeline-job-filter"
+                  name="selectedJobId"
                   size="sm"
                   style={{ maxWidth: 260 }}
                   aria-label="Filter by Job Posting"
@@ -735,8 +763,8 @@ export default function DashboardPage({ user, onLogout }: DashboardPageProps) {
                         <span className="fw-semibold">{app.yearsOfExperience} yrs</span>
                       </div>
                       <div className="d-flex justify-content-between">
-                        <span className="text-muted">Parser</span>
-                        <span className="fw-semibold">{app.extractionMethod}</span>
+                        <span className="text-muted">Resume Format</span>
+                        <span className="ts-mono fw-semibold">{formatResumeType(app.extractionMethod)}</span>
                       </div>
                     </div>
 
@@ -803,91 +831,89 @@ export default function DashboardPage({ user, onLogout }: DashboardPageProps) {
               ))}
             </Row>
           ) : (
-            <Card className="card-shadow">
-              <Card.Body className="p-0">
-                <Table responsive hover className="mb-0 align-middle small">
-                  <thead className="table-light">
-                    <tr>
-                      <th>Rank</th>
-                      <th>Candidate</th>
-                      <th>Job Position</th>
-                      <th>Matched Skills</th>
-                      <th>Score</th>
-                      <th>Extraction</th>
-                      <th>Status</th>
-                      <th className="text-end">Actions</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {applications.map((app, index) => (
-                      <tr
-                        key={app.id}
-                        style={{ cursor: 'pointer' }}
-                        onClick={() => setDetailApp(app)}
-                      >
-                        <td className="fw-bold text-primary">#{index + 1}</td>
-                        <td>
-                          <div className="fw-semibold">{app.candidateName}</div>
-                          <div className="text-muted">{app.candidateEmail}</div>
-                        </td>
-                        <td>{app.jobTitle}</td>
-                        <td>
-                          <div className="d-flex flex-wrap gap-1">
-                            {app.matchedSkills.slice(0, 3).map((s) => (
-                              <span key={s} className="skill-chip skill-chip-matched">
-                                {s}
-                              </span>
-                            ))}
-                          </div>
-                        </td>
-                        <td>
-                          <Badge bg={app.totalScore >= 75 ? 'success' : app.totalScore >= 50 ? 'primary' : 'warning'}>
-                            {app.totalScore.toFixed(1)}
-                          </Badge>
-                        </td>
-                        <td>{app.extractionMethod}</td>
-                        <td>
-                          <Badge
-                            bg={
-                              app.status === 'SHORTLISTED'
-                                ? 'success'
-                                : app.status === 'REJECTED'
-                                  ? 'danger'
-                                  : 'primary'
-                            }
+            <div className="ts-table-wrap">
+              <Table responsive hover className="ts-table mb-0 align-middle small">
+                <thead className="table-light">
+                  <tr>
+                    <th>Rank</th>
+                    <th>Candidate</th>
+                    <th>Job Position</th>
+                    <th>Matched Skills</th>
+                    <th>Score</th>
+                    <th>Format</th>
+                    <th>Status</th>
+                    <th className="text-end">Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {applications.map((app, index) => (
+                    <tr
+                      key={app.id}
+                      style={{ cursor: 'pointer' }}
+                      onClick={() => setDetailApp(app)}
+                    >
+                      <td className="ts-mono fw-bold text-primary">#{index + 1}</td>
+                      <td>
+                        <div className="fw-semibold">{app.candidateName}</div>
+                        <div className="text-muted">{app.candidateEmail}</div>
+                      </td>
+                      <td>{app.jobTitle}</td>
+                      <td>
+                        <div className="d-flex flex-wrap gap-1">
+                          {app.matchedSkills.slice(0, 3).map((s) => (
+                            <span key={s} className="skill-chip skill-chip-matched">
+                              {s}
+                            </span>
+                          ))}
+                        </div>
+                      </td>
+                      <td>
+                        <Badge bg={app.totalScore >= 75 ? 'success' : app.totalScore >= 50 ? 'primary' : 'warning'}>
+                          {app.totalScore.toFixed(1)}
+                        </Badge>
+                      </td>
+                      <td className="ts-mono">{formatResumeType(app.extractionMethod)}</td>
+                      <td>
+                        <Badge
+                          bg={
+                            app.status === 'SHORTLISTED'
+                              ? 'success'
+                              : app.status === 'REJECTED'
+                                ? 'danger'
+                                : 'primary'
+                          }
+                        >
+                          {app.status}
+                        </Badge>
+                      </td>
+                      <td className="text-end" onClick={(e) => e.stopPropagation()}>
+                        <div className="d-inline-flex gap-1">
+                          <Button variant="outline-primary" size="sm" onClick={() => setDetailApp(app)}>
+                            <Eye size={14} />
+                          </Button>
+                          <Button
+                            variant="outline-success"
+                            size="sm"
+                            disabled={busy || app.status === 'SHORTLISTED'}
+                            onClick={() => setStatusConfirmTarget({ app, nextStatus: 'SHORTLISTED' })}
                           >
-                            {app.status}
-                          </Badge>
-                        </td>
-                        <td className="text-end" onClick={(e) => e.stopPropagation()}>
-                          <div className="d-inline-flex gap-1">
-                            <Button variant="outline-primary" size="sm" onClick={() => setDetailApp(app)}>
-                              <Eye size={14} />
-                            </Button>
-                            <Button
-                              variant="outline-success"
-                              size="sm"
-                              disabled={busy || app.status === 'SHORTLISTED'}
-                              onClick={() => setStatusConfirmTarget({ app, nextStatus: 'SHORTLISTED' })}
-                            >
-                              <Check size={14} />
-                            </Button>
-                            <Button
-                              variant="outline-danger"
-                              size="sm"
-                              disabled={busy || app.status === 'REJECTED'}
-                              onClick={() => setStatusConfirmTarget({ app, nextStatus: 'REJECTED' })}
-                            >
-                              <X size={14} />
-                            </Button>
-                          </div>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </Table>
-              </Card.Body>
-            </Card>
+                            <Check size={14} />
+                          </Button>
+                          <Button
+                            variant="outline-danger"
+                            size="sm"
+                            disabled={busy || app.status === 'REJECTED'}
+                            onClick={() => setStatusConfirmTarget({ app, nextStatus: 'REJECTED' })}
+                          >
+                            <X size={14} />
+                          </Button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </Table>
+            </div>
           )}
         </>
       )}

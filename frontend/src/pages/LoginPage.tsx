@@ -191,7 +191,7 @@ export default function LoginPage({ onAuthSuccess }: LoginPageProps) {
             </h2>
             <p className="login-subcopy">
               {mode === 'login'
-                ? 'Access your recruitment workspace or candidate portal to submit resumes, inspect NLP match scores, and manage hiring pipelines.'
+                ? 'Access your recruitment workspace or candidate portal to submit resumes, inspect match scores, and manage hiring pipelines.'
                 : 'Register as a candidate to apply for active openings, upload your PDF resume, and track your evaluation in real time.'}
             </p>
 

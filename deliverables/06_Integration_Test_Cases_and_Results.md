@@ -1,0 +1,36 @@
+# Integration Test Cases & Results
+
+> **Readable Markdown Edition** | [Download Official PDF Version](06_Integration_Test_Cases_and_Results.pdf) | [Back to Project README](../README.md)
+
+---
+
+## 1. Automated Test Suite Specification (18 Tests across 7 Test Classes)
+
+Eighteen automated JUnit 5 tests (17 SpringBootTest + MockMvc integration tests and 1 CandidateRankingEngine unit suite) verify authentication, RBAC isolation, Job CRUD, digital PDF parsing, OCR fallback, OpenNLP deduplication, multi-factor ranking, SMTP delivery, and exception propagation.
+
+| ID | Test Class & Method | Scenario & Expected Behavior | Result |
+| --- | --- | --- | --- |
+| TC-01 | AuthIntegrationTest.loginSuccessAndAccessProtectedEndpoint | Valid recruiter login returns JWT; /api/applications returns 200. | PASS |
+| TC-02 | AuthIntegrationTest.invalidPasswordReturnsStructuredUnauthorizedError | Invalid password returns 401 AUTHENTICATION_FAILURE (Spring Security). | PASS |
+| TC-03 | ResumeParsingIntegrationTest.digitalPdfParsedByPdfBoxAndOpenNlp | Digital PDF parsed via PDFBOX_TEXT; OCR step recorded as SKIPPED. | PASS |
+| TC-04 | ResumeParsingIntegrationTest.scannedImagePdfTriggersTesseractOcrFallback | Image-only PDF triggers TESSERACT_OCR fallback and extracts skills. | PASS |
+| TC-05 | CandidateRankingIntegrationTest.rankingEngineOrdersSeniorAboveJunior | CandidateRankingEngine scores senior > 80 (SHORTLIST) above junior. | PASS |
+| TC-06 | EmailNotificationIntegrationTest.shortlistSendsRealSmtpNotification | PATCH status=SHORTLISTED sends MIME email via Spring Mail to GreenMail. | PASS |
+| TC-07 | ExceptionHandlingIntegrationTest.invalidFileFormatHandledCleanly | Text file throws InvalidResumeFormatException (400) with FAILED trace. | PASS |
+| TC-08 | ExceptionHandlingIntegrationTest.blankPdfThrowsMissingResumeData | Blank 1-page PDF throws MissingResumeDataException (422). | PASS |
+| TC-09 | ExceptionHandlingIntegrationTest.simulatedOcrFailureReturns502 | Missing OCR tessdata returns HTTP 502 OCR_PROCESSING_FAILURE + trace. | PASS |
+| TC-10 | ExceptionHandlingIntegrationTest.simulatedEmailFailureDegradesGracefully | Stopped SMTP server preserves DB status with notificationStatus=FAILED. | PASS |
+| TC-11 | AuthIntegrationTest.publicRegistrationBlocksRecruiterAndAllowsCandidate | Public sign-up rejects RECRUITER (403) and creates CANDIDATE (201). | PASS |
+| TC-12 | AuthIntegrationTest.candidateCannotAccessRecruiterEndpoints | CANDIDATE blocked (403) from applications list and job mutations; demo removed (404). | PASS |
+| TC-13 | AuthIntegrationTest.candidateEmailIsolationEnforcedOnUploadAndRead | Candidate email spoof overridden; cross-candidate read returns 403. | PASS |
+| TC-14 | JobManagementIntegrationTest.jobCrudAndConflictProtection | Job create/update/delete succeeds; linked job delete returns 409 Conflict. | PASS |
+| TC-15 | ResumeParsingIntegrationTest.largeMultiPagePdfProcessedCleanly | 8-page digital PDF parsed cleanly within page bounds. | PASS |
+| TC-16 | ResumeParsingIntegrationTest.openNlpDeduplicatesCompoundSkills | Compound token CI/CD extracted once without duplicate 'CI / CD'. | PASS |
+| TC-17 | ExceptionHandlingIntegrationTest.corruptPdfWithHeaderRejectedCleanly | Corrupt %PDF-1.7 byte stream returns 400 INVALID_RESUME_FORMAT + trace. | PASS |
+| TC-18 | CandidateRankingEngineUnitTest.rankingWeightsDeterminismAndGuards | Weights sum 100%, deterministic, NaN/negative clamped, breakdown exact. | PASS |
+
+## 2. Actual Maven Surefire Execution Output
+
+```text
+[INFO] [stdout] 2026-12-01T20:04:39.699+03:00  INFO 25784 --- [           main] .b.t.c.SpringBootTestContextBootstrapper : Found @SpringBootConfiguration com.udom.cp316.recruitment.RecruitmentApplication for test class com.udom.cp316.recruitment.EmailNotificationIntegrationTest  [INFO] [stdout] 2026-12-01T20:04:40.140+03:00  INFO 25784 --- [127.0.0.1:45803] c.icegreen.greenmail.user.UserManager    : Created user login grace.neema@example.com for address grace.neema@example.com with password grace.neema@example.com because it didn't exist before.  [INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.527 s -- in com.udom.cp316.recruitment.EmailNotificationIntegrationTest  [INFO] Running com.udom.cp316.recruitment.ExceptionHandlingIntegrationTest  [INFO] [stdout] 2026-12-01T20:04:40.224+03:00  INFO 25784 --- [           main] t.c.s.AnnotationConfigContextLoaderUtils : Could not detect default configuration classes for test class [com.udom.cp316.recruitment.ExceptionHandlingIntegrationTest]: ExceptionHandlingIntegrationTest does not declare any static, non-private, non-final, nested classes annotated with @Configuration.  [INFO] [stdout] 2026-12-01T20:04:40.229+03:00  INFO 25784 --- [           main] .b.t.c.SpringBootTestContextBootstrapper : Found @SpringBootConfiguration com.udom.cp316.recruitment.RecruitmentApplication for test class com.udom.cp316.recruitment.ExceptionHandlingIntegrationTest  [INFO] Tests run: 5, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.802 s -- in com.udom.cp316.recruitment.ExceptionHandlingIntegrationTest  [INFO] Running com.udom.cp316.recruitment.JobManagementIntegrationTest  [INFO] [stdout] 2026-12-01T20:04:42.027+03:00  INFO 25784 --- [           main] t.c.s.AnnotationConfigContextLoaderUtils : Could not detect default configuration classes for test class [com.udom.cp316.recruitment.JobManagementIntegrationTest]: JobManagementIntegrationTest does not declare any static, non-private, non-final, nested classes annotated with @Configuration.  [INFO] [stdout] 2026-12-01T20:04:42.032+03:00  INFO 25784 --- [           main] .b.t.c.SpringBootTestContextBootstrapper : Found @SpringBootConfiguration com.udom.cp316.recruitment.RecruitmentApplication for test class com.udom.cp316.recruitment.JobManagementIntegrationTest  [INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.265 s -- in com.udom.cp316.recruitment.JobManagementIntegrationTest  [INFO] Running com.udom.cp316.recruitment.ResumeParsingIntegrationTest  [INFO] [stdout] 2026-12-01T20:04:42.294+03:00  INFO 25784 --- [           main] t.c.s.AnnotationConfigContextLoaderUtils : Could not detect default configuration classes for test class [com.udom.cp316.recruitment.ResumeParsingIntegrationTest]: ResumeParsingIntegrationTest does not declare any static, non-private, non-final, nested classes annotated with @Configuration.  [INFO] [stdout] 2026-12-01T20:04:42.298+03:00  INFO 25784 --- [           main] .b.t.c.SpringBootTestContextBootstrapper : Found @SpringBootConfiguration com.udom.cp316.recruitment.RecruitmentApplication for test class com.udom.cp316.recruitment.ResumeParsingIntegrationTest  [WARNING] [stderr] Estimating resolution as 389  [INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.551 s -- in com.udom.cp316.recruitment.ResumeParsingIntegrationTest  [INFO]   [INFO] Results:  [INFO]   [INFO] Tests run: 18, Failures: 0, Errors: 0, Skipped: 0  [INFO]   [INFO] ------------------------------------------------------------------------  [INFO] BUILD SUCCESS  [INFO] ------------------------------------------------------------------------  [INFO] Total time:  28.749 s  [INFO] Finished at: 2026-12-01T20:04:44+03:00  [INFO] ------------------------------------------------------------------------
+```

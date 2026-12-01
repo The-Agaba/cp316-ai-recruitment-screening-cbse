@@ -237,7 +237,7 @@ export default function CandidatePortalPage({ user, onLogout }: CandidatePortalP
           <Col xs={6} md={3} className="pipeline-stat-cell">
             <div className="small text-muted fw-semibold">Best Match Score</div>
             <div className="pipeline-stat-value text-info">{stats.bestScore.toFixed(1)}%</div>
-            <div className="small text-muted">Highest NLP rank</div>
+            <div className="small text-muted">Highest match rank</div>
           </Col>
           <Col xs={6} md={3} className="pipeline-stat-cell">
             <div className="small text-muted fw-semibold">Open Positions</div>
@@ -329,7 +329,9 @@ export default function CandidatePortalPage({ user, onLogout }: CandidatePortalP
                             ))}
                           </div>
                           <div className="mt-auto pt-2 border-top d-flex justify-content-between align-items-center small">
-                            <span className="text-muted">{app.extractionMethod}</span>
+                            <span className="ts-mono text-muted">
+                              {app.extractionMethod === 'TESSERACT_OCR' ? 'Scanned PDF' : 'Digital PDF'}
+                            </span>
                             <span className="text-primary fw-semibold d-inline-flex align-items-center gap-1">
                               <Eye size={13} /> Details
                             </span>

@@ -269,7 +269,7 @@ export default function AppShell({ user, pageTitle, onLogout, children }: AppShe
 
         <footer className="ts-footer d-flex justify-content-between align-items-center flex-wrap gap-2">
           <span>TalentScreen - {APP_SLOGAN}</span>
-          <span>PostgreSQL + Apache OpenNLP + Tesseract OCR</span>
+          <span>Smart Recruitment &amp; Candidate Screening</span>
         </footer>
       </div>
 

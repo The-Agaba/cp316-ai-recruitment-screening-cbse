@@ -25,6 +25,10 @@ function statusBadgeVariant(status: CandidateApplication['status']) {
   return 'primary';
 }
 
+function formatResumeType(method: string): string {
+  return method === 'TESSERACT_OCR' ? 'Scanned PDF' : 'Digital PDF';
+}
+
 export default function CandidateDetailModal({
   application,
   show,
@@ -70,7 +74,7 @@ export default function CandidateDetailModal({
                 className="d-inline-flex align-items-center gap-1 px-2 py-1"
               >
                 <ShieldCheck size={13} className="text-primary" />
-                {application.extractionMethod}
+                {formatResumeType(application.extractionMethod)}
               </Badge>
             </div>
 

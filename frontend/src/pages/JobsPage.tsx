@@ -79,7 +79,7 @@ export default function JobsPage({ user }: JobsPageProps) {
             </div>
             <h2 className="fw-bold mb-1">Available Job Positions</h2>
             <p className="mb-0 small opacity-75" style={{ maxWidth: 620 }}>
-              Explore active roles across our teams. Review required skills and experience criteria, then apply with your PDF resume for instant NLP evaluation.
+              Explore active roles across our teams. Review required skills and experience criteria, then apply with your PDF resume for automated match evaluation.
             </p>
           </div>
           {!user && (
@@ -111,6 +111,8 @@ export default function JobsPage({ user }: JobsPageProps) {
             <Search size={14} />
           </InputGroup.Text>
           <Form.Control
+            id="jobs-search-input"
+            name="search"
             placeholder="Search role, skill, or location..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
