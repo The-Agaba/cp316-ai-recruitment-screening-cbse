@@ -6,11 +6,14 @@ import {
   Check,
   ChevronDown,
   Download,
+  ExternalLink,
   FileText,
   Mail,
+  ShieldAlert,
   ShieldCheck,
   X,
 } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
 import { applicationsApi } from '../api';
 import ScoreGauge from './ScoreGauge';
 import type { CandidateApplication } from '../types';
@@ -74,6 +77,7 @@ export default function CandidateDetailModal({
   busy = false,
   onStatusChange,
 }: CandidateDetailModalProps) {
+  const navigate = useNavigate();
   const [excerptExpanded, setExcerptExpanded] = useState(false);
   const [downloadingPdf, setDownloadingPdf] = useState(false);
   const [downloadError, setDownloadError] = useState<string | null>(null);
@@ -176,7 +180,14 @@ export default function CandidateDetailModal({
                 <Briefcase size={15} className="text-primary" />
                 <span className="fw-semibold">{application.jobTitle}</span>
               </div>
-              <Badge bg={statusBadgeVariant(application.status)}>{application.status}</Badge>
+              <div className="d-flex align-items-center gap-2 flex-wrap">
+                {application.submissionSource === 'RECRUITER' && (
+                  <span className="badge-recruiter-upload">
+                    <ShieldAlert size={11} /> Added by Recruiter
+                  </span>
+                )}
+                <Badge bg={statusBadgeVariant(application.status)}>{application.status}</Badge>
+              </div>
             </div>
 
             <div className="mb-3">
@@ -241,20 +252,36 @@ export default function CandidateDetailModal({
                   <span className="ts-mono text-truncate">{application.resumeFilename}</span>
                   <span className="flex-shrink-0">({application.pageCount} pg)</span>
                 </div>
-                <Button
-                  variant="outline-primary"
-                  size="sm"
-                  disabled={downloadingPdf}
-                  onClick={handleDownloadPdf}
-                  className="d-inline-flex align-items-center gap-1 flex-shrink-0"
-                >
-                  {downloadingPdf ? (
-                    <Spinner animation="border" size="sm" />
-                  ) : (
-                    <Download size={13} />
+                <div className="d-flex align-items-center gap-2 flex-shrink-0">
+                  {canModerate && (
+                    <Button
+                      variant="outline-info"
+                      size="sm"
+                      onClick={() => {
+                        onHide();
+                        navigate(`/resumes/${application.id}`);
+                      }}
+                      className="d-inline-flex align-items-center gap-1"
+                    >
+                      <ExternalLink size={13} />
+                      <span>Full Page</span>
+                    </Button>
                   )}
-                  <span>{downloadingPdf ? 'Downloading...' : 'Download PDF'}</span>
-                </Button>
+                  <Button
+                    variant="outline-primary"
+                    size="sm"
+                    disabled={downloadingPdf}
+                    onClick={handleDownloadPdf}
+                    className="d-inline-flex align-items-center gap-1 flex-shrink-0"
+                  >
+                    {downloadingPdf ? (
+                      <Spinner animation="border" size="sm" />
+                    ) : (
+                      <Download size={13} />
+                    )}
+                    <span>{downloadingPdf ? 'Downloading...' : 'Download PDF'}</span>
+                  </Button>
+                </div>
               </div>
               {downloadError && (
                 <Alert variant="warning" className="py-1 px-2 small mt-2 mb-0">

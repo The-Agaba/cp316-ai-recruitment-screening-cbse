@@ -96,6 +96,12 @@ public class CandidateApplication {
     @Column(name = "resume_content", columnDefinition = "bytea")
     private byte[] resumeContent;
 
+    @Column(name = "submission_source", nullable = false, length = 20)
+    private String submissionSource = "CANDIDATE";
+
+    @Column(name = "full_resume_text", columnDefinition = "TEXT")
+    private String fullResumeText;
+
     @Column(nullable = false)
     private Instant submittedAt = Instant.now();
 
@@ -300,6 +306,22 @@ public class CandidateApplication {
 
     public void setResumeContent(byte[] resumeContent) {
         this.resumeContent = resumeContent;
+    }
+
+    public String getSubmissionSource() {
+        return submissionSource;
+    }
+
+    public void setSubmissionSource(String submissionSource) {
+        this.submissionSource = submissionSource;
+    }
+
+    public String getFullResumeText() {
+        return fullResumeText;
+    }
+
+    public void setFullResumeText(String fullResumeText) {
+        this.fullResumeText = fullResumeText;
     }
 
     public Instant getSubmittedAt() {

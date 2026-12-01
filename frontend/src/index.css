@@ -773,6 +773,42 @@ footer {
   overflow: visible !important;
 }
 
+.badge-recruiter-upload {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  font-weight: 600;
+  padding: 0.16rem 0.52rem;
+  border-radius: 999px;
+  background: var(--brand-indigo-soft);
+  color: var(--brand-indigo);
+  border: 1px solid rgba(167, 139, 250, 0.42);
+}
+
+.resume-reader-frame {
+  width: 100%;
+  height: 76vh;
+  min-height: 600px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 0.85rem;
+  background: #ffffff;
+}
+
+.resume-fulltext-sheet {
+  background: var(--surface-subtle);
+  border: 1px solid var(--border-subtle);
+  border-radius: 0.85rem;
+  padding: 1.25rem 1.4rem;
+  white-space: pre-wrap;
+  line-height: 1.65;
+  font-size: 0.92rem;
+  color: var(--text-primary);
+  max-height: 76vh;
+  overflow-y: auto;
+}
+
 .candidate-combo-item:hover,
 .candidate-combo-item.selected {
   background: var(--brand-primary-soft);

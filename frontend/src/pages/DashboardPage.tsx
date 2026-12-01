@@ -19,11 +19,13 @@ import {
   Download,
   Edit3,
   Eye,
+  FileText,
   LayoutGrid,
   List,
   LogOut,
   Plus,
   Search,
+  ShieldAlert,
   Trash2,
   Upload,
   X,
@@ -87,6 +89,8 @@ export default function DashboardPage({ user, onLogout }: DashboardPageProps) {
   const [alertInfo, setAlertInfo] = useState<{ variant: string; title: string; detail: string } | null>(null);
 
   const [showScreenModal, setShowScreenModal] = useState(false);
+  const [showReviewModal, setShowReviewModal] = useState(false);
+  const [reviewAppId, setReviewAppId] = useState<number>(0);
   const [showJobModal, setShowJobModal] = useState(false);
   const [editingJobId, setEditingJobId] = useState<number | null>(null);
   const [jobForm, setJobForm] = useState(EMPTY_JOB_FORM);
@@ -690,9 +694,16 @@ export default function DashboardPage({ user, onLogout }: DashboardPageProps) {
                 <Button
                   className="btn-brand"
                   size="sm"
-                  onClick={() => setShowScreenModal(true)}
+                  onClick={() => {
+                    if (applications.length > 0) {
+                      setReviewAppId((prev) =>
+                        prev > 0 && applications.some((a) => a.id === prev) ? prev : applications[0].id
+                      );
+                    }
+                    setShowReviewModal(true);
+                  }}
                 >
-                  <Upload size={14} className="me-1" /> Screen Resume
+                  <FileText size={14} className="me-1" /> Review Uploaded Resumes
                 </Button>
               </div>
             </div>
@@ -726,7 +737,7 @@ export default function DashboardPage({ user, onLogout }: DashboardPageProps) {
             </div>
           ) : applications.length === 0 ? (
             <div className="criteria-box rounded p-5 text-center text-muted">
-              No candidates match the selected job or filter. Click <strong>Screen Resume</strong> to upload a PDF resume.
+              No candidates match the selected job or filter.
             </div>
           ) : viewMode === 'grid' ? (
             <Row className="g-3">
@@ -751,17 +762,24 @@ export default function DashboardPage({ user, onLogout }: DashboardPageProps) {
                           <div className="small text-muted text-truncate">{app.candidateEmail}</div>
                         </div>
                       </div>
-                      <Badge
-                        bg={
-                          app.status === 'SHORTLISTED'
-                            ? 'success'
-                            : app.status === 'REJECTED'
-                              ? 'danger'
-                              : 'primary'
-                        }
-                      >
-                        {app.status}
-                      </Badge>
+                      <div className="d-flex flex-column align-items-end gap-1 flex-shrink-0">
+                        <Badge
+                          bg={
+                            app.status === 'SHORTLISTED'
+                              ? 'success'
+                              : app.status === 'REJECTED'
+                                ? 'danger'
+                                : 'primary'
+                          }
+                        >
+                          {app.status}
+                        </Badge>
+                        {app.submissionSource === 'RECRUITER' && (
+                          <span className="badge-recruiter-upload">
+                            <ShieldAlert size={10} /> Added by Recruiter
+                          </span>
+                        )}
+                      </div>
                     </div>
 
                     <div className="criteria-box rounded p-2 px-3 small mb-2">
@@ -867,7 +885,14 @@ export default function DashboardPage({ user, onLogout }: DashboardPageProps) {
                     >
                       <td className="ts-mono fw-bold text-primary">#{index + 1}</td>
                       <td>
-                        <div className="fw-semibold">{app.candidateName}</div>
+                        <div className="fw-semibold d-flex align-items-center flex-wrap gap-1">
+                          <span>{app.candidateName}</span>
+                          {app.submissionSource === 'RECRUITER' && (
+                            <span className="badge-recruiter-upload">
+                              <ShieldAlert size={10} /> Recruiter
+                            </span>
+                          )}
+                        </div>
                         <div className="text-muted">{app.candidateEmail}</div>
                       </td>
                       <td>{app.jobTitle}</td>
@@ -940,6 +965,78 @@ export default function DashboardPage({ user, onLogout }: DashboardPageProps) {
         busy={busy}
         onStatusChange={(app, nextStatus) => setStatusConfirmTarget({ app, nextStatus })}
       />
+
+      {/* Review Uploaded Resumes Modal (Select Candidate -> Open Dedicated Full Resume Reader) */}
+      <Modal show={showReviewModal} onHide={() => setShowReviewModal(false)} centered>
+        <Modal.Header closeButton>
+          <Modal.Title className="fs-6 fw-semibold d-flex align-items-center gap-2">
+            <FileText size={17} className="text-primary" /> Review Uploaded Resumes
+          </Modal.Title>
+        </Modal.Header>
+        <Modal.Body>
+          {applications.length === 0 ? (
+            <div className="text-muted small py-2">
+              No uploaded resumes are available under the current filter.
+            </div>
+          ) : (
+            <div className="d-flex flex-column gap-3">
+              <Form.Group controlId="review-candidate-select">
+                <Form.Label className="small fw-semibold">Select Candidate Resume to Read in Full</Form.Label>
+                <Form.Select
+                  name="reviewCandidateId"
+                  value={reviewAppId}
+                  onChange={(e) => setReviewAppId(Number(e.target.value))}
+                >
+                  {applications.map((item) => (
+                    <option key={item.id} value={item.id}>
+                      {item.candidateName} - {item.jobTitle} ({item.totalScore.toFixed(1)}%)
+                    </option>
+                  ))}
+                </Form.Select>
+              </Form.Group>
+
+              {(() => {
+                const chosen = applications.find((a) => a.id === reviewAppId) ?? applications[0];
+                if (!chosen) return null;
+                return (
+                  <div className="criteria-box p-3 small">
+                    <div className="d-flex justify-content-between align-items-center flex-wrap gap-1 mb-1">
+                      <span className="fw-bold">{chosen.candidateName}</span>
+                      {chosen.submissionSource === 'RECRUITER' && (
+                        <span className="badge-recruiter-upload">
+                          <ShieldAlert size={10} /> Added by Recruiter
+                        </span>
+                      )}
+                    </div>
+                    <div className="text-muted mb-1">{chosen.candidateEmail}</div>
+                    <div>
+                      <strong>Document:</strong> <span className="ts-mono">{chosen.resumeFilename}</span> ({chosen.pageCount} pg)
+                    </div>
+                  </div>
+                );
+              })()}
+            </div>
+          )}
+        </Modal.Body>
+        <Modal.Footer>
+          <Button variant="secondary" onClick={() => setShowReviewModal(false)}>
+            Close
+          </Button>
+          <Button
+            className="btn-brand"
+            disabled={applications.length === 0}
+            onClick={() => {
+              const targetId = reviewAppId > 0 ? reviewAppId : applications[0]?.id;
+              if (targetId) {
+                setShowReviewModal(false);
+                navigate(`/resumes/${targetId}`);
+              }
+            }}
+          >
+            <Eye size={14} className="me-1" /> View Full Resume
+          </Button>
+        </Modal.Footer>
+      </Modal>
 
       {/* Screen Resume Modal */}
       <Modal

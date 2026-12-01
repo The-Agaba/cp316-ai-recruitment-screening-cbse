@@ -56,9 +56,22 @@ public class ScreeningService {
             String filename,
             boolean sendInitialEmail
     ) {
+        return screenResume(
+                jobId, candidateName, candidateEmail, fileBytes, filename, sendInitialEmail, "CANDIDATE");
+    }
+
+    public ScreeningResultResponse screenResume(
+            Long jobId,
+            String candidateName,
+            String candidateEmail,
+            byte[] fileBytes,
+            String filename,
+            boolean sendInitialEmail,
+            String submissionSource
+    ) {
         JobPosting job = jobService.getJobEntity(jobId);
         ScreeningOutcome outcome = orchestrator.screenAndPersist(
-                job, candidateName.trim(), candidateEmail.trim(), fileBytes, filename, sendInitialEmail);
+                job, candidateName.trim(), candidateEmail.trim(), fileBytes, filename, sendInitialEmail, submissionSource);
         return new ScreeningResultResponse(ApplicationResponse.from(outcome.application()), outcome.componentTrace());
     }
 

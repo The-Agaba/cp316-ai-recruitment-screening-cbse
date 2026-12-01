@@ -61,7 +61,8 @@ public class ApplicationController {
                 effectiveEmail,
                 file.getBytes(),
                 file.getOriginalFilename(),
-                sendEmail
+                sendEmail,
+                isRecruiter ? "RECRUITER" : "CANDIDATE"
         );
         return ResponseEntity.status(HttpStatus.CREATED).body(result);
     }
@@ -100,15 +101,17 @@ public class ApplicationController {
     @GetMapping("/{id}/resume")
     public ResponseEntity<byte[]> downloadResume(
             @PathVariable Long id,
+            @RequestParam(value = "inline", defaultValue = "false") boolean inline,
             Authentication authentication
     ) {
         ResumeDownload download = screeningService.getResumeDownload(
                 id, authentication.getName(), isRecruiter(authentication));
         HttpHeaders headers = new HttpHeaders();
         headers.setContentType(MediaType.APPLICATION_PDF);
-        headers.setContentDisposition(
-                ContentDisposition.attachment().filename(download.filename()).build()
-        );
+        ContentDisposition disposition = inline
+                ? ContentDisposition.inline().filename(download.filename()).build()
+                : ContentDisposition.attachment().filename(download.filename()).build();
+        headers.setContentDisposition(disposition);
         return new ResponseEntity<>(download.content(), headers, HttpStatus.OK);
     }
 

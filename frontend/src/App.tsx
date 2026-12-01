@@ -6,6 +6,7 @@ import LoginPage from './pages/LoginPage';
 import DashboardPage from './pages/DashboardPage';
 import CandidatePortalPage from './pages/CandidatePortalPage';
 import JobsPage from './pages/JobsPage';
+import ResumeReviewPage from './pages/ResumeReviewPage';
 
 const AUTH_STORAGE_KEY = 'talentscreen_auth';
 
@@ -82,6 +83,18 @@ export default function App() {
             </AppShell>
           ) : (
             <Navigate to="/dashboard" replace />
+          )
+        }
+      />
+      <Route
+        path="/resumes/:id"
+        element={
+          user.role === 'RECRUITER' ? (
+            <AppShell user={user} pageTitle="Resume Reader" onLogout={handleLogout}>
+              <ResumeReviewPage />
+            </AppShell>
+          ) : (
+            <Navigate to="/candidate" replace />
           )
         }
       />

@@ -45,6 +45,8 @@ export interface CandidateApplication {
   notificationStatus: string;
   notificationDetail: string;
   resumeExcerpt: string;
+  fullResumeText?: string;
+  submissionSource?: 'RECRUITER' | 'CANDIDATE';
   submittedAt: string;
 }
 

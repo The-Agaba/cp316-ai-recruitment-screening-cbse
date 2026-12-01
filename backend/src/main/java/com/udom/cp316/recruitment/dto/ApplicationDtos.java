@@ -44,6 +44,8 @@ public final class ApplicationDtos {
             String notificationStatus,
             String notificationDetail,
             String resumeExcerpt,
+            String fullResumeText,
+            String submissionSource,
             String submittedAt
     ) {
         public static ApplicationResponse from(CandidateApplication app) {
@@ -73,6 +75,8 @@ public final class ApplicationDtos {
                     app.getNotificationStatus(),
                     app.getNotificationDetail(),
                     app.getResumeExcerpt(),
+                    app.getFullResumeText(),
+                    app.getSubmissionSource(),
                     app.getSubmittedAt().toString()
             );
         }

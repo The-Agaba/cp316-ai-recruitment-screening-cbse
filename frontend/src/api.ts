@@ -101,6 +101,13 @@ export const applicationsApi = {
     link.remove();
     window.URL.revokeObjectURL(url);
   },
+  fetchResumeBlobUrl: async (id: number): Promise<string> => {
+    const response = await api.get<Blob>(`/applications/${id}/resume`, {
+      params: { inline: true },
+      responseType: 'blob',
+    });
+    return window.URL.createObjectURL(response.data);
+  },
   search: async (params: { jobId?: number; status?: string; query?: string }): Promise<CandidateApplication[]> => {
     const { data } = await api.get<CandidateApplication[]>('/applications', { params });
     return data;

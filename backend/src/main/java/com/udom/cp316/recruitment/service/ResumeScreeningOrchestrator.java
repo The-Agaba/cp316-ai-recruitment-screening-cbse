@@ -64,6 +64,19 @@ public class ResumeScreeningOrchestrator {
             String filename,
             boolean sendInitialEmail
     ) {
+        return screenAndPersist(
+                job, candidateName, candidateEmail, pdfBytes, filename, sendInitialEmail, "CANDIDATE");
+    }
+
+    public ScreeningOutcome screenAndPersist(
+            JobPosting job,
+            String candidateName,
+            String candidateEmail,
+            byte[] pdfBytes,
+            String filename,
+            boolean sendInitialEmail,
+            String submissionSource
+    ) {
         List<ComponentTraceEntry> trace = new ArrayList<>();
         int step = 1;
         String safeFile = (filename == null || filename.isBlank()) ? "resume.pdf" : filename;
@@ -293,6 +306,12 @@ public class ResumeScreeningOrchestrator {
         app.setStatus(ApplicationStatus.SCREENED);
         app.setResumeExcerpt(signals.summaryExcerpt());
         app.setResumeContent(pdfBytes);
+        app.setSubmissionSource(
+                submissionSource != null && "RECRUITER".equalsIgnoreCase(submissionSource.trim())
+                        ? "RECRUITER"
+                        : "CANDIDATE"
+        );
+        app.setFullResumeText(effectiveText);
 
         if (sendInitialEmail) {
             app.setNotificationStatus("PENDING");
