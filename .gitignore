@@ -1,0 +1,30 @@
+# Reference materials (kept locally for study, excluded from repository)
+TalentPilot-AI-Driven-Recruitment-Platform-DevOps-Pipeline-main/
+\[2026-11-04\]-LECTURE 1.pdf
+\[2026-11-11\]-LECTURE 2.pdf
+\[2026-11-18\]-LECTURE 3.pdf
+\[2026-11-25\]-LECTURE 4.pptx
+
+# Maven & Java build outputs
+backend/target/
+backend/data/
+*.class
+*.jar
+*.war
+*.ear
+hs_err_pid*
+
+# Frontend Node & Vite outputs
+frontend/node_modules/
+frontend/dist/
+frontend/.vite/
+
+# Logs, OS, and IDE metadata
+*.log
+.DS_Store
+Thumbs.db
+.idea/
+*.iml
+.vscode/
+.env
+*.local
