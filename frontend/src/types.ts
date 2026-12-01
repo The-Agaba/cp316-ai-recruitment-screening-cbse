@@ -25,8 +25,10 @@ export interface ComponentTraceEntry {
   componentType: 'REUSED' | 'CUSTOM';
   interfaceInvoked: string;
   compositionType: string;
+  inputSummary: string;
+  outputSummary: string;
   durationMs: number;
-  status: string;
+  status: 'SUCCESS' | 'SKIPPED' | 'DEGRADED_FAILURE' | 'FAILED' | string;
   detail: string;
 }
 

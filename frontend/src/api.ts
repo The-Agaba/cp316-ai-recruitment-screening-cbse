@@ -65,6 +65,26 @@ export const jobsApi = {
     const { data } = await api.post<JobPosting>('/jobs', payload);
     return data;
   },
+  update: async (
+    id: number,
+    payload: {
+      title: string;
+      department: string;
+      location: string;
+      description: string;
+      requiredSkills: string;
+      preferredSkills: string;
+      minExperienceYears: number;
+      requiredEducation: string;
+      preferredCertifications: string;
+    }
+  ): Promise<JobPosting> => {
+    const { data } = await api.put<JobPosting>(`/jobs/${id}`, payload);
+    return data;
+  },
+  remove: async (id: number): Promise<void> => {
+    await api.delete(`/jobs/${id}`);
+  },
 };
 
 export const applicationsApi = {
@@ -80,6 +100,10 @@ export const applicationsApi = {
   },
   myApplications: async (): Promise<CandidateApplication[]> => {
     const { data } = await api.get<CandidateApplication[]>('/applications/my');
+    return data;
+  },
+  getById: async (id: number): Promise<CandidateApplication> => {
+    const { data } = await api.get<CandidateApplication>(`/applications/${id}`);
     return data;
   },
   updateStatus: async (id: number, status: 'SCREENED' | 'SHORTLISTED' | 'REJECTED'): Promise<StatusUpdateResponse> => {

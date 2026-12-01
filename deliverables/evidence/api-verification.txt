@@ -1,17 +1,19 @@
 ﻿=== 1. COMPONENT REGISTRY PROBE ===
 Project: AI-Assisted Recruitment Screening System | Group: Group 5 | Components: 8
-=== 2. AUTHENTICATION (SPRING SECURITY + JWT) ===
-Logged in: recruiter@udom.ac.tz | Role: RECRUITER | Token length: 271
-=== 3. JOB POSTINGS ===
-Found 3 jobs. Target Job ID=3 Title=Cloud & DevOps Systems Engineer
-=== 4. DIGITAL PDF SCREENING (PDFBOX + OPENNLP + RANKING ENGINE) ===
+=== 2. AUTHENTICATION & RBAC ISOLATION ===
+Recruiter: recruiter@udom.ac.tz (RECRUITER) | Candidate: candidate@udom.ac.tz (CANDIDATE)
+Candidate access to /api/applications blocked with HTTP 403
+=== 3. JOB MANAGEMENT CRUD ===
+Created ID=4 -> Updated title='Temp QA Lead' -> Deleted cleanly
+=== 4. DIGITAL PDF SCREENING (PDFBOX + SKIPPED OCR + OPENNLP + RANKING) ===
 Candidate: Alice Mwita (Senior Digital PDF) | Method: PDFBOX_TEXT | Score: 92.17 | Recommendation: SHORTLIST
-Skills: Java, Spring Boot, Spring Security, Hibernate, JPA, Microservices, PostgreSQL, MySQL, Redis, Docker, Kubernetes, AWS, Terraform, REST APIs, CI / CD, JUnit, Maven, Git, Linux, CI/CD
+Skills: Java, Spring Boot, Spring Security, Hibernate, JPA, Microservices, PostgreSQL, MySQL, Redis, Docker, Kubernetes, AWS, Terraform, REST APIs, CI/CD, JUnit, Maven, Git, Linux
+Trace steps: 1:Apache PDFBox 3.0.3=SUCCESS -> 2:Tesseract OCR (Tess4J 5.13.0)=SKIPPED -> 3:Apache OpenNLP 2.5.1=SUCCESS -> 4:Candidate Ranking Engine (Group 5)=SUCCESS -> 5:Spring Data JPA (PostgreSQL/H2)=SUCCESS -> 6:Spring Mail (SMTP)=SKIPPED
 === 5. SCANNED IMAGE-ONLY PDF SCREENING (PDFBOX -> TESSERACT OCR -> OPENNLP) ===
 Candidate: Carol Kiluvia (Scanned Image-Only PDF -> OCR) | Method: TESSERACT_OCR | Score: 53.67 | Recommendation: REVIEW
 Skills: Java, Spring Boot, React, TypeScript, Bootstrap, SQL, PostgreSQL, Docker, Git, Azure
 === 6. SHORTLIST & SPRING MAIL SMTP DELIVERY (GREENMAIL) ===
 Status: SHORTLISTED | MailStatus: SENT | CapturedEmails: 1
 Latest Email To: alice.mwita@example.com | Subject: [UDOM Recruitment Screening] Application Update: Cloud & DevOps Systems Engineer (SHORTLISTED)
-=== 7. EXCEPTION HANDLING (INVALID RESUME FORMAT) ===
-HTTP Status: 400 | Payload: {"timestamp":"2026-12-01T13:04:46.214656800Z","status":400,"error":"Bad Request","errorCode":"INVALID_RESUME_FORMAT","component":"Apache PDFBox","message":"Unsupported file format for 'invalid_corrupt_resume.txt'. Only valid PDF files are accepted.","path":"/api/demo/samples/screen"}
+=== 7. EXCEPTION HANDLING WITH PARTIAL TRACE ===
+HTTP Status: 400 | Payload: {"timestamp":"2026-12-01T13:48:28.501627100Z","status":400,"error":"Bad Request","errorCode":"INVALID_RESUME_FORMAT","component":"Apache PDFBox","message":"Unsupported file format for 'invalid_corrupt_resume.txt'. Only valid PDF files are accepted.","path":"/api/demo/samples/screen","componentTrace":[{"stepOrder":1,"componentName":"Apache PDFBox 3.0.3","componentType":"REUSED","interfaceInvoked":"PdfTextExtractorComponent.extractText()","compositionType":"Sequential","inputSummary":"invalid_corrupt_resume.txt (203 bytes)","outputSummary":"Exception: INVALID_RESUME_FORMAT","durationMs":1,"status":"FAILED","detail":"Unsupported file format for 'invalid_corrupt_resume.txt'. Only valid PDF files are accepted."}]}

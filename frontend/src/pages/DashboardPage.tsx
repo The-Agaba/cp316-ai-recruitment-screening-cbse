@@ -16,12 +16,15 @@ import {
   AlertOctagon,
   Briefcase,
   Check,
+  Edit3,
   FileText,
+  Info,
   Mail,
   Plus,
   RefreshCw,
   Search,
   Sparkles,
+  Trash2,
   Upload,
   X,
 } from 'lucide-react';
@@ -36,6 +39,18 @@ import type {
   JobPosting,
   SampleResumeDescriptor,
 } from '../types';
+
+const EMPTY_JOB_FORM = {
+  title: '',
+  department: 'Software Engineering',
+  location: 'Dodoma',
+  description: '',
+  requiredSkills: 'Java, Spring Boot, PostgreSQL, Docker',
+  preferredSkills: 'React, AWS, JUnit',
+  minExperienceYears: 2,
+  requiredEducation: "Bachelor's Degree",
+  preferredCertifications: 'AWS Certified',
+};
 
 export default function DashboardPage() {
   const [jobs, setJobs] = useState<JobPosting[]>([]);
@@ -58,22 +73,20 @@ export default function DashboardPage() {
   const [statusFilter, setStatusFilter] = useState('ALL');
   const [expandedAppId, setExpandedAppId] = useState<number | null>(null);
 
+  const [loadingList, setLoadingList] = useState(false);
   const [busy, setBusy] = useState(false);
   const [alertInfo, setAlertInfo] = useState<{ variant: string; title: string; detail: string } | null>(null);
 
   const [showJobModal, setShowJobModal] = useState(false);
+  const [editingJobId, setEditingJobId] = useState<number | null>(null);
+  const [jobForm, setJobForm] = useState(EMPTY_JOB_FORM);
+
+  const [deleteJobTarget, setDeleteJobTarget] = useState<JobPosting | null>(null);
+  const [statusConfirmTarget, setStatusConfirmTarget] = useState<{
+    app: CandidateApplication;
+    nextStatus: 'SHORTLISTED' | 'REJECTED';
+  } | null>(null);
   const [showOutboxModal, setShowOutboxModal] = useState(false);
-  const [newJob, setNewJob] = useState({
-    title: '',
-    department: 'Software Engineering',
-    location: 'Dodoma',
-    description: '',
-    requiredSkills: 'Java, Spring Boot, PostgreSQL, Docker',
-    preferredSkills: 'React, AWS, JUnit',
-    minExperienceYears: 2,
-    requiredEducation: "Bachelor's Degree",
-    preferredCertifications: 'AWS Certified',
-  });
 
   const loadWorkspace = useCallback(async () => {
     try {
@@ -88,7 +101,9 @@ export default function DashboardPage() {
       setFaults(faultData);
       setEmails(emailData);
       if (jobList.length > 0) {
-        setSelectedJobId((prev) => (prev === 0 ? jobList[0].id : prev));
+        setSelectedJobId((prev) => (prev === 0 || !jobList.some((j) => j.id === prev) ? jobList[0].id : prev));
+      } else {
+        setSelectedJobId(0);
       }
     } catch {
       setAlertInfo({
@@ -100,6 +115,7 @@ export default function DashboardPage() {
   }, []);
 
   const loadApplications = useCallback(async () => {
+    setLoadingList(true);
     try {
       const list = await applicationsApi.search({
         jobId: selectedJobId > 0 ? selectedJobId : undefined,
@@ -108,7 +124,9 @@ export default function DashboardPage() {
       });
       setApplications(list);
     } catch {
-      // Handled by parent alert if needed
+      // Handled by workspace error if backend unavailable
+    } finally {
+      setLoadingList(false);
     }
   }, [selectedJobId, statusFilter, searchQuery]);
 
@@ -122,7 +140,16 @@ export default function DashboardPage() {
 
   const handleApiError = (err: unknown, fallbackTitle: string) => {
     if (axios.isAxiosError(err) && err.response?.data) {
-      const d = err.response.data as { component?: string; errorCode?: string; message?: string; status?: number };
+      const d = err.response.data as {
+        component?: string;
+        errorCode?: string;
+        message?: string;
+        status?: number;
+        componentTrace?: ComponentTraceEntry[];
+      };
+      if (d.componentTrace && d.componentTrace.length > 0) {
+        setTrace(d.componentTrace);
+      }
       setAlertInfo({
         variant: 'danger',
         title: `${d.component || 'Component'} Error (${d.errorCode || d.status || 'ERROR'})`,
@@ -140,6 +167,14 @@ export default function DashboardPage() {
   const handleUploadScreen = async (e: FormEvent) => {
     e.preventDefault();
     if (!resumeFile || !selectedJobId) return;
+    if (resumeFile.size > 10 * 1024 * 1024) {
+      setAlertInfo({
+        variant: 'danger',
+        title: 'File Validation Error',
+        detail: 'Selected file exceeds the 10 MB upload limit.',
+      });
+      return;
+    }
     setBusy(true);
     setAlertInfo(null);
     try {
@@ -152,9 +187,10 @@ export default function DashboardPage() {
 
       const res = await applicationsApi.screenUpload(formData);
       setTrace(res.componentTrace);
+      const degraded = res.application.notificationStatus === 'FAILED';
       setAlertInfo({
-        variant: 'success',
-        title: 'Resume Screened Successfully',
+        variant: degraded ? 'warning' : 'success',
+        title: degraded ? 'Resume Screened (SMTP Degraded Safely)' : 'Resume Screened Successfully',
         detail: `${res.application.candidateName} scored ${res.application.totalScore.toFixed(1)}/100 (${res.application.recommendation}) via ${res.application.extractionMethod}.`,
       });
       setCandidateName('');
@@ -176,9 +212,12 @@ export default function DashboardPage() {
     try {
       const res = await demoApi.screenSample(sampleFilename, selectedJobId, sendEmailOnScreen);
       setTrace(res.componentTrace);
+      const degraded = res.application.notificationStatus === 'FAILED';
       setAlertInfo({
-        variant: res.application.notificationStatus === 'FAILED' ? 'warning' : 'success',
-        title: `Sample Screened: ${res.application.candidateName}`,
+        variant: degraded ? 'warning' : 'success',
+        title: degraded
+          ? `Sample Screened with Recoverable SMTP Failure: ${res.application.candidateName}`
+          : `Sample Screened: ${res.application.candidateName}`,
         detail: `Score: ${res.application.totalScore.toFixed(1)}/100 | Method: ${res.application.extractionMethod} | Email: ${res.application.notificationStatus}`,
       });
       await loadApplications();
@@ -190,18 +229,21 @@ export default function DashboardPage() {
     }
   };
 
-  const handleStatusChange = async (appId: number, status: 'SHORTLISTED' | 'REJECTED') => {
+  const confirmStatusChange = async () => {
+    if (!statusConfirmTarget) return;
+    const { app, nextStatus } = statusConfirmTarget;
+    setStatusConfirmTarget(null);
     setBusy(true);
     setAlertInfo(null);
     try {
-      const res = await applicationsApi.updateStatus(appId, status);
+      const res = await applicationsApi.updateStatus(app.id, nextStatus);
       setTrace(res.componentTrace);
       const degraded = res.application.notificationStatus === 'FAILED';
       setAlertInfo({
         variant: degraded ? 'warning' : 'success',
         title: degraded
-          ? `Status Updated (${status}) with Graceful Email Degradation`
-          : `Candidate ${status} and Notified via SMTP`,
+          ? `Status Updated (${nextStatus}) with Recoverable SMTP Failure`
+          : `Candidate ${nextStatus} and Notified via SMTP`,
         detail: res.application.notificationDetail,
       });
       await loadApplications();
@@ -222,30 +264,79 @@ export default function DashboardPage() {
     }
   };
 
-  const handleCreateJob = async (e: FormEvent) => {
+  const openCreateJobModal = () => {
+    setEditingJobId(null);
+    setJobForm(EMPTY_JOB_FORM);
+    setShowJobModal(true);
+  };
+
+  const openEditJobModal = (job: JobPosting) => {
+    setEditingJobId(job.id);
+    setJobForm({
+      title: job.title,
+      department: job.department,
+      location: job.location,
+      description: job.description,
+      requiredSkills: job.requiredSkills,
+      preferredSkills: job.preferredSkills,
+      minExperienceYears: job.minExperienceYears,
+      requiredEducation: job.requiredEducation,
+      preferredCertifications: job.preferredCertifications,
+    });
+    setShowJobModal(true);
+  };
+
+  const handleSaveJob = async (e: FormEvent) => {
     e.preventDefault();
     setBusy(true);
     try {
-      const created = await jobsApi.create(newJob);
+      const saved = editingJobId
+        ? await jobsApi.update(editingJobId, jobForm)
+        : await jobsApi.create(jobForm);
       setShowJobModal(false);
       await loadWorkspace();
-      setSelectedJobId(created.id);
+      setSelectedJobId(saved.id);
       setAlertInfo({
         variant: 'success',
-        title: 'Job Posting Created',
-        detail: `Created '${created.title}' (ID ${created.id}).`,
+        title: editingJobId ? 'Job Posting Updated' : 'Job Posting Created',
+        detail: `${editingJobId ? 'Updated' : 'Created'} '${saved.title}' (ID ${saved.id}).`,
       });
     } catch (err) {
-      handleApiError(err, 'Create Job Failed');
+      handleApiError(err, 'Save Job Failed');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const confirmDeleteJob = async () => {
+    if (!deleteJobTarget) return;
+    const target = deleteJobTarget;
+    setDeleteJobTarget(null);
+    setBusy(true);
+    try {
+      await jobsApi.remove(target.id);
+      await loadWorkspace();
+      setAlertInfo({
+        variant: 'success',
+        title: 'Job Posting Deleted',
+        detail: `Removed '${target.title}'.`,
+      });
+    } catch (err) {
+      handleApiError(err, 'Delete Job Failed');
     } finally {
       setBusy(false);
     }
   };
 
   const selectedJob = jobs.find((j) => j.id === selectedJobId);
+  const shortlistedCount = applications.filter((a) => a.status === 'SHORTLISTED').length;
+  const avgScore =
+    applications.length > 0
+      ? applications.reduce((sum, a) => sum + a.totalScore, 0) / applications.length
+      : 0;
 
   return (
-    <div className="d-flex flex-column gap-4">
+    <div className="d-flex flex-column gap-3">
       {alertInfo && (
         <Alert variant={alertInfo.variant} dismissible onClose={() => setAlertInfo(null)} className="mb-0 shadow-sm">
           <div className="fw-bold">{alertInfo.title}</div>
@@ -253,17 +344,80 @@ export default function DashboardPage() {
         </Alert>
       )}
 
-      {/* Top Row: Job Context + Fault Simulator + Email Outbox */}
+      {/* KPI Metrics Strip */}
+      <Row className="g-3">
+        <Col xs={6} md={3}>
+          <Card className="card-shadow kpi-card h-100">
+            <Card.Body className="py-2 px-3">
+              <div className="text-muted small">Active Job Postings</div>
+              <div className="fs-4 fw-bold text-dark">{jobs.length}</div>
+            </Card.Body>
+          </Card>
+        </Col>
+        <Col xs={6} md={3}>
+          <Card className="card-shadow kpi-card teal h-100">
+            <Card.Body className="py-2 px-3">
+              <div className="text-muted small">Screened Candidates</div>
+              <div className="fs-4 fw-bold text-dark">{applications.length}</div>
+            </Card.Body>
+          </Card>
+        </Col>
+        <Col xs={6} md={3}>
+          <Card className="card-shadow kpi-card h-100">
+            <Card.Body className="py-2 px-3">
+              <div className="text-muted small">Shortlisted / Avg Score</div>
+              <div className="fs-4 fw-bold text-dark">
+                {shortlistedCount} <span className="fs-6 fw-normal text-muted">/ {avgScore.toFixed(1)}</span>
+              </div>
+            </Card.Body>
+          </Card>
+        </Col>
+        <Col xs={6} md={3}>
+          <Card className="card-shadow kpi-card amber h-100">
+            <Card.Body className="py-2 px-3 d-flex justify-content-between align-items-center">
+              <div>
+                <div className="text-muted small">SMTP Outbox</div>
+                <div className="fs-4 fw-bold text-dark">{emails.length}</div>
+              </div>
+              <Button size="sm" variant="outline-dark" onClick={() => setShowOutboxModal(true)}>
+                <Mail size={14} className="me-1" /> View
+              </Button>
+            </Card.Body>
+          </Card>
+        </Col>
+      </Row>
+
+      <div className="decision-banner p-2 px-3 small d-flex align-items-center gap-2">
+        <Info size={16} className="text-primary flex-shrink-0" />
+        <span>
+          <strong>Decision-Support Notice:</strong> CandidateRankingEngine computes deterministic, rule-based NLP-assisted
+          scores (Skills 50%, Experience 25%, Education 15%, Certifications 10%) to assist human recruiters. Final hiring decisions require human review.
+        </span>
+      </div>
+
+      {/* Top Row: Job Management + Fault Simulator */}
       <Row className="g-3">
         <Col lg={7}>
           <Card className="card-shadow h-100">
-            <Card.Header className="bg-white d-flex justify-content-between align-items-center">
+            <Card.Header className="bg-white d-flex justify-content-between align-items-center flex-wrap gap-2">
               <span className="fw-semibold d-flex align-items-center gap-2">
-                <Briefcase size={17} /> Active Job Position
+                <Briefcase size={17} /> Job Posting Management
               </span>
-              <Button size="sm" variant="outline-primary" onClick={() => setShowJobModal(true)}>
-                <Plus size={14} className="me-1" /> New Job Posting
-              </Button>
+              <div className="d-flex gap-2">
+                {selectedJob && (
+                  <>
+                    <Button size="sm" variant="outline-secondary" onClick={() => openEditJobModal(selectedJob)}>
+                      <Edit3 size={14} className="me-1" /> Edit
+                    </Button>
+                    <Button size="sm" variant="outline-danger" onClick={() => setDeleteJobTarget(selectedJob)}>
+                      <Trash2 size={14} className="me-1" /> Delete
+                    </Button>
+                  </>
+                )}
+                <Button size="sm" variant="primary" onClick={openCreateJobModal}>
+                  <Plus size={14} className="me-1" /> New Job
+                </Button>
+              </div>
             </Card.Header>
             <Card.Body>
               <Form.Select
@@ -284,19 +438,19 @@ export default function DashboardPage() {
                     <strong>Description:</strong> {selectedJob.description}
                   </div>
                   <div className="mb-1">
-                    <strong>Required Skills (50% weight):</strong> {selectedJob.requiredSkills}
+                    <strong>Required Skills (50%):</strong> {selectedJob.requiredSkills}
                   </div>
                   <div className="mb-1">
-                    <strong>Min Experience (25% weight):</strong> {selectedJob.minExperienceYears} yrs |{' '}
-                    <strong>Education (15% weight):</strong> {selectedJob.requiredEducation}
+                    <strong>Min Experience (25%):</strong> {selectedJob.minExperienceYears} yrs |{' '}
+                    <strong>Education (15%):</strong> {selectedJob.requiredEducation}
                   </div>
                   <div>
-                    <strong>Preferred Certs (10% weight):</strong> {selectedJob.preferredCertifications || 'Any industry cert'}
+                    <strong>Preferred Certs (10%):</strong> {selectedJob.preferredCertifications || 'Any recognized certification'}
                   </div>
                 </div>
               ) : (
                 <div className="text-muted small">
-                  Showing candidates across all jobs. Select a specific job above to screen a new resume.
+                  Viewing candidates across all jobs. Select a specific job above to screen a new resume or edit job criteria.
                 </div>
               )}
             </Card.Body>
@@ -307,33 +461,44 @@ export default function DashboardPage() {
           <Card className="card-shadow h-100">
             <Card.Header className="bg-white d-flex justify-content-between align-items-center">
               <span className="fw-semibold d-flex align-items-center gap-2">
-                <AlertOctagon size={17} /> Task 5 Fault Simulator & SMTP Outbox
+                <AlertOctagon size={17} className="text-warning" /> Task 5 Fault Injection Simulator
               </span>
-              <Button size="sm" variant="outline-dark" onClick={() => setShowOutboxModal(true)}>
-                <Mail size={14} className="me-1" /> Outbox ({emails.length})
+              <Button
+                size="sm"
+                variant="outline-secondary"
+                onClick={async () => {
+                  const reset = await demoApi.setFaults({ simulateOcrFailure: false, simulateEmailFailure: false });
+                  setFaults(reset);
+                }}
+              >
+                Reset
               </Button>
             </Card.Header>
             <Card.Body className="d-flex flex-column justify-content-between gap-2">
               <div className="small text-muted">
-                Toggle simulated component faults to demonstrate CBSE exception handling and graceful degradation live:
+                Simulate real component faults to verify typed exception propagation and graceful degradation:
               </div>
               <Form.Check
                 type="switch"
                 id="fault-ocr"
-                label="Simulate Tesseract OCR Failure (OcrProcessingException -> HTTP 502)"
+                className="small fw-semibold"
+                label="Simulate Tesseract OCR Failure (HTTP 502 OcrProcessingException)"
                 checked={faults.simulateOcrFailure}
                 onChange={(e) => toggleFault('simulateOcrFailure', e.target.checked)}
               />
               <Form.Check
                 type="switch"
                 id="fault-smtp"
-                label="Simulate Spring Mail SMTP Failure (Graceful Degradation)"
+                className="small fw-semibold"
+                label="Simulate Spring Mail SMTP Failure (Recoverable Degradation)"
                 checked={faults.simulateEmailFailure}
                 onChange={(e) => toggleFault('simulateEmailFailure', e.target.checked)}
               />
               <div className="d-flex justify-content-between align-items-center pt-2 border-top small">
                 <span>
-                  Local SMTP Server: <Badge bg="success">GreenMail Active</Badge>
+                  Local SMTP Relay: <Badge bg={faults.simulateEmailFailure ? 'danger' : 'success'}>
+                    {faults.simulateEmailFailure ? 'Fault Injected' : 'GreenMail Active'}
+                  </Badge>
                 </span>
                 <Button
                   size="sm"
@@ -341,7 +506,7 @@ export default function DashboardPage() {
                   className="p-0"
                   onClick={async () => setEmails(await demoApi.listEmails())}
                 >
-                  <RefreshCw size={13} className="me-1" /> Refresh Outbox
+                  <RefreshCw size={13} className="me-1" /> Refresh Outbox ({emails.length})
                 </Button>
               </div>
             </Card.Body>
@@ -349,9 +514,9 @@ export default function DashboardPage() {
         </Col>
       </Row>
 
-      {/* Middle Row: Resume Screening Input + Live Component Trace */}
+      {/* Middle Row: Resume Screening Input + Visual CBSE Pipeline Trace */}
       <Row className="g-3">
-        <Col lg={6}>
+        <Col lg={5}>
           <Card className="card-shadow h-100">
             <Card.Header className="bg-white fw-semibold d-flex align-items-center gap-2">
               <Upload size={17} /> Screen Candidate Resume (PDF / Scanned OCR)
@@ -382,7 +547,7 @@ export default function DashboardPage() {
                   </Col>
                 </Row>
                 <Form.Group className="mb-2">
-                  <Form.Label className="small fw-semibold">Resume File (PDF)</Form.Label>
+                  <Form.Label className="small fw-semibold">Resume File (PDF, max 10 MB)</Form.Label>
                   <Form.Control
                     size="sm"
                     type="file"
@@ -398,24 +563,24 @@ export default function DashboardPage() {
                   type="checkbox"
                   id="send-email-screen"
                   className="small mb-3"
-                  label="Send initial screening email via Spring Mail (SMTP)"
+                  label="Dispatch initial screening confirmation email via Spring Mail"
                   checked={sendEmailOnScreen}
                   onChange={(e) => setSendEmailOnScreen(e.target.checked)}
                 />
                 <Button type="submit" variant="primary" size="sm" disabled={busy || selectedJobId === 0}>
                   {busy ? (
                     <>
-                      <Spinner size="sm" animation="border" className="me-1" /> Running Pipeline...
+                      <Spinner size="sm" animation="border" className="me-1" /> Executing Pipeline...
                     </>
                   ) : (
-                    'Run Screening Pipeline'
+                    'Run CBSE Screening Pipeline'
                   )}
                 </Button>
               </Form>
 
               <hr className="my-3" />
               <div className="small fw-semibold mb-2 d-flex align-items-center gap-1">
-                <Sparkles size={14} /> One-Click Sample Resume Demos
+                <Sparkles size={14} /> Built-in Sample Resume Demos
               </div>
               <div className="d-flex flex-column gap-2">
                 {samples.map((sample) => (
@@ -448,7 +613,7 @@ export default function DashboardPage() {
           </Card>
         </Col>
 
-        <Col lg={6}>
+        <Col lg={7}>
           <ComponentTracePanel trace={trace} />
         </Col>
       </Row>
@@ -457,7 +622,7 @@ export default function DashboardPage() {
       <Card className="card-shadow">
         <Card.Header className="bg-white d-flex justify-content-between align-items-center flex-wrap gap-2">
           <span className="fw-semibold">
-            Ranked Candidate Leaderboard (CandidateRankingEngine)
+            Ranked Candidate Leaderboard (Click a row for breakdown)
           </span>
           <div className="d-flex gap-2 align-items-center flex-wrap">
             <div className="input-group input-group-sm" style={{ width: '230px' }}>
@@ -465,7 +630,7 @@ export default function DashboardPage() {
                 <Search size={14} />
               </span>
               <Form.Control
-                placeholder="Search skill or name..."
+                placeholder="Search skill, name, degree..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
               />
@@ -492,16 +657,22 @@ export default function DashboardPage() {
                 <th>Job Title</th>
                 <th>Extraction</th>
                 <th>Score</th>
-                <th>Recommendation</th>
+                <th>Advisory</th>
                 <th>Status & Email</th>
                 <th className="text-end">Actions</th>
               </tr>
             </thead>
             <tbody className="small">
-              {applications.length === 0 ? (
+              {loadingList ? (
                 <tr>
                   <td colSpan={8} className="text-center text-muted py-4">
-                    No screened applications yet. Upload a PDF or click "Run Demo" on a sample resume above.
+                    <Spinner size="sm" animation="border" className="me-2" /> Loading candidates...
+                  </td>
+                </tr>
+              ) : applications.length === 0 ? (
+                <tr>
+                  <td colSpan={8} className="text-center text-muted py-4">
+                    No screened applications match the current filter. Upload a PDF or click "Run Demo" above.
                   </td>
                 </tr>
               ) : (
@@ -576,8 +747,7 @@ export default function DashboardPage() {
                             size="sm"
                             variant="outline-success"
                             disabled={busy}
-                            onClick={() => handleStatusChange(app.id, 'SHORTLISTED')}
-                            title="Shortlist & Send SMTP Email"
+                            onClick={() => setStatusConfirmTarget({ app, nextStatus: 'SHORTLISTED' })}
                           >
                             <Check size={14} /> Shortlist
                           </Button>
@@ -585,8 +755,7 @@ export default function DashboardPage() {
                             size="sm"
                             variant="outline-danger"
                             disabled={busy}
-                            onClick={() => handleStatusChange(app.id, 'REJECTED')}
-                            title="Reject & Send SMTP Email"
+                            onClick={() => setStatusConfirmTarget({ app, nextStatus: 'REJECTED' })}
                           >
                             <X size={14} /> Reject
                           </Button>
@@ -617,7 +786,7 @@ export default function DashboardPage() {
                               </div>
                             </Col>
                             <Col md={6}>
-                              <div className="fw-semibold mb-1">OpenNLP Extracted Signals</div>
+                              <div className="fw-semibold mb-1">Apache OpenNLP Extracted Signals</div>
                               <div className="mb-1">
                                 <strong>Skills:</strong> {app.extractedSkills.join(', ') || 'None'}
                               </div>
@@ -644,11 +813,11 @@ export default function DashboardPage() {
         </Card.Body>
       </Card>
 
-      {/* New Job Modal */}
+      {/* Create / Edit Job Modal */}
       <Modal show={showJobModal} onHide={() => setShowJobModal(false)} size="lg">
-        <Form onSubmit={handleCreateJob}>
+        <Form onSubmit={handleSaveJob}>
           <Modal.Header closeButton>
-            <Modal.Title>Create Job Posting</Modal.Title>
+            <Modal.Title>{editingJobId ? 'Edit Job Posting' : 'Create Job Posting'}</Modal.Title>
           </Modal.Header>
           <Modal.Body>
             <Row className="g-2">
@@ -657,8 +826,8 @@ export default function DashboardPage() {
                   <Form.Label className="small fw-semibold">Job Title</Form.Label>
                   <Form.Control
                     required
-                    value={newJob.title}
-                    onChange={(e) => setNewJob({ ...newJob, title: e.target.value })}
+                    value={jobForm.title}
+                    onChange={(e) => setJobForm({ ...jobForm, title: e.target.value })}
                   />
                 </Form.Group>
               </Col>
@@ -667,8 +836,8 @@ export default function DashboardPage() {
                   <Form.Label className="small fw-semibold">Department</Form.Label>
                   <Form.Control
                     required
-                    value={newJob.department}
-                    onChange={(e) => setNewJob({ ...newJob, department: e.target.value })}
+                    value={jobForm.department}
+                    onChange={(e) => setJobForm({ ...jobForm, department: e.target.value })}
                   />
                 </Form.Group>
               </Col>
@@ -677,8 +846,8 @@ export default function DashboardPage() {
                   <Form.Label className="small fw-semibold">Location</Form.Label>
                   <Form.Control
                     required
-                    value={newJob.location}
-                    onChange={(e) => setNewJob({ ...newJob, location: e.target.value })}
+                    value={jobForm.location}
+                    onChange={(e) => setJobForm({ ...jobForm, location: e.target.value })}
                   />
                 </Form.Group>
               </Col>
@@ -689,8 +858,8 @@ export default function DashboardPage() {
                 as="textarea"
                 rows={2}
                 required
-                value={newJob.description}
-                onChange={(e) => setNewJob({ ...newJob, description: e.target.value })}
+                value={jobForm.description}
+                onChange={(e) => setJobForm({ ...jobForm, description: e.target.value })}
               />
             </Form.Group>
             <Row className="g-2">
@@ -699,8 +868,8 @@ export default function DashboardPage() {
                   <Form.Label className="small fw-semibold">Required Skills (comma-separated)</Form.Label>
                   <Form.Control
                     required
-                    value={newJob.requiredSkills}
-                    onChange={(e) => setNewJob({ ...newJob, requiredSkills: e.target.value })}
+                    value={jobForm.requiredSkills}
+                    onChange={(e) => setJobForm({ ...jobForm, requiredSkills: e.target.value })}
                   />
                 </Form.Group>
               </Col>
@@ -708,8 +877,8 @@ export default function DashboardPage() {
                 <Form.Group className="mb-2">
                   <Form.Label className="small fw-semibold">Preferred Skills</Form.Label>
                   <Form.Control
-                    value={newJob.preferredSkills}
-                    onChange={(e) => setNewJob({ ...newJob, preferredSkills: e.target.value })}
+                    value={jobForm.preferredSkills}
+                    onChange={(e) => setJobForm({ ...jobForm, preferredSkills: e.target.value })}
                   />
                 </Form.Group>
               </Col>
@@ -722,8 +891,8 @@ export default function DashboardPage() {
                     type="number"
                     min={0}
                     step={0.5}
-                    value={newJob.minExperienceYears}
-                    onChange={(e) => setNewJob({ ...newJob, minExperienceYears: Number(e.target.value) })}
+                    value={jobForm.minExperienceYears}
+                    onChange={(e) => setJobForm({ ...jobForm, minExperienceYears: Number(e.target.value) })}
                   />
                 </Form.Group>
               </Col>
@@ -731,8 +900,8 @@ export default function DashboardPage() {
                 <Form.Group>
                   <Form.Label className="small fw-semibold">Required Education</Form.Label>
                   <Form.Select
-                    value={newJob.requiredEducation}
-                    onChange={(e) => setNewJob({ ...newJob, requiredEducation: e.target.value })}
+                    value={jobForm.requiredEducation}
+                    onChange={(e) => setJobForm({ ...jobForm, requiredEducation: e.target.value })}
                   >
                     <option value="Diploma">Diploma</option>
                     <option value="Bachelor's Degree">Bachelor's Degree</option>
@@ -745,8 +914,8 @@ export default function DashboardPage() {
                 <Form.Group>
                   <Form.Label className="small fw-semibold">Preferred Certifications</Form.Label>
                   <Form.Control
-                    value={newJob.preferredCertifications}
-                    onChange={(e) => setNewJob({ ...newJob, preferredCertifications: e.target.value })}
+                    value={jobForm.preferredCertifications}
+                    onChange={(e) => setJobForm({ ...jobForm, preferredCertifications: e.target.value })}
                   />
                 </Form.Group>
               </Col>
@@ -757,10 +926,53 @@ export default function DashboardPage() {
               Cancel
             </Button>
             <Button type="submit" variant="primary" disabled={busy}>
-              Save Job Posting
+              {editingJobId ? 'Update Job Posting' : 'Save Job Posting'}
             </Button>
           </Modal.Footer>
         </Form>
+      </Modal>
+
+      {/* Delete Job Confirmation Modal */}
+      <Modal show={deleteJobTarget !== null} onHide={() => setDeleteJobTarget(null)}>
+        <Modal.Header closeButton>
+          <Modal.Title>Confirm Job Deletion</Modal.Title>
+        </Modal.Header>
+        <Modal.Body className="small">
+          Are you sure you want to delete job posting <strong>{deleteJobTarget?.title}</strong>?
+          Jobs with existing screened applications cannot be deleted to preserve audit history.
+        </Modal.Body>
+        <Modal.Footer>
+          <Button variant="secondary" size="sm" onClick={() => setDeleteJobTarget(null)}>
+            Cancel
+          </Button>
+          <Button variant="danger" size="sm" onClick={confirmDeleteJob} disabled={busy}>
+            Delete Job
+          </Button>
+        </Modal.Footer>
+      </Modal>
+
+      {/* Shortlist / Reject Confirmation Modal */}
+      <Modal show={statusConfirmTarget !== null} onHide={() => setStatusConfirmTarget(null)}>
+        <Modal.Header closeButton>
+          <Modal.Title>Confirm Decision & SMTP Notification</Modal.Title>
+        </Modal.Header>
+        <Modal.Body className="small">
+          Update <strong>{statusConfirmTarget?.app.candidateName}</strong> ({statusConfirmTarget?.app.totalScore.toFixed(1)}/100)
+          to status <strong>{statusConfirmTarget?.nextStatus}</strong> and dispatch an email via Spring Mail to{' '}
+          <code>{statusConfirmTarget?.app.candidateEmail}</code>?
+        </Modal.Body>
+        <Modal.Footer>
+          <Button variant="secondary" size="sm" onClick={() => setStatusConfirmTarget(null)}>
+            Cancel
+          </Button>
+          <Button
+            variant={statusConfirmTarget?.nextStatus === 'SHORTLISTED' ? 'success' : 'danger'}
+            size="sm"
+            onClick={confirmStatusChange}
+          >
+            Confirm & Send Email
+          </Button>
+        </Modal.Footer>
       </Modal>
 
       {/* GreenMail SMTP Outbox Modal */}
@@ -771,7 +983,7 @@ export default function DashboardPage() {
         <Modal.Body>
           {emails.length === 0 ? (
             <p className="text-muted mb-0">
-              No emails sent yet. Shortlist or reject a candidate (or enable initial notification on screening) to see live SMTP messages here.
+              No emails sent yet. Shortlist or reject a candidate (or enable initial notification on screening) to inspect real SMTP messages here.
             </p>
           ) : (
             <div className="d-flex flex-column gap-3">

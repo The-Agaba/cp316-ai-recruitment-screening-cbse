@@ -2,11 +2,13 @@
   --udom-navy: #0f2a4a;
   --udom-accent: #1d5fa7;
   --udom-teal: #0d9488;
+  --udom-border: #e2e8f0;
+  --udom-surface: #ffffff;
 }
 
 body {
   font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
-  background-color: #f4f6f9;
+  background-color: #f3f6fa;
   color: #1e293b;
 }
 
@@ -14,25 +16,104 @@ body {
   background: linear-gradient(135deg, #0f2a4a 0%, #1b4372 100%);
 }
 
+.card-shadow {
+  box-shadow: 0 2px 10px rgba(15, 42, 74, 0.05);
+  border: 1px solid var(--udom-border);
+  border-radius: 0.6rem;
+}
+
+.kpi-card {
+  border-top: 3px solid var(--udom-accent);
+}
+
+.kpi-card.teal {
+  border-top-color: var(--udom-teal);
+}
+
+.kpi-card.amber {
+  border-top-color: #d97706;
+}
+
 .trace-step-card {
+  border: 1px solid #e2e8f0;
   border-left: 4px solid #1d5fa7;
-  transition: transform 0.15s ease;
+  border-radius: 0.45rem;
 }
 
 .trace-step-card.custom-comp {
   border-left-color: #0d9488;
 }
 
+.trace-step-card.skipped-comp {
+  border-left-color: #94a3b8;
+  opacity: 0.88;
+}
+
+.trace-step-card.degraded-comp {
+  border-left-color: #d97706;
+  background-color: #fffbeb !important;
+}
+
 .trace-step-card.failed-comp {
-  border-left-color: #dc3545;
+  border-left-color: #dc2626;
+  background-color: #fef2f2 !important;
+}
+
+.pipeline-stepper {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.55rem 0.65rem;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 0.45rem;
+}
+
+.pipeline-node {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  padding: 0.22rem 0.5rem;
+  border-radius: 0.35rem;
+  border: 1px solid #cbd5e1;
+  background: #ffffff;
+}
+
+.pipeline-node.status-SUCCESS {
+  border-color: #16a34a;
+  background: #f0fdf4;
+  color: #166534;
+}
+
+.pipeline-node.status-SKIPPED {
+  border-color: #94a3b8;
+  background: #f1f5f9;
+  color: #475569;
+}
+
+.pipeline-node.status-DEGRADED_FAILURE {
+  border-color: #d97706;
+  background: #fffbeb;
+  color: #92400e;
+}
+
+.pipeline-node.status-FAILED {
+  border-color: #dc2626;
+  background: #fef2f2;
+  color: #991b1b;
 }
 
 .score-pill {
   font-variant-numeric: tabular-nums;
-  min-width: 64px;
+  min-width: 60px;
 }
 
-.card-shadow {
-  box-shadow: 0 2px 10px rgba(15, 42, 74, 0.06);
-  border: 1px solid #e2e8f0;
+.decision-banner {
+  background-color: #eef6ff;
+  border: 1px solid #bfdbfe;
+  border-left: 4px solid #1d5fa7;
+  border-radius: 0.45rem;
 }
