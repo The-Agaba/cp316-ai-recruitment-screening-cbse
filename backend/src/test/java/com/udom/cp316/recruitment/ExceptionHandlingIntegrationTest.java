@@ -70,7 +70,7 @@ class ExceptionHandlingIntegrationTest {
     }
 
     @Test
-    @DisplayName("TC-07: Non-PDF upload throws InvalidResumeFormatException (HTTP 400) from Apache PDFBox")
+    @DisplayName("TC-07: Non-PDF upload throws InvalidResumeFormatException (HTTP 400) with FAILED trace")
     void invalidFileFormatHandledCleanly() throws Exception {
         MockMultipartFile invalidFile = new MockMultipartFile(
                 "file", "bad_resume.txt", "text/plain",
@@ -84,7 +84,8 @@ class ExceptionHandlingIntegrationTest {
                         .header("Authorization", "Bearer " + jwt))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.errorCode").value("INVALID_RESUME_FORMAT"))
-                .andExpect(jsonPath("$.component").value("Apache PDFBox"));
+                .andExpect(jsonPath("$.component").value("Apache PDFBox"))
+                .andExpect(jsonPath("$.componentTrace[0].status").value("FAILED"));
     }
 
     @Test
@@ -110,7 +111,7 @@ class ExceptionHandlingIntegrationTest {
     }
 
     @Test
-    @DisplayName("TC-09: Simulated Tesseract OCR failure returns HTTP 502 OcrProcessingException cleanly")
+    @DisplayName("TC-09: Simulated Tesseract OCR failure returns HTTP 502 OcrProcessingException with partial trace")
     void simulatedOcrFailureReturns502() throws Exception {
         faultSimulationState.setSimulateOcrFailure(true);
         byte[] scannedPdf = ResumeParsingIntegrationTest.createImageOnlyPdf(List.of(
@@ -128,7 +129,8 @@ class ExceptionHandlingIntegrationTest {
                         .header("Authorization", "Bearer " + jwt))
                 .andExpect(status().isBadGateway())
                 .andExpect(jsonPath("$.errorCode").value("OCR_PROCESSING_FAILURE"))
-                .andExpect(jsonPath("$.component").value("Tesseract OCR (Tess4J)"));
+                .andExpect(jsonPath("$.component").value("Tesseract OCR (Tess4J)"))
+                .andExpect(jsonPath("$.componentTrace[2].status").value("FAILED"));
     }
 
     @Test
@@ -163,5 +165,23 @@ class ExceptionHandlingIntegrationTest {
                 .andExpect(jsonPath("$.application.status").value("SHORTLISTED"))
                 .andExpect(jsonPath("$.application.notificationStatus").value("FAILED"))
                 .andExpect(jsonPath("$.componentTrace[0].status").value("DEGRADED_FAILURE"));
+    }
+
+    @Test
+    @DisplayName("TC-17: Corrupt PDF with valid %PDF- header triggers InvalidResumeFormatException (HTTP 400)")
+    void corruptPdfWithHeaderRejectedCleanly() throws Exception {
+        byte[] corruptBytes = "%PDF-1.7\n%CORRUPTED_STREAM_DATA_NO_XREF_TRAILER".getBytes(StandardCharsets.UTF_8);
+        MockMultipartFile file = new MockMultipartFile("file", "corrupt.pdf", "application/pdf", corruptBytes);
+
+        mockMvc.perform(multipart("/api/applications/screen")
+                        .file(file)
+                        .param("jobId", String.valueOf(jobId))
+                        .param("candidateName", "Corrupt PDF")
+                        .param("candidateEmail", "corrupt@example.com")
+                        .header("Authorization", "Bearer " + jwt))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errorCode").value("INVALID_RESUME_FORMAT"))
+                .andExpect(jsonPath("$.component").value("Apache PDFBox"))
+                .andExpect(jsonPath("$.componentTrace[0].status").value("FAILED"));
     }
 }

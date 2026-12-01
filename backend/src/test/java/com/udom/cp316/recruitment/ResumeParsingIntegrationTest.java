@@ -29,6 +29,7 @@ import java.awt.Graphics2D;
 import java.awt.RenderingHints;
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayOutputStream;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
@@ -70,7 +71,7 @@ class ResumeParsingIntegrationTest {
     }
 
     @Test
-    @DisplayName("TC-03: Digital PDF flows through Apache PDFBox -> Apache OpenNLP and extracts skills, education, and certs")
+    @DisplayName("TC-03: Digital PDF flows through Apache PDFBox -> Apache OpenNLP and marks OCR step SKIPPED")
     void digitalPdfParsedByPdfBoxAndOpenNlp() throws Exception {
         byte[] digitalPdf = createDigitalPdf(List.of(
                 "ALICE MWITA - SENIOR JAVA DEVELOPER",
@@ -96,7 +97,7 @@ class ResumeParsingIntegrationTest {
 
         JsonNode root = objectMapper.readTree(result.getResponse().getContentAsString());
         assertThat(root.get("application").get("extractedSkills").toString()).contains("Java", "Spring Boot", "Docker");
-        assertThat(root.get("componentTrace").toString()).contains("Apache PDFBox", "Apache OpenNLP", "Candidate Ranking Engine");
+        assertThat(root.get("componentTrace").toString()).contains("Apache PDFBox", "SKIPPED", "Apache OpenNLP", "Candidate Ranking Engine");
     }
 
     @Test
@@ -127,20 +128,86 @@ class ResumeParsingIntegrationTest {
         assertThat(root.get("componentTrace").toString()).contains("Tesseract OCR");
     }
 
+    @Test
+    @DisplayName("TC-15: Large 8-page digital PDF resume is parsed cleanly within page extraction bounds")
+    void largeMultiPagePdfProcessedCleanly() throws Exception {
+        List<List<String>> pages = new ArrayList<>();
+        pages.add(List.of(
+                "MULTI PAGE SENIOR ENGINEER",
+                "7 years of experience in enterprise architecture",
+                "Skills: Java, Spring Boot, PostgreSQL, Docker, Kubernetes, AWS",
+                "Education: Master of Science in Computer Science"
+        ));
+        for (int i = 2; i <= 8; i++) {
+            pages.add(List.of(
+                    "Project Experience Appendix Page " + i,
+                    "Delivered microservices, REST APIs, and CI/CD automation pipelines."
+            ));
+        }
+
+        byte[] multiPagePdf = createMultiPageDigitalPdf(pages);
+        MockMultipartFile file = new MockMultipartFile("file", "large_cv.pdf", "application/pdf", multiPagePdf);
+
+        mockMvc.perform(multipart("/api/applications/screen")
+                        .file(file)
+                        .param("jobId", String.valueOf(javaJobId))
+                        .param("candidateName", "Multi Page Engineer")
+                        .param("candidateEmail", "multipage@example.com")
+                        .header("Authorization", "Bearer " + jwt))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.application.pageCount").value(8))
+                .andExpect(jsonPath("$.application.extractionMethod").value("PDFBOX_TEXT"));
+    }
+
+    @Test
+    @DisplayName("TC-16: OpenNLP skill extraction deduplicates compound tokens such as CI/CD without duplicate 'CI / CD'")
+    void openNlpDeduplicatesCompoundSkills() throws Exception {
+        byte[] pdf = createDigitalPdf(List.of(
+                "DEVOPS CANDIDATE",
+                "4 years of experience in DevOps and CI/CD pipelines",
+                "Skills: Java, Docker, CI/CD, Node.js, Git",
+                "Education: Bachelor of Science"
+        ));
+
+        MvcResult result = mockMvc.perform(multipart("/api/applications/screen")
+                        .file(new MockMultipartFile("file", "devops.pdf", "application/pdf", pdf))
+                        .param("jobId", String.valueOf(javaJobId))
+                        .param("candidateName", "DevOps Candidate")
+                        .param("candidateEmail", "devops@example.com")
+                        .header("Authorization", "Bearer " + jwt))
+                .andExpect(status().isCreated())
+                .andReturn();
+
+        JsonNode skillsNode = objectMapper.readTree(result.getResponse().getContentAsString())
+                .get("application").get("extractedSkills");
+        List<String> skills = new ArrayList<>();
+        skillsNode.forEach(n -> skills.add(n.asText()));
+        assertThat(skills).contains("CI/CD");
+        assertThat(skills).doesNotContain("CI / CD");
+        assertThat(skills.stream().filter(s -> s.equals("CI/CD")).count()).isEqualTo(1L);
+    }
+
     static byte[] createDigitalPdf(List<String> lines) throws Exception {
+        return createMultiPageDigitalPdf(List.of(lines));
+    }
+
+    static byte[] createMultiPageDigitalPdf(List<List<String>> pagesLines) throws Exception {
         try (PDDocument doc = new PDDocument(); ByteArrayOutputStream out = new ByteArrayOutputStream()) {
-            PDPage page = new PDPage(PDRectangle.LETTER);
-            doc.addPage(page);
-            try (PDPageContentStream cs = new PDPageContentStream(doc, page)) {
-                cs.beginText();
-                cs.setFont(new PDType1Font(Standard14Fonts.FontName.HELVETICA), 12);
-                cs.setLeading(18f);
-                cs.newLineAtOffset(50, 720);
-                for (String line : lines) {
-                    cs.showText(line);
-                    cs.newLine();
+            PDType1Font font = new PDType1Font(Standard14Fonts.FontName.HELVETICA);
+            for (List<String> lines : pagesLines) {
+                PDPage page = new PDPage(PDRectangle.LETTER);
+                doc.addPage(page);
+                try (PDPageContentStream cs = new PDPageContentStream(doc, page)) {
+                    cs.beginText();
+                    cs.setFont(font, 12);
+                    cs.setLeading(18f);
+                    cs.newLineAtOffset(50, 720);
+                    for (String line : lines) {
+                        cs.showText(line);
+                        cs.newLine();
+                    }
+                    cs.endText();
                 }
-                cs.endText();
             }
             doc.save(out);
             return out.toByteArray();
