@@ -1,0 +1,116 @@
+package com.udom.cp316.recruitment;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.udom.cp316.recruitment.entity.JobPosting;
+import com.udom.cp316.recruitment.repository.CandidateApplicationRepository;
+import com.udom.cp316.recruitment.repository.JobPostingRepository;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.http.MediaType;
+import org.springframework.mock.web.MockMultipartFile;
+import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.MvcResult;
+
+import java.util.List;
+import java.util.Map;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+@SpringBootTest
+@AutoConfigureMockMvc
+@ActiveProfiles("test")
+class CandidateRankingIntegrationTest {
+
+    @Autowired
+    private MockMvc mockMvc;
+
+    @Autowired
+    private ObjectMapper objectMapper;
+
+    @Autowired
+    private JobPostingRepository jobPostingRepository;
+
+    @Autowired
+    private CandidateApplicationRepository applicationRepository;
+
+    private String jwt;
+    private JobPosting seniorJob;
+
+    @BeforeEach
+    void setUp() throws Exception {
+        applicationRepository.deleteAll();
+        String loginBody = objectMapper.writeValueAsString(Map.of(
+                "email", "recruiter@udom.ac.tz",
+                "password", "Recruiter123!"
+        ));
+        MvcResult res = mockMvc.perform(post("/api/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(loginBody))
+                .andReturn();
+        jwt = objectMapper.readTree(res.getResponse().getContentAsString()).get("token").asText();
+        seniorJob = jobPostingRepository.findAll().stream()
+                .filter(j -> j.getTitle().contains("Senior Java"))
+                .findFirst()
+                .orElseThrow();
+    }
+
+    @Test
+    @DisplayName("TC-05: CandidateRankingEngine ranks senior candidate above junior candidate and persists sorted leaderboard")
+    void rankingEngineOrdersSeniorAboveJunior() throws Exception {
+        byte[] juniorPdf = ResumeParsingIntegrationTest.createDigitalPdf(List.of(
+                "BOB JUMA - JUNIOR DEVELOPER",
+                "1 year of experience in web development.",
+                "Skills: Java, HTML, CSS, Git",
+                "Education: Bachelor of Science in Computer Engineering"
+        ));
+
+        byte[] seniorPdf = ResumeParsingIntegrationTest.createDigitalPdf(List.of(
+                "ALICE MWITA - SENIOR JAVA ARCHITECT",
+                "6 years of experience in backend systems.",
+                "Skills: Java, Spring Boot, PostgreSQL, Docker, AWS, Spring Security, Microservices, JUnit",
+                "Education: Master of Science in Computer Science",
+                "Certifications: AWS Certified Solutions Architect"
+        ));
+
+        mockMvc.perform(multipart("/api/applications/screen")
+                        .file(new MockMultipartFile("file", "bob.pdf", "application/pdf", juniorPdf))
+                        .param("jobId", String.valueOf(seniorJob.getId()))
+                        .param("candidateName", "Bob Juma")
+                        .param("candidateEmail", "bob@example.com")
+                        .header("Authorization", "Bearer " + jwt))
+                .andExpect(status().isCreated());
+
+        mockMvc.perform(multipart("/api/applications/screen")
+                        .file(new MockMultipartFile("file", "alice.pdf", "application/pdf", seniorPdf))
+                        .param("jobId", String.valueOf(seniorJob.getId()))
+                        .param("candidateName", "Alice Mwita")
+                        .param("candidateEmail", "alice@example.com")
+                        .header("Authorization", "Bearer " + jwt))
+                .andExpect(status().isCreated());
+
+        MvcResult rankedResult = mockMvc.perform(get("/api/applications")
+                        .param("jobId", String.valueOf(seniorJob.getId()))
+                        .header("Authorization", "Bearer " + jwt))
+                .andExpect(status().isOk())
+                .andReturn();
+
+        JsonNode list = objectMapper.readTree(rankedResult.getResponse().getContentAsString());
+        assertThat(list.size()).isEqualTo(2);
+        assertThat(list.get(0).get("candidateName").asText()).isEqualTo("Alice Mwita");
+        assertThat(list.get(1).get("candidateName").asText()).isEqualTo("Bob Juma");
+        assertThat(list.get(0).get("totalScore").asDouble()).isGreaterThan(80.0);
+        assertThat(list.get(0).get("totalScore").asDouble())
+                .isGreaterThan(list.get(1).get("totalScore").asDouble());
+        assertThat(list.get(0).get("recommendation").asText()).isEqualTo("SHORTLIST");
+    }
+}

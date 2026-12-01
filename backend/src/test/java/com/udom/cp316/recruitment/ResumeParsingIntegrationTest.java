@@ -1,0 +1,176 @@
+package com.udom.cp316.recruitment;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.udom.cp316.recruitment.repository.JobPostingRepository;
+import org.apache.pdfbox.pdmodel.PDDocument;
+import org.apache.pdfbox.pdmodel.PDPage;
+import org.apache.pdfbox.pdmodel.PDPageContentStream;
+import org.apache.pdfbox.pdmodel.common.PDRectangle;
+import org.apache.pdfbox.pdmodel.font.PDType1Font;
+import org.apache.pdfbox.pdmodel.font.Standard14Fonts;
+import org.apache.pdfbox.pdmodel.graphics.image.LosslessFactory;
+import org.apache.pdfbox.pdmodel.graphics.image.PDImageXObject;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.http.MediaType;
+import org.springframework.mock.web.MockMultipartFile;
+import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.MvcResult;
+
+import java.awt.Color;
+import java.awt.Font;
+import java.awt.Graphics2D;
+import java.awt.RenderingHints;
+import java.awt.image.BufferedImage;
+import java.io.ByteArrayOutputStream;
+import java.util.List;
+import java.util.Map;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+@SpringBootTest
+@AutoConfigureMockMvc
+@ActiveProfiles("test")
+class ResumeParsingIntegrationTest {
+
+    @Autowired
+    private MockMvc mockMvc;
+
+    @Autowired
+    private ObjectMapper objectMapper;
+
+    @Autowired
+    private JobPostingRepository jobPostingRepository;
+
+    private String jwt;
+    private Long javaJobId;
+
+    @BeforeEach
+    void setUp() throws Exception {
+        String loginBody = objectMapper.writeValueAsString(Map.of(
+                "email", "recruiter@udom.ac.tz",
+                "password", "Recruiter123!"
+        ));
+        MvcResult res = mockMvc.perform(post("/api/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(loginBody))
+                .andReturn();
+        jwt = objectMapper.readTree(res.getResponse().getContentAsString()).get("token").asText();
+        javaJobId = jobPostingRepository.findAll().get(0).getId();
+    }
+
+    @Test
+    @DisplayName("TC-03: Digital PDF flows through Apache PDFBox -> Apache OpenNLP and extracts skills, education, and certs")
+    void digitalPdfParsedByPdfBoxAndOpenNlp() throws Exception {
+        byte[] digitalPdf = createDigitalPdf(List.of(
+                "ALICE MWITA - SENIOR JAVA DEVELOPER",
+                "6 years of experience building Java and Spring Boot microservices.",
+                "Skills: Java, Spring Boot, PostgreSQL, Docker, AWS, REST APIs, JUnit",
+                "Education: Master of Science (M.Sc) in Computer Science",
+                "Certifications: AWS Certified Solutions Architect"
+        ));
+
+        MockMultipartFile file = new MockMultipartFile(
+                "file", "alice_resume.pdf", "application/pdf", digitalPdf);
+
+        MvcResult result = mockMvc.perform(multipart("/api/applications/screen")
+                        .file(file)
+                        .param("jobId", String.valueOf(javaJobId))
+                        .param("candidateName", "Alice Mwita")
+                        .param("candidateEmail", "alice@example.com")
+                        .header("Authorization", "Bearer " + jwt))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.application.extractionMethod").value("PDFBOX_TEXT"))
+                .andExpect(jsonPath("$.application.yearsOfExperience").value(6.0))
+                .andReturn();
+
+        JsonNode root = objectMapper.readTree(result.getResponse().getContentAsString());
+        assertThat(root.get("application").get("extractedSkills").toString()).contains("Java", "Spring Boot", "Docker");
+        assertThat(root.get("componentTrace").toString()).contains("Apache PDFBox", "Apache OpenNLP", "Candidate Ranking Engine");
+    }
+
+    @Test
+    @DisplayName("TC-04: Scanned image-only PDF triggers Apache PDFBox -> Tesseract OCR (Tess4J) -> Apache OpenNLP fallback")
+    void scannedImagePdfTriggersTesseractOcrFallback() throws Exception {
+        byte[] scannedPdf = createImageOnlyPdf(List.of(
+                "CAROL KILUVIA",
+                "4 years of experience in software engineering",
+                "Skills: Java, Spring Boot, PostgreSQL, Docker, Git",
+                "Education: Bachelor of Science in Software Engineering"
+        ));
+
+        MockMultipartFile file = new MockMultipartFile(
+                "file", "carol_scanned.pdf", "application/pdf", scannedPdf);
+
+        MvcResult result = mockMvc.perform(multipart("/api/applications/screen")
+                        .file(file)
+                        .param("jobId", String.valueOf(javaJobId))
+                        .param("candidateName", "Carol Kiluvia")
+                        .param("candidateEmail", "carol@example.com")
+                        .header("Authorization", "Bearer " + jwt))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.application.extractionMethod").value("TESSERACT_OCR"))
+                .andReturn();
+
+        JsonNode root = objectMapper.readTree(result.getResponse().getContentAsString());
+        assertThat(root.get("application").get("extractedSkills").toString().toLowerCase()).contains("java");
+        assertThat(root.get("componentTrace").toString()).contains("Tesseract OCR");
+    }
+
+    static byte[] createDigitalPdf(List<String> lines) throws Exception {
+        try (PDDocument doc = new PDDocument(); ByteArrayOutputStream out = new ByteArrayOutputStream()) {
+            PDPage page = new PDPage(PDRectangle.LETTER);
+            doc.addPage(page);
+            try (PDPageContentStream cs = new PDPageContentStream(doc, page)) {
+                cs.beginText();
+                cs.setFont(new PDType1Font(Standard14Fonts.FontName.HELVETICA), 12);
+                cs.setLeading(18f);
+                cs.newLineAtOffset(50, 720);
+                for (String line : lines) {
+                    cs.showText(line);
+                    cs.newLine();
+                }
+                cs.endText();
+            }
+            doc.save(out);
+            return out.toByteArray();
+        }
+    }
+
+    static byte[] createImageOnlyPdf(List<String> lines) throws Exception {
+        BufferedImage img = new BufferedImage(1400, 1000, BufferedImage.TYPE_INT_RGB);
+        Graphics2D g = img.createGraphics();
+        g.setColor(Color.WHITE);
+        g.fillRect(0, 0, 1400, 1000);
+        g.setColor(Color.BLACK);
+        g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
+        g.setFont(new Font("SansSerif", Font.BOLD, 34));
+        int y = 120;
+        for (String line : lines) {
+            g.drawString(line, 80, y);
+            y += 70;
+        }
+        g.dispose();
+
+        try (PDDocument doc = new PDDocument(); ByteArrayOutputStream out = new ByteArrayOutputStream()) {
+            PDPage page = new PDPage(PDRectangle.LETTER);
+            doc.addPage(page);
+            PDImageXObject pdImage = LosslessFactory.createFromImage(doc, img);
+            try (PDPageContentStream cs = new PDPageContentStream(doc, page)) {
+                cs.drawImage(pdImage, 20, 260, 560, 400);
+            }
+            doc.save(out);
+            return out.toByteArray();
+        }
+    }
+}

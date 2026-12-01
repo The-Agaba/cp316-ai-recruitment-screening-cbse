@@ -1,0 +1,208 @@
+﻿[WARNING] Unable to find the root directory. Create a .mvn directory in the root directory or add the root="true" attribute on the root project's model to identify it.
+[INFO] Scanning for projects...
+[INFO] Loaded 24703 auto-discovered prefixes for remote repository central (prefixes-central.txt)
+[WARNING] 
+[WARNING] 1 problem was encountered while building the effective model for 'com.udom.cp316:recruitment-screening-system:jar:1.0.0' (use -e to see details)
+[WARNING] 
+[WARNING] Total model problems reported: 1
+[WARNING] 
+[WARNING] It is highly recommended to fix these problems because they threaten the stability of your build.
+[WARNING] 
+[WARNING] For this reason, future Maven versions might no longer support building such malformed projects.
+[WARNING] 
+Downloading from central: https://repo.maven.apache.org/maven2/io/github/git-commit-id/maven-metadata.xml
+Downloading from central: https://repo.maven.apache.org/maven2/org/springframework/boot/maven-metadata.xml
+Downloading from central: https://repo.maven.apache.org/maven2/org/cyclonedx/maven-metadata.xml
+Downloading from central: https://repo.maven.apache.org/maven2/org/flywaydb/maven-metadata.xml
+Progress (1): 255 B
+Progress (2): 255 B | 243 B
+Progress (3): 255 B | 243 B | 234 B
+Progress (4): 255 B | 243 B | 234 B | 249 B
+                                           
+Downloaded from central: https://repo.maven.apache.org/maven2/io/github/git-commit-id/maven-metadata.xml (255 B at 186.6 B/s)
+Downloaded from central: https://repo.maven.apache.org/maven2/org/springframework/boot/maven-metadata.xml (249 B at 181.1 B/s)
+Downloaded from central: https://repo.maven.apache.org/maven2/org/cyclonedx/maven-metadata.xml (243 B at 176.7 B/s)
+Downloaded from central: https://repo.maven.apache.org/maven2/org/flywaydb/maven-metadata.xml (234 B at 170.1 B/s)
+Downloading from central: https://repo.maven.apache.org/maven2/org/liquibase/maven-metadata.xml
+Downloading from central: https://repo.maven.apache.org/maven2/org/jetbrains/kotlin/maven-metadata.xml
+Downloading from central: https://repo.maven.apache.org/maven2/org/jooq/maven-metadata.xml
+Downloading from central: https://repo.maven.apache.org/maven2/org/graalvm/buildtools/maven-metadata.xml
+Progress (1): 242 B
+Progress (2): 242 B | 398 B
+                           
+Downloaded from central: https://repo.maven.apache.org/maven2/org/graalvm/buildtools/maven-metadata.xml (242 B at 367.7 B/s)
+Downloaded from central: https://repo.maven.apache.org/maven2/org/jooq/maven-metadata.xml (398 B at 601.4 B/s)
+Downloading from central: https://repo.maven.apache.org/maven2/org/codehaus/mojo/maven-metadata.xml
+Downloading from central: https://repo.maven.apache.org/maven2/org/apache/maven/plugins/maven-metadata.xml
+Progress (1): 394 B
+                   
+Downloaded from central: https://repo.maven.apache.org/maven2/org/liquibase/maven-metadata.xml (394 B at 553.0 B/s)
+Progress (1): 375 B
+                   
+Downloaded from central: https://repo.maven.apache.org/maven2/org/jetbrains/kotlin/maven-metadata.xml (375 B at 275.7 B/s)
+Progress (1): 0.5/20 kB
+Progress (1): 1.9/20 kB
+Progress (1): 3.3/20 kB
+Progress (1): 4.6/20 kB
+Progress (1): 6.0/20 kB
+Progress (1): 7.4/20 kB
+Progress (1): 7.7/20 kB
+Progress (1): 9.1/20 kB
+Progress (1): 10/20 kB 
+Progress (1): 12/20 kB
+Progress (1): 13/20 kB
+Progress (1): 15/20 kB
+Progress (1): 16/20 kB
+Progress (1): 17/20 kB
+Progress (1): 19/20 kB
+Progress (1): 20/20 kB
+Progress (1): 20 kB   
+                   
+Downloaded from central: https://repo.maven.apache.org/maven2/org/codehaus/mojo/maven-metadata.xml (20 kB at 27.0 kB/s)
+Progress (1): 0.5/10 kB
+Progress (1): 1.9/10 kB
+Progress (1): 3.2/10 kB
+Progress (1): 4.5/10 kB
+Progress (1): 5.9/10 kB
+Progress (1): 7.3/10 kB
+Progress (1): 8.6/10 kB
+Progress (1): 10/10 kB 
+Progress (1): 10 kB   
+                   
+Downloaded from central: https://repo.maven.apache.org/maven2/org/apache/maven/plugins/maven-metadata.xml (10 kB at 10.0 kB/s)
+[INFO] Loaded 64 auto-discovered prefixes for remote repository apache.snapshots (prefixes-apache.snapshots-c1d4c55f9308e5ac18a4069bed41dca64d85c515.txt)
+[INFO] 
+[INFO] ------------< com.udom.cp316:recruitment-screening-system >-------------
+[INFO] Building AI-Assisted Recruitment Screening System 1.0.0
+[INFO]   from pom.xml
+[INFO] --------------------------------[ jar ]---------------------------------
+[INFO] Loaded 64 auto-discovered prefixes for remote repository apache.snapshots (prefixes-apache.snapshots-21d532320e9b488d0b5981a34e9c6b4e5abd2451.txt)
+[INFO] 
+[INFO] --- dependency:3.8.1:tree (default-cli) @ recruitment-screening-system ---
+[INFO] com.udom.cp316:recruitment-screening-system:jar:1.0.0
+[INFO] +- org.springframework.boot:spring-boot-starter-web:jar:3.4.3:compile
+[INFO] |  +- org.springframework.boot:spring-boot-starter:jar:3.4.3:compile
+[INFO] |  |  +- org.springframework.boot:spring-boot:jar:3.4.3:compile
+[INFO] |  |  +- org.springframework.boot:spring-boot-autoconfigure:jar:3.4.3:compile
+[INFO] |  |  +- org.springframework.boot:spring-boot-starter-logging:jar:3.4.3:compile
+[INFO] |  |  |  +- ch.qos.logback:logback-classic:jar:1.5.16:compile
+[INFO] |  |  |  |  \- ch.qos.logback:logback-core:jar:1.5.16:compile
+[INFO] |  |  |  +- org.apache.logging.log4j:log4j-to-slf4j:jar:2.24.3:compile
+[INFO] |  |  |  |  \- org.apache.logging.log4j:log4j-api:jar:2.24.3:compile
+[INFO] |  |  |  \- org.slf4j:jul-to-slf4j:jar:2.0.16:compile
+[INFO] |  |  +- jakarta.annotation:jakarta.annotation-api:jar:2.1.1:compile
+[INFO] |  |  \- org.yaml:snakeyaml:jar:2.3:compile
+[INFO] |  +- org.springframework.boot:spring-boot-starter-json:jar:3.4.3:compile
+[INFO] |  |  +- com.fasterxml.jackson.datatype:jackson-datatype-jdk8:jar:2.18.2:compile
+[INFO] |  |  +- com.fasterxml.jackson.datatype:jackson-datatype-jsr310:jar:2.18.2:compile
+[INFO] |  |  \- com.fasterxml.jackson.module:jackson-module-parameter-names:jar:2.18.2:compile
+[INFO] |  +- org.springframework.boot:spring-boot-starter-tomcat:jar:3.4.3:compile
+[INFO] |  |  +- org.apache.tomcat.embed:tomcat-embed-core:jar:10.1.36:compile
+[INFO] |  |  \- org.apache.tomcat.embed:tomcat-embed-websocket:jar:10.1.36:compile
+[INFO] |  +- org.springframework:spring-web:jar:6.2.3:compile
+[INFO] |  |  +- org.springframework:spring-beans:jar:6.2.3:compile
+[INFO] |  |  \- io.micrometer:micrometer-observation:jar:1.14.4:compile
+[INFO] |  |     \- io.micrometer:micrometer-commons:jar:1.14.4:compile
+[INFO] |  \- org.springframework:spring-webmvc:jar:6.2.3:compile
+[INFO] |     +- org.springframework:spring-context:jar:6.2.3:compile
+[INFO] |     \- org.springframework:spring-expression:jar:6.2.3:compile
+[INFO] +- org.springframework.boot:spring-boot-starter-validation:jar:3.4.3:compile
+[INFO] |  +- org.apache.tomcat.embed:tomcat-embed-el:jar:10.1.36:compile
+[INFO] |  \- org.hibernate.validator:hibernate-validator:jar:8.0.2.Final:compile
+[INFO] |     +- jakarta.validation:jakarta.validation-api:jar:3.0.2:compile
+[INFO] |     +- org.jboss.logging:jboss-logging:jar:3.6.1.Final:compile
+[INFO] |     \- com.fasterxml:classmate:jar:1.7.0:compile
+[INFO] +- org.springframework.boot:spring-boot-starter-data-jpa:jar:3.4.3:compile
+[INFO] |  +- org.springframework.boot:spring-boot-starter-jdbc:jar:3.4.3:compile
+[INFO] |  |  +- com.zaxxer:HikariCP:jar:5.1.0:compile
+[INFO] |  |  \- org.springframework:spring-jdbc:jar:6.2.3:compile
+[INFO] |  +- org.hibernate.orm:hibernate-core:jar:6.6.8.Final:compile
+[INFO] |  |  +- jakarta.persistence:jakarta.persistence-api:jar:3.1.0:compile
+[INFO] |  |  +- jakarta.transaction:jakarta.transaction-api:jar:2.0.1:compile
+[INFO] |  |  +- org.hibernate.common:hibernate-commons-annotations:jar:7.0.3.Final:runtime
+[INFO] |  |  +- io.smallrye:jandex:jar:3.2.0:runtime
+[INFO] |  |  +- net.bytebuddy:byte-buddy:jar:1.15.11:runtime
+[INFO] |  |  +- org.glassfish.jaxb:jaxb-runtime:jar:4.0.5:runtime
+[INFO] |  |  |  \- org.glassfish.jaxb:jaxb-core:jar:4.0.5:runtime
+[INFO] |  |  |     +- org.glassfish.jaxb:txw2:jar:4.0.5:runtime
+[INFO] |  |  |     \- com.sun.istack:istack-commons-runtime:jar:4.1.2:runtime
+[INFO] |  |  +- jakarta.inject:jakarta.inject-api:jar:2.0.1:runtime
+[INFO] |  |  \- org.antlr:antlr4-runtime:jar:4.13.0:compile
+[INFO] |  +- org.springframework.data:spring-data-jpa:jar:3.4.3:compile
+[INFO] |  |  +- org.springframework.data:spring-data-commons:jar:3.4.3:compile
+[INFO] |  |  +- org.springframework:spring-orm:jar:6.2.3:compile
+[INFO] |  |  \- org.springframework:spring-tx:jar:6.2.3:compile
+[INFO] |  \- org.springframework:spring-aspects:jar:6.2.3:compile
+[INFO] |     \- org.aspectj:aspectjweaver:jar:1.9.22.1:compile
+[INFO] +- org.springframework.boot:spring-boot-starter-security:jar:3.4.3:compile
+[INFO] |  +- org.springframework:spring-aop:jar:6.2.3:compile
+[INFO] |  +- org.springframework.security:spring-security-config:jar:6.4.3:compile
+[INFO] |  \- org.springframework.security:spring-security-web:jar:6.4.3:compile
+[INFO] +- org.springframework.boot:spring-boot-starter-mail:jar:3.4.3:compile
+[INFO] |  +- org.springframework:spring-context-support:jar:6.2.3:compile
+[INFO] |  \- org.eclipse.angus:jakarta.mail:jar:2.0.3:compile
+[INFO] +- org.apache.pdfbox:pdfbox:jar:3.0.3:compile
+[INFO] |  +- org.apache.pdfbox:pdfbox-io:jar:3.0.3:compile
+[INFO] |  +- org.apache.pdfbox:fontbox:jar:3.0.3:compile
+[INFO] |  \- commons-logging:commons-logging:jar:1.3.3:compile
+[INFO] +- net.sourceforge.tess4j:tess4j:jar:5.13.0:compile
+[INFO] |  +- net.java.dev.jna:jna:jar:5.14.0:compile
+[INFO] |  +- com.github.jai-imageio:jai-imageio-core:jar:1.4.0:compile
+[INFO] |  +- org.apache.pdfbox:jbig2-imageio:jar:3.0.4:compile
+[INFO] |  +- commons-io:commons-io:jar:2.16.1:compile
+[INFO] |  +- net.sourceforge.lept4j:lept4j:jar:1.19.1:compile
+[INFO] |  +- org.jboss:jboss-vfs:jar:3.2.17.Final:compile
+[INFO] |  \- org.slf4j:slf4j-api:jar:2.0.16:compile
+[INFO] +- org.apache.opennlp:opennlp-tools:jar:2.5.1:compile
+[INFO] +- io.jsonwebtoken:jjwt-api:jar:0.12.6:compile
+[INFO] +- io.jsonwebtoken:jjwt-impl:jar:0.12.6:runtime
+[INFO] +- io.jsonwebtoken:jjwt-jackson:jar:0.12.6:runtime
+[INFO] |  \- com.fasterxml.jackson.core:jackson-databind:jar:2.18.2:compile
+[INFO] |     +- com.fasterxml.jackson.core:jackson-annotations:jar:2.18.2:compile
+[INFO] |     \- com.fasterxml.jackson.core:jackson-core:jar:2.18.2:compile
+[INFO] +- org.postgresql:postgresql:jar:42.7.5:runtime
+[INFO] |  \- org.checkerframework:checker-qual:jar:3.48.3:runtime
+[INFO] +- com.h2database:h2:jar:2.3.232:runtime
+[INFO] +- com.icegreen:greenmail:jar:2.1.2:compile
+[INFO] |  +- jakarta.mail:jakarta.mail-api:jar:2.1.3:compile
+[INFO] |  +- jakarta.activation:jakarta.activation-api:jar:2.1.3:compile
+[INFO] |  +- org.eclipse.angus:angus-activation:jar:2.0.2:runtime
+[INFO] |  \- junit:junit:jar:4.13.2:compile
+[INFO] +- org.springframework.boot:spring-boot-starter-test:jar:3.4.3:test
+[INFO] |  +- org.springframework.boot:spring-boot-test:jar:3.4.3:test
+[INFO] |  +- org.springframework.boot:spring-boot-test-autoconfigure:jar:3.4.3:test
+[INFO] |  +- com.jayway.jsonpath:json-path:jar:2.9.0:test
+[INFO] |  +- jakarta.xml.bind:jakarta.xml.bind-api:jar:4.0.2:runtime
+[INFO] |  +- net.minidev:json-smart:jar:2.5.2:test
+[INFO] |  |  \- net.minidev:accessors-smart:jar:2.5.2:test
+[INFO] |  |     \- org.ow2.asm:asm:jar:9.7.1:test
+[INFO] |  +- org.assertj:assertj-core:jar:3.26.3:test
+[INFO] |  +- org.awaitility:awaitility:jar:4.2.2:test
+[INFO] |  +- org.hamcrest:hamcrest:jar:2.2:test
+[INFO] |  +- org.junit.jupiter:junit-jupiter:jar:5.11.4:test
+[INFO] |  |  +- org.junit.jupiter:junit-jupiter-api:jar:5.11.4:test
+[INFO] |  |  |  +- org.opentest4j:opentest4j:jar:1.3.0:test
+[INFO] |  |  |  +- org.junit.platform:junit-platform-commons:jar:1.11.4:test
+[INFO] |  |  |  \- org.apiguardian:apiguardian-api:jar:1.1.2:test
+[INFO] |  |  +- org.junit.jupiter:junit-jupiter-params:jar:5.11.4:test
+[INFO] |  |  \- org.junit.jupiter:junit-jupiter-engine:jar:5.11.4:test
+[INFO] |  |     \- org.junit.platform:junit-platform-engine:jar:1.11.4:test
+[INFO] |  +- org.mockito:mockito-core:jar:5.14.2:test
+[INFO] |  |  +- net.bytebuddy:byte-buddy-agent:jar:1.15.11:test
+[INFO] |  |  \- org.objenesis:objenesis:jar:3.3:test
+[INFO] |  +- org.mockito:mockito-junit-jupiter:jar:5.14.2:test
+[INFO] |  +- org.skyscreamer:jsonassert:jar:1.5.3:test
+[INFO] |  |  \- com.vaadin.external.google:android-json:jar:0.0.20131108.vaadin1:test
+[INFO] |  +- org.springframework:spring-core:jar:6.2.3:compile
+[INFO] |  |  \- org.springframework:spring-jcl:jar:6.2.3:compile
+[INFO] |  +- org.springframework:spring-test:jar:6.2.3:test
+[INFO] |  \- org.xmlunit:xmlunit-core:jar:2.10.0:test
+[INFO] \- org.springframework.security:spring-security-test:jar:6.4.3:test
+[INFO]    \- org.springframework.security:spring-security-core:jar:6.4.3:compile
+[INFO]       \- org.springframework.security:spring-security-crypto:jar:6.4.3:compile
+[INFO] ------------------------------------------------------------------------
+[INFO] BUILD SUCCESS
+[INFO] ------------------------------------------------------------------------
+[INFO] Total time:  9.955 s
+[INFO] Finished at: 2026-12-01T15:51:59+03:00
+[INFO] ------------------------------------------------------------------------
