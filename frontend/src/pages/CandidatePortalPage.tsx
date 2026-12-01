@@ -23,6 +23,17 @@ interface CandidatePortalPageProps {
   onLogout: () => void;
 }
 
+function formatSubmittedDate(isoDate?: string): string {
+  if (!isoDate) return 'Submitted recently';
+  const parsed = new Date(isoDate);
+  if (Number.isNaN(parsed.getTime())) return 'Submitted recently';
+  return `Submitted ${parsed.toLocaleDateString('en-US', {
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric',
+  })}`;
+}
+
 export default function CandidatePortalPage({ user, onLogout }: CandidatePortalPageProps) {
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -330,7 +341,7 @@ export default function CandidatePortalPage({ user, onLogout }: CandidatePortalP
                           </div>
                           <div className="mt-auto pt-2 border-top d-flex justify-content-between align-items-center small">
                             <span className="ts-mono text-muted">
-                              {app.extractionMethod === 'TESSERACT_OCR' ? 'Scanned PDF' : 'Digital PDF'}
+                              {formatSubmittedDate(app.submittedAt)}
                             </span>
                             <span className="text-primary fw-semibold d-inline-flex align-items-center gap-1">
                               <Eye size={13} /> Details

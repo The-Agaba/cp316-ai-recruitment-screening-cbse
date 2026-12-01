@@ -59,10 +59,6 @@ function getInitials(name: string): string {
   return `${parts[0][0] ?? ''}${parts[parts.length - 1][0] ?? ''}`.toUpperCase();
 }
 
-function formatResumeType(method: string): string {
-  return method === 'TESSERACT_OCR' ? 'Scanned PDF' : 'Digital PDF';
-}
-
 export default function DashboardPage({ user, onLogout }: DashboardPageProps) {
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -357,7 +353,7 @@ export default function DashboardPage({ user, onLogout }: DashboardPageProps) {
       </Row>
 
       <Form.Group className="mb-3" controlId="screen-resume-file">
-        <Form.Label className="small fw-semibold">PDF Resume (Digital or Scanned PDF, max 10 MB)</Form.Label>
+        <Form.Label className="small fw-semibold">PDF Resume (max 10 MB)</Form.Label>
         <Form.Control
           name="resumeFile"
           type="file"
@@ -763,8 +759,10 @@ export default function DashboardPage({ user, onLogout }: DashboardPageProps) {
                         <span className="fw-semibold">{app.yearsOfExperience} yrs</span>
                       </div>
                       <div className="d-flex justify-content-between">
-                        <span className="text-muted">Resume Format</span>
-                        <span className="ts-mono fw-semibold">{formatResumeType(app.extractionMethod)}</span>
+                        <span className="text-muted">Education</span>
+                        <span className="ts-mono fw-semibold text-truncate ms-2">
+                          {app.highestEducation || 'Not Specified'}
+                        </span>
                       </div>
                     </div>
 
@@ -840,7 +838,7 @@ export default function DashboardPage({ user, onLogout }: DashboardPageProps) {
                     <th>Job Position</th>
                     <th>Matched Skills</th>
                     <th>Score</th>
-                    <th>Format</th>
+                    <th>Experience</th>
                     <th>Status</th>
                     <th className="text-end">Actions</th>
                   </tr>
@@ -872,7 +870,7 @@ export default function DashboardPage({ user, onLogout }: DashboardPageProps) {
                           {app.totalScore.toFixed(1)}
                         </Badge>
                       </td>
-                      <td className="ts-mono">{formatResumeType(app.extractionMethod)}</td>
+                      <td className="ts-mono">{app.yearsOfExperience} yrs</td>
                       <td>
                         <Badge
                           bg={

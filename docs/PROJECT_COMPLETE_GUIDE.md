@@ -6,13 +6,13 @@
 **Group:** Group 5  
 **Repository:** https://github.com/The-Agaba/cp316-ai-recruitment-screening-cbse  
 
-| S/N | Name | Registration Number |
-| --- | --- | --- |
-| 1 | DANIEL ELIAS | T24-03-10359 |
-| 2 | WITNESS JOSHUA | T24-03-16219 |
-| 3 | GEORGE MWALUKO | T24-03-20754 |
-| 4 | COLLIN AGABA | T24-03-13894 |
-| 5 | DOMINIC NAZARETH | T24-03-15493 |
+| S/N | Contributor |
+| --- | --- |
+| 1 | Collin Agaba |
+| 2 | Daniel Elias |
+| 3 | Witness Joshua |
+| 4 | George Mwaluko |
+| 5 | Dominic Nazareth |
 
 ---
 
