@@ -3,6 +3,7 @@ package com.udom.cp316.recruitment.service;
 import com.udom.cp316.recruitment.dto.JobDtos.CreateJobRequest;
 import com.udom.cp316.recruitment.dto.JobDtos.JobResponse;
 import com.udom.cp316.recruitment.entity.JobPosting;
+import com.udom.cp316.recruitment.repository.CandidateApplicationRepository;
 import com.udom.cp316.recruitment.repository.JobPostingRepository;
 import org.springframework.stereotype.Service;
 
@@ -13,9 +14,14 @@ import java.util.Locale;
 public class JobService {
 
     private final JobPostingRepository jobPostingRepository;
+    private final CandidateApplicationRepository applicationRepository;
 
-    public JobService(JobPostingRepository jobPostingRepository) {
+    public JobService(
+            JobPostingRepository jobPostingRepository,
+            CandidateApplicationRepository applicationRepository
+    ) {
         this.jobPostingRepository = jobPostingRepository;
+        this.applicationRepository = applicationRepository;
     }
 
     public List<JobResponse> getAllJobs() {
@@ -31,6 +37,28 @@ public class JobService {
 
     public JobResponse createJob(CreateJobRequest req) {
         JobPosting job = new JobPosting();
+        applyFields(job, req);
+        return JobResponse.from(jobPostingRepository.save(job));
+    }
+
+    public JobResponse updateJob(Long id, CreateJobRequest req) {
+        JobPosting job = getJobEntity(id);
+        applyFields(job, req);
+        return JobResponse.from(jobPostingRepository.save(job));
+    }
+
+    public void deleteJob(Long id) {
+        JobPosting job = getJobEntity(id);
+        long linkedApplications = applicationRepository.countByJobId(id);
+        if (linkedApplications > 0) {
+            throw new IllegalStateException(
+                    "Cannot delete job posting '" + job.getTitle() + "' because it has "
+                            + linkedApplications + " screened application(s).");
+        }
+        jobPostingRepository.delete(job);
+    }
+
+    private void applyFields(JobPosting job, CreateJobRequest req) {
         job.setTitle(req.title().trim());
         job.setDepartment(req.department().trim());
         job.setLocation(req.location().trim());
@@ -43,7 +71,6 @@ public class JobService {
         job.setRequiredEducation(edu);
         job.setRequiredEducationTier(resolveEducationTier(edu));
         job.setPreferredCertifications(req.preferredCertifications() == null ? "" : req.preferredCertifications().trim());
-        return JobResponse.from(jobPostingRepository.save(job));
     }
 
     private int resolveEducationTier(String education) {

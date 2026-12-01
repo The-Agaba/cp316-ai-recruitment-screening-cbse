@@ -9,6 +9,7 @@ import com.udom.cp316.recruitment.entity.CandidateApplication;
 import com.udom.cp316.recruitment.entity.JobPosting;
 import com.udom.cp316.recruitment.repository.CandidateApplicationRepository;
 import com.udom.cp316.recruitment.service.ResumeScreeningOrchestrator.ScreeningOutcome;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -64,6 +65,15 @@ public class ScreeningService {
         return applicationRepository.findByCandidateEmailIgnoreCaseOrderBySubmittedAtDesc(candidateEmail).stream()
                 .map(ApplicationResponse::from)
                 .toList();
+    }
+
+    public ApplicationResponse getApplicationById(Long id, String requesterEmail, boolean isRecruiter) {
+        CandidateApplication app = applicationRepository.findById(id)
+                .orElseThrow(() -> new IllegalArgumentException("Application not found with ID: " + id));
+        if (!isRecruiter && !app.getCandidateEmail().equalsIgnoreCase(requesterEmail)) {
+            throw new AccessDeniedException("Candidates may only access their own application records.");
+        }
+        return ApplicationResponse.from(app);
     }
 
     public StatusUpdateResponse updateStatus(Long applicationId, String statusStr) {

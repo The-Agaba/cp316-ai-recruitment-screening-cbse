@@ -10,6 +10,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -40,12 +41,20 @@ public class ApplicationController {
             @RequestParam("candidateName") String candidateName,
             @RequestParam("candidateEmail") String candidateEmail,
             @RequestParam(value = "sendEmail", defaultValue = "false") boolean sendEmail,
-            @RequestParam("file") MultipartFile file
+            @RequestParam("file") MultipartFile file,
+            Authentication authentication
     ) throws IOException {
+        boolean isRecruiter = isRecruiter(authentication);
+        // Enforce candidate email isolation: non-recruiters can only submit applications under their authenticated email
+        String effectiveEmail = isRecruiter ? candidateEmail : authentication.getName();
+        String effectiveName = (candidateName == null || candidateName.isBlank())
+                ? authentication.getName()
+                : candidateName;
+
         ScreeningResultResponse result = screeningService.screenResume(
                 jobId,
-                candidateName,
-                candidateEmail,
+                effectiveName,
+                effectiveEmail,
                 file.getBytes(),
                 file.getOriginalFilename(),
                 sendEmail
@@ -68,6 +77,16 @@ public class ApplicationController {
         return ResponseEntity.ok(screeningService.getCandidateApplications(principal.getName()));
     }
 
+    @GetMapping("/{id}")
+    public ResponseEntity<ApplicationResponse> getApplicationById(
+            @PathVariable Long id,
+            Authentication authentication
+    ) {
+        return ResponseEntity.ok(
+                screeningService.getApplicationById(id, authentication.getName(), isRecruiter(authentication))
+        );
+    }
+
     @PatchMapping("/{id}/status")
     @PreAuthorize("hasRole('RECRUITER')")
     public ResponseEntity<StatusUpdateResponse> updateStatus(
@@ -75,5 +94,10 @@ public class ApplicationController {
             @Valid @RequestBody StatusUpdateRequest request
     ) {
         return ResponseEntity.ok(screeningService.updateStatus(id, request.status()));
+    }
+
+    private boolean isRecruiter(Authentication authentication) {
+        return authentication != null && authentication.getAuthorities().stream()
+                .anyMatch(a -> "ROLE_RECRUITER".equals(a.getAuthority()));
     }
 }

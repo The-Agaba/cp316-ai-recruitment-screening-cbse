@@ -8,6 +8,7 @@ import com.udom.cp316.recruitment.entity.UserRole;
 import com.udom.cp316.recruitment.exception.AuthenticationFailureException;
 import com.udom.cp316.recruitment.repository.UserRepository;
 import com.udom.cp316.recruitment.security.JwtTokenProvider;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.AuthenticationException;
@@ -58,11 +59,17 @@ public class AuthService {
 
         UserRole role = UserRole.CANDIDATE;
         if (request.role() != null && !request.role().isBlank()) {
+            UserRole requestedRole;
             try {
-                role = UserRole.valueOf(request.role().trim().toUpperCase(Locale.ROOT));
+                requestedRole = UserRole.valueOf(request.role().trim().toUpperCase(Locale.ROOT));
             } catch (IllegalArgumentException ex) {
-                throw new IllegalArgumentException("Unsupported role '" + request.role() + "'. Use RECRUITER or CANDIDATE.");
+                throw new IllegalArgumentException("Unsupported role '" + request.role() + "'. Public registration supports CANDIDATE.");
             }
+            if (requestedRole == UserRole.RECRUITER) {
+                throw new AccessDeniedException(
+                        "Self-registration as RECRUITER is disabled. Register as CANDIDATE or sign in with a provisioned recruiter account.");
+            }
+            role = requestedRole;
         }
 
         User user = new User(

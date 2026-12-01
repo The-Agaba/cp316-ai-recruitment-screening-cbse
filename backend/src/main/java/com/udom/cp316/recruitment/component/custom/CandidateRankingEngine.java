@@ -15,7 +15,8 @@ import java.util.stream.Collectors;
 
 /**
  * Original Newly Developed Component (Group 5 - CP 316).
- * Implements deterministic multi-factor candidate scoring across:
+ * Deterministic rule-based / NLP-assisted recruiter decision-support engine.
+ * Weights total exactly 100.0 points:
  *   - Skills Match (50.0 max points)
  *   - Years of Experience (25.0 max points)
  *   - Education Level (15.0 max points)
@@ -31,7 +32,13 @@ public class CandidateRankingEngine implements CandidateRankingComponent {
 
     @Override
     public RankingResult rankCandidate(JobCriteria criteria, ExtractedCandidateSignals signals) {
-        Set<String> candidateSkillsLower = signals.skills().stream()
+        if (criteria == null || signals == null) {
+            throw new IllegalArgumentException("JobCriteria and ExtractedCandidateSignals must not be null.");
+        }
+
+        List<String> rawSkills = signals.skills() == null ? List.of() : signals.skills();
+        Set<String> candidateSkillsLower = rawSkills.stream()
+                .filter(s -> s != null && !s.isBlank())
                 .map(s -> s.toLowerCase(Locale.ROOT).trim())
                 .collect(Collectors.toCollection(LinkedHashSet::new));
 
@@ -65,35 +72,44 @@ public class CandidateRankingEngine implements CandidateRankingComponent {
 
         // Required skills account for 42 points, preferred skills up to 8 points (capped at 50)
         double skillsScore = preferred.isEmpty()
-                ? round2(requiredRatio * SKILLS_WEIGHT)
-                : round2(Math.min(SKILLS_WEIGHT, (requiredRatio * 42.0) + (preferredBonusRatio * 8.0)));
+                ? clampAndRound(requiredRatio * SKILLS_WEIGHT, SKILLS_WEIGHT)
+                : clampAndRound((requiredRatio * 42.0) + (preferredBonusRatio * 8.0), SKILLS_WEIGHT);
 
-        // Experience score (25 points)
+        // Experience score (25 points) with NaN/negative sanitization
+        double candidateYears = sanitizeNonNegative(signals.yearsOfExperience());
+        double targetYears = sanitizeNonNegative(criteria.minExperienceYears());
         double expScore;
-        if (criteria.minExperienceYears() <= 0) {
+        if (targetYears <= 0.0) {
             expScore = EXPERIENCE_WEIGHT;
         } else {
-            double ratio = Math.min(1.0, signals.yearsOfExperience() / criteria.minExperienceYears());
-            expScore = round2(ratio * EXPERIENCE_WEIGHT);
+            double ratio = Math.min(1.0, candidateYears / targetYears);
+            expScore = clampAndRound(ratio * EXPERIENCE_WEIGHT, EXPERIENCE_WEIGHT);
         }
 
-        // Education score (15 points)
+        // Education score (15 points); missing education defaults neutrally when unspecified
+        int candidateEduTier = Math.max(0, Math.min(4, signals.educationTier()));
+        int requiredEduTier = Math.max(0, Math.min(4, criteria.requiredEducationTier()));
         double eduScore;
-        if (criteria.requiredEducationTier() <= 0) {
-            eduScore = signals.educationTier() > 0 ? EDUCATION_WEIGHT : 10.0;
-        } else if (signals.educationTier() >= criteria.requiredEducationTier()) {
+        if (requiredEduTier <= 0) {
+            eduScore = candidateEduTier > 0 ? EDUCATION_WEIGHT : 10.0;
+        } else if (candidateEduTier >= requiredEduTier) {
             eduScore = EDUCATION_WEIGHT;
-        } else if (signals.educationTier() > 0) {
-            double ratio = (double) signals.educationTier() / criteria.requiredEducationTier();
-            eduScore = round2(ratio * EDUCATION_WEIGHT);
+        } else if (candidateEduTier > 0) {
+            double ratio = (double) candidateEduTier / requiredEduTier;
+            eduScore = clampAndRound(ratio * EDUCATION_WEIGHT, EDUCATION_WEIGHT);
         } else {
             eduScore = 0.0;
         }
 
         // Certifications score (10 points)
-        double certScore = computeCertificationScore(criteria.preferredCertifications(), signals.certifications());
+        List<String> candidateCerts = signals.certifications() == null ? List.of() : signals.certifications();
+        double certScore = clampAndRound(
+                computeCertificationScore(criteria.preferredCertifications(), candidateCerts),
+                CERTIFICATIONS_WEIGHT
+        );
 
-        double totalScore = round2(Math.min(100.0, skillsScore + expScore + eduScore + certScore));
+        // Total score equals exact sum of clamped sub-scores
+        double totalScore = clampAndRound(skillsScore + expScore + eduScore + certScore, 100.0);
 
         String recommendation;
         if (totalScore >= 72.0) {
@@ -104,13 +120,17 @@ public class CandidateRankingEngine implements CandidateRankingComponent {
             recommendation = "REJECT";
         }
 
+        String eduLabel = (signals.highestEducation() == null || signals.highestEducation().isBlank())
+                ? "Unspecified" : signals.highestEducation();
+
         String explanation = String.format(Locale.ROOT,
                 "Skills: %.1f/50 (%d/%d required matched), Experience: %.1f/25 (%.1f yrs vs %.1f yrs target), "
-                        + "Education: %.1f/15 (%s), Certifications: %.1f/10 (%d found).",
+                        + "Education: %.1f/15 (%s), Certifications: %.1f/10 (%d found). "
+                        + "Advisory rule-based NLP-assisted score for human recruiter review.",
                 skillsScore, required.size() - missingSkills.size(), required.size(),
-                expScore, signals.yearsOfExperience(), criteria.minExperienceYears(),
-                eduScore, signals.highestEducation(),
-                certScore, signals.certifications().size());
+                expScore, candidateYears, targetYears,
+                eduScore, eduLabel,
+                certScore, candidateCerts.size());
 
         return new RankingResult(
                 totalScore,
@@ -134,6 +154,7 @@ public class CandidateRankingEngine implements CandidateRankingComponent {
             return Math.min(CERTIFICATIONS_WEIGHT, candidateCerts.size() * 5.0);
         }
         Set<String> candidateLower = candidateCerts.stream()
+                .filter(c -> c != null && !c.isBlank())
                 .map(c -> c.toLowerCase(Locale.ROOT))
                 .collect(Collectors.toSet());
         long matched = cleanPreferred.stream()
@@ -141,9 +162,8 @@ public class CandidateRankingEngine implements CandidateRankingComponent {
                         || req.toLowerCase(Locale.ROOT).contains(c)))
                 .count();
         if (matched > 0) {
-            return round2(Math.min(CERTIFICATIONS_WEIGHT, 5.0 + ((double) matched / cleanPreferred.size()) * 5.0));
+            return Math.min(CERTIFICATIONS_WEIGHT, 5.0 + ((double) matched / cleanPreferred.size()) * 5.0);
         }
-        // Candidate has valid industry certifications even if not explicitly listed
         return 4.0;
     }
 
@@ -165,13 +185,24 @@ public class CandidateRankingEngine implements CandidateRankingComponent {
             return List.of();
         }
         return input.stream()
+                .filter(s -> s != null && !s.isBlank())
                 .map(String::trim)
-                .filter(s -> !s.isEmpty())
                 .distinct()
                 .toList();
     }
 
-    private double round2(double value) {
-        return Math.round(value * 100.0) / 100.0;
+    private double sanitizeNonNegative(double value) {
+        if (Double.isNaN(value) || Double.isInfinite(value) || value < 0.0) {
+            return 0.0;
+        }
+        return value;
+    }
+
+    private double clampAndRound(double value, double max) {
+        if (Double.isNaN(value) || Double.isInfinite(value)) {
+            return 0.0;
+        }
+        double clamped = Math.max(0.0, Math.min(max, value));
+        return Math.round(clamped * 100.0) / 100.0;
     }
 }

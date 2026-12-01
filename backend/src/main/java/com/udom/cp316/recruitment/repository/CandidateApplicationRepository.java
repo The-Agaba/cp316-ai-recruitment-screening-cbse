@@ -16,6 +16,8 @@ public interface CandidateApplicationRepository extends JpaRepository<CandidateA
 
     List<CandidateApplication> findByCandidateEmailIgnoreCaseOrderBySubmittedAtDesc(String candidateEmail);
 
+    long countByJobId(Long jobId);
+
     @Query("""
             SELECT a FROM CandidateApplication a
             WHERE (:jobId IS NULL OR a.job.id = :jobId)

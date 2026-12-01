@@ -80,7 +80,9 @@ public class OpenNlpSkillExtractorAdapter implements SkillExtractionComponent {
         Set<String> extractedSkills = new LinkedHashSet<>();
         Span[] skillSpans = skillNameFinder.find(tokens);
         for (Span span : skillSpans) {
-            String phrase = joinSpan(tokens, span);
+            String phrase = joinSpan(tokens, span)
+                    .replace(" / ", "/")
+                    .replace(" . ", ".");
             extractedSkills.add(SKILL_DISPLAY_NAMES.getOrDefault(phrase, capitalizePhrase(phrase)));
         }
         skillNameFinder.clearAdaptiveData();

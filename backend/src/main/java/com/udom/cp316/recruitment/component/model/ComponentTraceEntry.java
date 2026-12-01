@@ -1,7 +1,7 @@
 package com.udom.cp316.recruitment.component.model;
 
 /**
- * Trace record capturing each CBSE component invocation, interface, and composition pattern.
+ * Trace record capturing each CBSE component invocation, interface, input/output summary, and composition pattern.
  */
 public record ComponentTraceEntry(
         int stepOrder,
@@ -9,6 +9,8 @@ public record ComponentTraceEntry(
         String componentType,
         String interfaceInvoked,
         String compositionType,
+        String inputSummary,
+        String outputSummary,
         long durationMs,
         String status,
         String detail

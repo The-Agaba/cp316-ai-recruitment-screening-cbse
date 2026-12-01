@@ -34,6 +34,8 @@ public class PdfBoxExtractorAdapter implements PdfTextExtractorComponent {
                 throw new InvalidResumeFormatException("Uploaded PDF contains zero pages: " + safeName(filename));
             }
             PDFTextStripper stripper = new PDFTextStripper();
+            stripper.setStartPage(1);
+            stripper.setEndPage(Math.min(pages, 25));
             String rawText = stripper.getText(document);
             String cleaned = rawText == null ? "" : rawText.trim();
             boolean requiresOcr = cleaned.length() < MIN_DIGITAL_TEXT_THRESHOLD;

@@ -103,11 +103,13 @@ public class DemoController {
     }
 
     @GetMapping("/samples")
+    @PreAuthorize("hasRole('RECRUITER')")
     public ResponseEntity<List<SampleResumeDescriptor>> listSampleResumes() {
         return ResponseEntity.ok(SAMPLE_RESUMES);
     }
 
     @PostMapping("/samples/screen")
+    @PreAuthorize("hasRole('RECRUITER')")
     public ResponseEntity<ScreeningResultResponse> screenSampleResume(
             @RequestParam("sampleFilename") String sampleFilename,
             @RequestParam("jobId") Long jobId,

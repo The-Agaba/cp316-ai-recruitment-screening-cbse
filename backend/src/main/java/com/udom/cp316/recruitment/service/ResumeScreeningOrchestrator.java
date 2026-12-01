@@ -13,6 +13,7 @@ import com.udom.cp316.recruitment.component.model.RankingResult;
 import com.udom.cp316.recruitment.entity.ApplicationStatus;
 import com.udom.cp316.recruitment.entity.CandidateApplication;
 import com.udom.cp316.recruitment.entity.JobPosting;
+import com.udom.cp316.recruitment.exception.ComponentException;
 import com.udom.cp316.recruitment.exception.EmailDeliveryException;
 import com.udom.cp316.recruitment.exception.MissingResumeDataException;
 import com.udom.cp316.recruitment.repository.CandidateApplicationRepository;
@@ -65,10 +66,30 @@ public class ResumeScreeningOrchestrator {
     ) {
         List<ComponentTraceEntry> trace = new ArrayList<>();
         int step = 1;
+        String safeFile = (filename == null || filename.isBlank()) ? "resume.pdf" : filename;
+        int byteCount = pdfBytes == null ? 0 : pdfBytes.length;
 
         // 1. Sequential Step 1: Apache PDFBox text extraction
         long t1 = System.currentTimeMillis();
-        PdfExtractionResult pdfResult = pdfExtractor.extractText(pdfBytes, filename);
+        PdfExtractionResult pdfResult;
+        try {
+            pdfResult = pdfExtractor.extractText(pdfBytes, safeFile);
+        } catch (ComponentException ex) {
+            trace.add(new ComponentTraceEntry(
+                    step,
+                    "Apache PDFBox 3.0.3",
+                    "REUSED",
+                    "PdfTextExtractorComponent.extractText()",
+                    "Sequential",
+                    String.format("%s (%d bytes)", safeFile, byteCount),
+                    "Exception: " + ex.getErrorCode(),
+                    System.currentTimeMillis() - t1,
+                    "FAILED",
+                    ex.getMessage()
+            ));
+            ex.setComponentTrace(trace);
+            throw ex;
+        }
         long d1 = System.currentTimeMillis() - t1;
 
         String effectiveText = pdfResult.extractedText();
@@ -80,16 +101,36 @@ public class ResumeScreeningOrchestrator {
                 "REUSED",
                 "PdfTextExtractorComponent.extractText()",
                 "Sequential",
+                String.format("%s (%d bytes)", safeFile, byteCount),
+                String.format("%d page(s), %d embedded chars", pdfResult.pageCount(), effectiveText.length()),
                 d1,
                 "SUCCESS",
-                String.format("Parsed %d page(s); extracted %d chars; OCR fallback needed: %s",
-                        pdfResult.pageCount(), effectiveText.length(), pdfResult.requiresOcrFallback())
+                String.format("Parsed %d page(s); OCR fallback required: %s",
+                        pdfResult.pageCount(), pdfResult.requiresOcrFallback())
         ));
 
-        // 2. Conditional Hierarchical + Sequential Step: Render pages & invoke Tesseract OCR (Tess4J)
+        // 2. Conditional Step: Render pages & invoke Tesseract OCR (Tess4J) or record SKIPPED
         if (pdfResult.requiresOcrFallback()) {
             long tRender = System.currentTimeMillis();
-            List<BufferedImage> renderedImages = pdfExtractor.renderPagesAsImages(pdfBytes);
+            List<BufferedImage> renderedImages;
+            try {
+                renderedImages = pdfExtractor.renderPagesAsImages(pdfBytes);
+            } catch (ComponentException ex) {
+                trace.add(new ComponentTraceEntry(
+                        step,
+                        "Apache PDFBox 3.0.3",
+                        "REUSED",
+                        "PdfTextExtractorComponent.renderPagesAsImages()",
+                        "Sequential",
+                        String.format("%s (%d page(s))", safeFile, pdfResult.pageCount()),
+                        "Exception: " + ex.getErrorCode(),
+                        System.currentTimeMillis() - tRender,
+                        "FAILED",
+                        ex.getMessage()
+                ));
+                ex.setComponentTrace(trace);
+                throw ex;
+            }
             long dRender = System.currentTimeMillis() - tRender;
             trace.add(new ComponentTraceEntry(
                     step++,
@@ -97,13 +138,32 @@ public class ResumeScreeningOrchestrator {
                     "REUSED",
                     "PdfTextExtractorComponent.renderPagesAsImages()",
                     "Sequential",
+                    String.format("%s (%d page(s))", safeFile, pdfResult.pageCount()),
+                    String.format("%d RGB image(s) @ 220 DPI", renderedImages.size()),
                     dRender,
                     "SUCCESS",
                     String.format("Rendered %d scanned page image(s) at 220 DPI for OCR", renderedImages.size())
             ));
 
             long tOcr = System.currentTimeMillis();
-            effectiveText = ocrEngine.extractTextFromImages(renderedImages, filename);
+            try {
+                effectiveText = ocrEngine.extractTextFromImages(renderedImages, safeFile);
+            } catch (ComponentException ex) {
+                trace.add(new ComponentTraceEntry(
+                        step,
+                        "Tesseract OCR (Tess4J 5.13.0)",
+                        "REUSED",
+                        "OcrEngineComponent.extractTextFromImages()",
+                        "Sequential",
+                        String.format("%d rasterized image(s)", renderedImages.size()),
+                        "Exception: " + ex.getErrorCode(),
+                        System.currentTimeMillis() - tOcr,
+                        "FAILED",
+                        ex.getMessage()
+                ));
+                ex.setComponentTrace(trace);
+                throw ex;
+            }
             long dOcr = System.currentTimeMillis() - tOcr;
             extractionMethod = "TESSERACT_OCR";
 
@@ -113,20 +173,67 @@ public class ResumeScreeningOrchestrator {
                     "REUSED",
                     "OcrEngineComponent.extractTextFromImages()",
                     "Sequential",
+                    String.format("%d rasterized image(s)", renderedImages.size()),
+                    String.format("%d OCR characters", effectiveText.length()),
                     dOcr,
                     "SUCCESS",
-                    String.format("Extracted %d chars from scanned PDF via Tesseract OCR", effectiveText.length())
+                    String.format("Recovered %d chars from scanned PDF via Tesseract OCR", effectiveText.length())
+            ));
+        } else {
+            trace.add(new ComponentTraceEntry(
+                    step++,
+                    "Tesseract OCR (Tess4J 5.13.0)",
+                    "REUSED",
+                    "OcrEngineComponent.extractTextFromImages()",
+                    "Sequential",
+                    "Conditional check (embedded text >= 30 chars)",
+                    "Skipped (digital text layer present)",
+                    0,
+                    "SKIPPED",
+                    "Digital text extracted directly by Apache PDFBox; OCR fallback not needed."
             ));
         }
 
         if (effectiveText == null || effectiveText.trim().length() < 20) {
-            throw new MissingResumeDataException(
-                    "Resume '" + filename + "' produced insufficient readable text after PDF/OCR extraction.");
+            MissingResumeDataException missingEx = new MissingResumeDataException(
+                    "Resume '" + safeFile + "' produced insufficient readable text after PDF/OCR extraction.");
+            trace.add(new ComponentTraceEntry(
+                    step,
+                    "Apache OpenNLP 2.5.1",
+                    "REUSED",
+                    "SkillExtractionComponent.extractSignals()",
+                    "Sequential",
+                    String.format("%d chars", effectiveText == null ? 0 : effectiveText.trim().length()),
+                    "Exception: MISSING_RESUME_DATA",
+                    0,
+                    "FAILED",
+                    missingEx.getMessage()
+            ));
+            missingEx.setComponentTrace(trace);
+            throw missingEx;
         }
 
         // 3. Sequential Step: Apache OpenNLP skill, education, certification, and experience extraction
         long tNlp = System.currentTimeMillis();
-        ExtractedCandidateSignals signals = skillExtractor.extractSignals(effectiveText);
+        ExtractedCandidateSignals signals;
+        try {
+            signals = skillExtractor.extractSignals(effectiveText);
+        } catch (ComponentException ex) {
+            trace.add(new ComponentTraceEntry(
+                    step,
+                    "Apache OpenNLP 2.5.1",
+                    "REUSED",
+                    "SkillExtractionComponent.extractSignals()",
+                    "Sequential",
+                    String.format("%d chars of text", effectiveText.length()),
+                    "Exception: " + ex.getErrorCode(),
+                    System.currentTimeMillis() - tNlp,
+                    "FAILED",
+                    ex.getMessage()
+            ));
+            ex.setComponentTrace(trace);
+            throw ex;
+        }
         long dNlp = System.currentTimeMillis() - tNlp;
         trace.add(new ComponentTraceEntry(
                 step++,
@@ -134,14 +241,16 @@ public class ResumeScreeningOrchestrator {
                 "REUSED",
                 "SkillExtractionComponent.extractSignals()",
                 "Sequential",
+                String.format("%d chars of normalized resume text", effectiveText.length()),
+                String.format("%d skills, %.1f yrs exp, %s, %d certs",
+                        signals.skills().size(), signals.yearsOfExperience(),
+                        signals.highestEducation(), signals.certifications().size()),
                 dNlp,
                 "SUCCESS",
-                String.format("Skills=%s | Exp=%.1f yrs | Edu=%s | Certs=%d",
-                        signals.skills(), signals.yearsOfExperience(),
-                        signals.highestEducation(), signals.certifications().size())
+                String.format("Extracted skills=%s", signals.skills())
         ));
 
-        // 4. Hierarchical + Additive Step: Original Custom Candidate Ranking Engine
+        // 4. Hierarchical Step: Original Custom Candidate Ranking Engine
         JobCriteria criteria = toJobCriteria(job);
         long tRank = System.currentTimeMillis();
         RankingResult ranking = rankingEngine.rankCandidate(criteria, signals);
@@ -152,10 +261,11 @@ public class ResumeScreeningOrchestrator {
                 "CUSTOM",
                 "CandidateRankingComponent.rankCandidate()",
                 "Hierarchical",
+                String.format("Job '%s' + %d candidate skills", job.getTitle(), signals.skills().size()),
+                String.format("%.1f / 100 (%s)", ranking.totalScore(), ranking.recommendation()),
                 dRank,
                 "SUCCESS",
-                String.format("Composite Score=%.1f/100 (%s) | %s",
-                        ranking.totalScore(), ranking.recommendation(), ranking.explanation())
+                ranking.explanation()
         ));
 
         // 5. Persistence Step: Spring Data JPA (H2 PostgreSQL-mode / PostgreSQL 16)
@@ -164,7 +274,7 @@ public class ResumeScreeningOrchestrator {
         app.setJob(job);
         app.setCandidateName(candidateName);
         app.setCandidateEmail(candidateEmail);
-        app.setResumeFilename(filename);
+        app.setResumeFilename(safeFile);
         app.setExtractionMethod(extractionMethod);
         app.setPageCount(pdfResult.pageCount());
         app.setExtractedSkills(String.join(", ", signals.skills()));
@@ -183,7 +293,30 @@ public class ResumeScreeningOrchestrator {
         app.setStatus(ApplicationStatus.SCREENED);
         app.setResumeExcerpt(signals.summaryExcerpt());
 
-        // 6. Optional Notification Step: Spring Mail (with graceful degradation on SMTP failure)
+        if (sendInitialEmail) {
+            app.setNotificationStatus("PENDING");
+            app.setNotificationDetail("Dispatching screening confirmation email.");
+        } else {
+            app.setNotificationStatus("SKIPPED");
+            app.setNotificationDetail("Initial notification not requested during screening.");
+        }
+
+        CandidateApplication saved = applicationRepository.save(app);
+        long dDb = System.currentTimeMillis() - tDb;
+        trace.add(new ComponentTraceEntry(
+                step++,
+                "Spring Data JPA (PostgreSQL/H2)",
+                "REUSED",
+                "CandidateApplicationRepository.save()",
+                "Hierarchical",
+                String.format("CandidateApplication for %s", candidateEmail),
+                String.format("Persisted record ID=%d", saved.getId()),
+                dDb,
+                "SUCCESS",
+                "Stored scored application and extracted signals in relational database."
+        ));
+
+        // 6. Additive Step: Spring Mail (with graceful degradation on SMTP failure)
         if (sendInitialEmail) {
             long tMail = System.currentTimeMillis();
             try {
@@ -196,50 +329,53 @@ public class ResumeScreeningOrchestrator {
                         ranking.explanation()
                 );
                 long dMail = System.currentTimeMillis() - tMail;
-                app.setNotificationStatus("SENT");
-                app.setNotificationDetail("Screening confirmation email sent via SMTP.");
+                saved.setNotificationStatus("SENT");
+                saved.setNotificationDetail("Screening confirmation email sent via SMTP.");
+                saved = applicationRepository.save(saved);
                 trace.add(new ComponentTraceEntry(
-                        step++,
+                        step,
                         "Spring Mail (SMTP)",
                         "REUSED",
                         "EmailNotificationComponent.sendStatusNotification()",
                         "Additive",
+                        String.format("Recipient=%s, Status=SCREENED", candidateEmail),
+                        "MIME email delivered to SMTP relay",
                         dMail,
                         "SUCCESS",
                         "Sent screening confirmation to " + candidateEmail
                 ));
             } catch (EmailDeliveryException ex) {
                 long dMail = System.currentTimeMillis() - tMail;
-                app.setNotificationStatus("FAILED");
-                app.setNotificationDetail(ex.getMessage());
+                saved.setNotificationStatus("FAILED");
+                saved.setNotificationDetail(ex.getMessage());
+                saved = applicationRepository.save(saved);
                 trace.add(new ComponentTraceEntry(
-                        step++,
+                        step,
                         "Spring Mail (SMTP)",
                         "REUSED",
                         "EmailNotificationComponent.sendStatusNotification()",
                         "Additive",
+                        String.format("Recipient=%s, Status=SCREENED", candidateEmail),
+                        "Recoverable failure: " + ex.getErrorCode(),
                         dMail,
                         "DEGRADED_FAILURE",
-                        "Graceful degradation: application persisted despite SMTP error: " + ex.getMessage()
+                        "Graceful degradation: application persisted safely despite SMTP error: " + ex.getMessage()
                 ));
             }
         } else {
-            app.setNotificationStatus("SKIPPED");
-            app.setNotificationDetail("Initial notification not requested during screening.");
+            trace.add(new ComponentTraceEntry(
+                    step,
+                    "Spring Mail (SMTP)",
+                    "REUSED",
+                    "EmailNotificationComponent.sendStatusNotification()",
+                    "Additive",
+                    "sendEmail=false",
+                    "Skipped by recruiter option",
+                    0,
+                    "SKIPPED",
+                    "Notification can be triggered later when shortlisting or rejecting."
+            ));
         }
-
-        CandidateApplication saved = applicationRepository.save(app);
-        long dDb = System.currentTimeMillis() - tDb;
-        trace.add(new ComponentTraceEntry(
-                step,
-                "Spring Data JPA (PostgreSQL/H2)",
-                "REUSED",
-                "CandidateApplicationRepository.save()",
-                "Hierarchical",
-                dDb,
-                "SUCCESS",
-                "Persisted application ID=" + saved.getId()
-        ));
 
         return new ScreeningOutcome(saved, trace);
     }
@@ -266,7 +402,9 @@ public class ResumeScreeningOrchestrator {
                     "Spring Mail (SMTP)",
                     "REUSED",
                     "EmailNotificationComponent.sendStatusNotification()",
-                    "Hierarchical",
+                    "Additive",
+                    String.format("Recipient=%s, Status=%s", application.getCandidateEmail(), newStatus),
+                    "MIME email delivered via SMTP",
                     dMail,
                     "SUCCESS",
                     "Dispatched " + newStatus + " notification email via SMTP"
@@ -280,7 +418,9 @@ public class ResumeScreeningOrchestrator {
                     "Spring Mail (SMTP)",
                     "REUSED",
                     "EmailNotificationComponent.sendStatusNotification()",
-                    "Hierarchical",
+                    "Additive",
+                    String.format("Recipient=%s, Status=%s", application.getCandidateEmail(), newStatus),
+                    "Recoverable failure: " + ex.getErrorCode(),
                     dMail,
                     "DEGRADED_FAILURE",
                     "Status updated in DB; email delivery failed safely: " + ex.getMessage()
@@ -296,9 +436,11 @@ public class ResumeScreeningOrchestrator {
                 "REUSED",
                 "CandidateApplicationRepository.save()",
                 "Sequential",
+                String.format("Application ID=%d, Status=%s", application.getId(), newStatus),
+                String.format("Updated record ID=%d", application.getId()),
                 dDb,
                 "SUCCESS",
-                "Updated application ID=" + application.getId() + " status=" + newStatus
+                "Persisted updated status=" + newStatus + " and notificationStatus=" + application.getNotificationStatus()
         ));
 
         return trace;
