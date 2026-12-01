@@ -1,0 +1,38 @@
+:root {
+  --udom-navy: #0f2a4a;
+  --udom-accent: #1d5fa7;
+  --udom-teal: #0d9488;
+}
+
+body {
+  font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+  background-color: #f4f6f9;
+  color: #1e293b;
+}
+
+.udom-navbar {
+  background: linear-gradient(135deg, #0f2a4a 0%, #1b4372 100%);
+}
+
+.trace-step-card {
+  border-left: 4px solid #1d5fa7;
+  transition: transform 0.15s ease;
+}
+
+.trace-step-card.custom-comp {
+  border-left-color: #0d9488;
+}
+
+.trace-step-card.failed-comp {
+  border-left-color: #dc3545;
+}
+
+.score-pill {
+  font-variant-numeric: tabular-nums;
+  min-width: 64px;
+}
+
+.card-shadow {
+  box-shadow: 0 2px 10px rgba(15, 42, 74, 0.06);
+  border: 1px solid #e2e8f0;
+}

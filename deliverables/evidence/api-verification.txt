@@ -1,0 +1,17 @@
+﻿=== 1. COMPONENT REGISTRY PROBE ===
+Project: AI-Assisted Recruitment Screening System | Group: Group 5 | Components: 8
+=== 2. AUTHENTICATION (SPRING SECURITY + JWT) ===
+Logged in: recruiter@udom.ac.tz | Role: RECRUITER | Token length: 271
+=== 3. JOB POSTINGS ===
+Found 3 jobs. Target Job ID=3 Title=Cloud & DevOps Systems Engineer
+=== 4. DIGITAL PDF SCREENING (PDFBOX + OPENNLP + RANKING ENGINE) ===
+Candidate: Alice Mwita (Senior Digital PDF) | Method: PDFBOX_TEXT | Score: 92.17 | Recommendation: SHORTLIST
+Skills: Java, Spring Boot, Spring Security, Hibernate, JPA, Microservices, PostgreSQL, MySQL, Redis, Docker, Kubernetes, AWS, Terraform, REST APIs, CI / CD, JUnit, Maven, Git, Linux, CI/CD
+=== 5. SCANNED IMAGE-ONLY PDF SCREENING (PDFBOX -> TESSERACT OCR -> OPENNLP) ===
+Candidate: Carol Kiluvia (Scanned Image-Only PDF -> OCR) | Method: TESSERACT_OCR | Score: 53.67 | Recommendation: REVIEW
+Skills: Java, Spring Boot, React, TypeScript, Bootstrap, SQL, PostgreSQL, Docker, Git, Azure
+=== 6. SHORTLIST & SPRING MAIL SMTP DELIVERY (GREENMAIL) ===
+Status: SHORTLISTED | MailStatus: SENT | CapturedEmails: 1
+Latest Email To: alice.mwita@example.com | Subject: [UDOM Recruitment Screening] Application Update: Cloud & DevOps Systems Engineer (SHORTLISTED)
+=== 7. EXCEPTION HANDLING (INVALID RESUME FORMAT) ===
+HTTP Status: 400 | Payload: {"timestamp":"2026-12-01T13:04:46.214656800Z","status":400,"error":"Bad Request","errorCode":"INVALID_RESUME_FORMAT","component":"Apache PDFBox","message":"Unsupported file format for 'invalid_corrupt_resume.txt'. Only valid PDF files are accepted.","path":"/api/demo/samples/screen"}
