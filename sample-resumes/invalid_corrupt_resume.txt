@@ -1,0 +1,4 @@
+This is NOT a valid PDF file.
+Candidate Name: Invalid Format Test
+Skills: Java, Spring Boot
+Purpose: Triggers InvalidResumeFormatException in Apache PDFBox adapter during Task 5 exception handling demo.

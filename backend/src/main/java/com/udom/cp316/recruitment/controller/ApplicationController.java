@@ -1,0 +1,79 @@
+package com.udom.cp316.recruitment.controller;
+
+import com.udom.cp316.recruitment.dto.ApplicationDtos.ApplicationResponse;
+import com.udom.cp316.recruitment.dto.ApplicationDtos.ScreeningResultResponse;
+import com.udom.cp316.recruitment.dto.ApplicationDtos.StatusUpdateRequest;
+import com.udom.cp316.recruitment.dto.ApplicationDtos.StatusUpdateResponse;
+import com.udom.cp316.recruitment.service.ScreeningService;
+import jakarta.validation.Valid;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.multipart.MultipartFile;
+
+import java.io.IOException;
+import java.security.Principal;
+import java.util.List;
+
+@RestController
+@RequestMapping("/api/applications")
+public class ApplicationController {
+
+    private final ScreeningService screeningService;
+
+    public ApplicationController(ScreeningService screeningService) {
+        this.screeningService = screeningService;
+    }
+
+    @PostMapping(value = "/screen", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public ResponseEntity<ScreeningResultResponse> screenUploadedResume(
+            @RequestParam("jobId") Long jobId,
+            @RequestParam("candidateName") String candidateName,
+            @RequestParam("candidateEmail") String candidateEmail,
+            @RequestParam(value = "sendEmail", defaultValue = "false") boolean sendEmail,
+            @RequestParam("file") MultipartFile file
+    ) throws IOException {
+        ScreeningResultResponse result = screeningService.screenResume(
+                jobId,
+                candidateName,
+                candidateEmail,
+                file.getBytes(),
+                file.getOriginalFilename(),
+                sendEmail
+        );
+        return ResponseEntity.status(HttpStatus.CREATED).body(result);
+    }
+
+    @GetMapping
+    @PreAuthorize("hasRole('RECRUITER')")
+    public ResponseEntity<List<ApplicationResponse>> searchRankedApplications(
+            @RequestParam(value = "jobId", required = false) Long jobId,
+            @RequestParam(value = "status", required = false) String status,
+            @RequestParam(value = "query", required = false) String query
+    ) {
+        return ResponseEntity.ok(screeningService.searchApplications(jobId, status, query));
+    }
+
+    @GetMapping("/my")
+    public ResponseEntity<List<ApplicationResponse>> myApplications(Principal principal) {
+        return ResponseEntity.ok(screeningService.getCandidateApplications(principal.getName()));
+    }
+
+    @PatchMapping("/{id}/status")
+    @PreAuthorize("hasRole('RECRUITER')")
+    public ResponseEntity<StatusUpdateResponse> updateStatus(
+            @PathVariable Long id,
+            @Valid @RequestBody StatusUpdateRequest request
+    ) {
+        return ResponseEntity.ok(screeningService.updateStatus(id, request.status()));
+    }
+}
