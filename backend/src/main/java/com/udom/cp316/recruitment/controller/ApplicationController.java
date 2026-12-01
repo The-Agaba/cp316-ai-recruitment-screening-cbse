@@ -2,6 +2,7 @@ package com.udom.cp316.recruitment.controller;
 
 import com.udom.cp316.recruitment.dto.ApplicationDtos.ApplicationResponse;
 import com.udom.cp316.recruitment.dto.ApplicationDtos.CandidateDirectoryEntry;
+import com.udom.cp316.recruitment.dto.ApplicationDtos.JobCandidateReviewOption;
 import com.udom.cp316.recruitment.dto.ApplicationDtos.ScreeningResultResponse;
 import com.udom.cp316.recruitment.dto.ApplicationDtos.StatusUpdateRequest;
 import com.udom.cp316.recruitment.dto.ApplicationDtos.StatusUpdateResponse;
@@ -86,6 +87,14 @@ public class ApplicationController {
     @PreAuthorize("hasRole('RECRUITER')")
     public ResponseEntity<List<CandidateDirectoryEntry>> listCandidateDirectory() {
         return ResponseEntity.ok(screeningService.listCandidateDirectory());
+    }
+
+    @GetMapping("/review-options")
+    @PreAuthorize("hasRole('RECRUITER')")
+    public ResponseEntity<List<JobCandidateReviewOption>> listReviewOptionsByJob(
+            @RequestParam("jobId") Long jobId
+    ) {
+        return ResponseEntity.ok(screeningService.listReviewOptionsByJob(jobId));
     }
 
     @GetMapping("/{id}")

@@ -3,6 +3,8 @@ package com.udom.cp316.recruitment.service;
 import com.udom.cp316.recruitment.component.model.ComponentTraceEntry;
 import com.udom.cp316.recruitment.dto.ApplicationDtos.ApplicationResponse;
 import com.udom.cp316.recruitment.dto.ApplicationDtos.CandidateDirectoryEntry;
+import com.udom.cp316.recruitment.dto.ApplicationDtos.JobCandidateReviewOption;
+import com.udom.cp316.recruitment.dto.ApplicationDtos.ResumeDocumentOption;
 import com.udom.cp316.recruitment.dto.ApplicationDtos.ScreeningResultResponse;
 import com.udom.cp316.recruitment.dto.ApplicationDtos.StatusUpdateResponse;
 import com.udom.cp316.recruitment.entity.ApplicationStatus;
@@ -19,6 +21,7 @@ import org.springframework.stereotype.Service;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -156,6 +159,32 @@ public class ScreeningService {
         return directory.values().stream()
                 .sorted(Comparator.comparing(CandidateDirectoryEntry::fullName, String.CASE_INSENSITIVE_ORDER))
                 .toList();
+    }
+
+    public List<JobCandidateReviewOption> listReviewOptionsByJob(Long jobId) {
+        jobService.getJobEntity(jobId);
+        Map<String, List<CandidateApplication>> grouped = new LinkedHashMap<>();
+        for (CandidateApplication app : applicationRepository.findByJobIdOrderByTotalScoreDescSubmittedAtDesc(jobId)) {
+            if (app.getCandidateEmail() == null) {
+                continue;
+            }
+            String key = app.getCandidateEmail().trim().toLowerCase(Locale.ROOT);
+            grouped.computeIfAbsent(key, ignored -> new ArrayList<>()).add(app);
+        }
+
+        List<JobCandidateReviewOption> options = new ArrayList<>();
+        for (List<CandidateApplication> candidateApps : grouped.values()) {
+            CandidateApplication primary = candidateApps.get(0);
+            List<ResumeDocumentOption> docs = candidateApps.stream()
+                    .map(ResumeDocumentOption::from)
+                    .toList();
+            options.add(new JobCandidateReviewOption(
+                    primary.getCandidateName().trim(),
+                    primary.getCandidateEmail().trim(),
+                    docs
+            ));
+        }
+        return options;
     }
 
     public StatusUpdateResponse updateStatus(Long applicationId, String statusStr) {

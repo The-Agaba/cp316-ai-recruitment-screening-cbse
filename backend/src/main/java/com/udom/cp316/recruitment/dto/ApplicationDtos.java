@@ -104,6 +104,35 @@ public final class ApplicationDtos {
     ) {
     }
 
+    public record ResumeDocumentOption(
+            Long applicationId,
+            String resumeFilename,
+            int pageCount,
+            double totalScore,
+            String status,
+            String submissionSource,
+            String submittedAt
+    ) {
+        public static ResumeDocumentOption from(CandidateApplication app) {
+            return new ResumeDocumentOption(
+                    app.getId(),
+                    app.getResumeFilename(),
+                    app.getPageCount(),
+                    app.getTotalScore(),
+                    app.getStatus().name(),
+                    app.getSubmissionSource(),
+                    app.getSubmittedAt().toString()
+            );
+        }
+    }
+
+    public record JobCandidateReviewOption(
+            String candidateName,
+            String candidateEmail,
+            List<ResumeDocumentOption> documents
+    ) {
+    }
+
     public record StatusUpdateResponse(
             ApplicationResponse application,
             List<ComponentTraceEntry> componentTrace

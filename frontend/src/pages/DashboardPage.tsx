@@ -34,7 +34,7 @@ import axios from 'axios';
 import { applicationsApi, jobsApi, type CandidateDirectoryEntry } from '../api';
 import CandidateCombobox from '../components/CandidateCombobox';
 import CandidateDetailModal from '../components/CandidateDetailModal';
-import type { AuthUser, CandidateApplication, JobPosting } from '../types';
+import type { AuthUser, CandidateApplication, JobCandidateReviewOption, JobPosting } from '../types';
 
 interface DashboardPageProps {
   user: AuthUser;
@@ -87,6 +87,10 @@ export default function DashboardPage({ user, onLogout }: DashboardPageProps) {
 
   const [showScreenModal, setShowScreenModal] = useState(false);
   const [showReviewModal, setShowReviewModal] = useState(false);
+  const [reviewJobId, setReviewJobId] = useState<number>(0);
+  const [reviewOptions, setReviewOptions] = useState<JobCandidateReviewOption[]>([]);
+  const [reviewLoading, setReviewLoading] = useState(false);
+  const [reviewCandidateEmail, setReviewCandidateEmail] = useState<string>('');
   const [reviewAppId, setReviewAppId] = useState<number>(0);
   const [showJobModal, setShowJobModal] = useState(false);
   const [editingJobId, setEditingJobId] = useState<number | null>(null);
@@ -150,6 +154,40 @@ export default function DashboardPage({ user, onLogout }: DashboardPageProps) {
   useEffect(() => {
     loadApplications();
   }, [loadApplications]);
+
+  useEffect(() => {
+    if (!showReviewModal || reviewJobId <= 0) return;
+    let active = true;
+    setReviewLoading(true);
+    applicationsApi
+      .reviewOptionsByJob(reviewJobId)
+      .then((options) => {
+        if (!active) return;
+        setReviewOptions(options);
+        if (options.length > 0) {
+          const matchedCandidate =
+            options.find((o) => o.candidateEmail.toLowerCase() === reviewCandidateEmail.toLowerCase()) ?? options[0];
+          setReviewCandidateEmail(matchedCandidate.candidateEmail);
+          setReviewAppId(matchedCandidate.documents[0]?.applicationId ?? 0);
+        } else {
+          setReviewCandidateEmail('');
+          setReviewAppId(0);
+        }
+      })
+      .catch(() => {
+        if (active) {
+          setReviewOptions([]);
+          setReviewCandidateEmail('');
+          setReviewAppId(0);
+        }
+      })
+      .finally(() => {
+        if (active) setReviewLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [showReviewModal, reviewJobId]);
 
   const handleApiError = (err: unknown, fallbackTitle: string) => {
     if (axios.isAxiosError(err) && err.response?.data) {
@@ -482,9 +520,12 @@ export default function DashboardPage({ user, onLogout }: DashboardPageProps) {
       {/* Purposive Screen Tab View */}
       {activeTab === 'screen' && (
         <Card className="card-shadow">
-          <Card.Header className="fw-semibold d-flex justify-content-between align-items-center">
-            <span className="d-flex align-items-center gap-2">
+          <Card.Header className="fw-semibold d-flex justify-content-between align-items-center flex-wrap gap-2">
+            <span className="d-flex align-items-center gap-2 flex-wrap">
               <Upload size={17} className="text-primary" /> Screen New Resume
+              <span className="badge-recruiter-upload">
+                <ShieldAlert size={11} /> Tagged: Added by Recruiter
+              </span>
             </span>
             <Button variant="outline-secondary" size="sm" onClick={() => setSearchParams({})}>
               Back to Pipeline
@@ -684,11 +725,8 @@ export default function DashboardPage({ user, onLogout }: DashboardPageProps) {
                   className="btn-brand"
                   size="sm"
                   onClick={() => {
-                    if (applications.length > 0) {
-                      setReviewAppId((prev) =>
-                        prev > 0 && applications.some((a) => a.id === prev) ? prev : applications[0].id
-                      );
-                    }
+                    const targetJob = selectedJobId > 0 ? selectedJobId : (jobs[0]?.id ?? 0);
+                    setReviewJobId(targetJob);
                     setShowReviewModal(true);
                   }}
                 >
@@ -955,7 +993,7 @@ export default function DashboardPage({ user, onLogout }: DashboardPageProps) {
         onStatusChange={(app, nextStatus) => setStatusConfirmTarget({ app, nextStatus })}
       />
 
-      {/* Review Uploaded Resumes Modal (Select Candidate -> Open Dedicated Full Resume Reader) */}
+      {/* Review Uploaded Resumes Modal (Target Job -> Candidate Applied for Job -> Document(s) -> Open Resume to Review) */}
       <Modal show={showReviewModal} onHide={() => setShowReviewModal(false)} centered>
         <Modal.Header closeButton>
           <Modal.Title className="fs-6 fw-semibold d-flex align-items-center gap-2">
@@ -963,66 +1001,148 @@ export default function DashboardPage({ user, onLogout }: DashboardPageProps) {
           </Modal.Title>
         </Modal.Header>
         <Modal.Body>
-          {applications.length === 0 ? (
-            <div className="text-muted small py-2">
-              No uploaded resumes are available under the current filter.
-            </div>
-          ) : (
-            <div className="d-flex flex-column gap-3">
-              <Form.Group controlId="review-candidate-select">
-                <Form.Label className="small fw-semibold">Select Candidate Resume to Read in Full</Form.Label>
-                <Form.Select
-                  name="reviewCandidateId"
-                  value={reviewAppId}
-                  onChange={(e) => setReviewAppId(Number(e.target.value))}
-                >
-                  {applications.map((item) => (
-                    <option key={item.id} value={item.id}>
-                      {item.candidateName} - {item.jobTitle} ({item.totalScore.toFixed(1)}%)
-                    </option>
-                  ))}
-                </Form.Select>
-              </Form.Group>
+          {(() => {
+            const chosenCandidate =
+              reviewOptions.find(
+                (opt) => opt.candidateEmail.toLowerCase() === reviewCandidateEmail.toLowerCase()
+              ) ?? reviewOptions[0];
+            const docs = chosenCandidate?.documents ?? [];
+            const activeDoc = docs.find((d) => d.applicationId === reviewAppId) ?? docs[0];
 
-              {(() => {
-                const chosen = applications.find((a) => a.id === reviewAppId) ?? applications[0];
-                if (!chosen) return null;
-                return (
-                  <div className="criteria-box p-3 small">
-                    <div className="d-flex justify-content-between align-items-center flex-wrap gap-1 mb-1">
-                      <span className="fw-bold">{chosen.candidateName}</span>
-                      {chosen.submissionSource === 'RECRUITER' && (
-                        <span className="badge-recruiter-upload">
-                          <ShieldAlert size={10} /> Added by Recruiter
-                        </span>
-                      )}
-                    </div>
-                    <div className="text-muted mb-1">{chosen.candidateEmail}</div>
-                    <div>
-                      <strong>Document:</strong> <span className="ts-mono">{chosen.resumeFilename}</span> ({chosen.pageCount} pg)
-                    </div>
+            return (
+              <div className="d-flex flex-column gap-3">
+                <Form.Group controlId="review-job-select">
+                  <Form.Label className="small fw-semibold">Target Job Position</Form.Label>
+                  <Form.Select
+                    name="reviewJobId"
+                    value={reviewJobId}
+                    onChange={(e) => setReviewJobId(Number(e.target.value))}
+                  >
+                    {jobs.map((job) => (
+                      <option key={job.id} value={job.id}>
+                        {job.title} ({job.location})
+                      </option>
+                    ))}
+                  </Form.Select>
+                </Form.Group>
+
+                {reviewLoading ? (
+                  <div className="text-muted small py-2">
+                    <Spinner animation="border" size="sm" className="me-2" />
+                    Loading applicants for this role...
                   </div>
-                );
-              })()}
-            </div>
-          )}
+                ) : reviewOptions.length === 0 ? (
+                  <div className="criteria-box rounded p-3 text-muted small">
+                    No candidates have applied under this job position yet.
+                  </div>
+                ) : (
+                  <>
+                    <Form.Group controlId="review-candidate-select">
+                      <Form.Label className="small fw-semibold">
+                        Candidate (Applied Under Role)
+                      </Form.Label>
+                      <Form.Select
+                        name="reviewCandidateEmail"
+                        value={chosenCandidate?.candidateEmail ?? ''}
+                        onChange={(e) => {
+                          const email = e.target.value;
+                          setReviewCandidateEmail(email);
+                          const match = reviewOptions.find(
+                            (opt) => opt.candidateEmail.toLowerCase() === email.toLowerCase()
+                          );
+                          setReviewAppId(match?.documents[0]?.applicationId ?? 0);
+                        }}
+                      >
+                        {reviewOptions.map((opt) => (
+                          <option key={opt.candidateEmail} value={opt.candidateEmail}>
+                            {opt.candidateName} ({opt.candidateEmail})
+                            {opt.documents.length > 1 ? ` - ${opt.documents.length} files` : ''}
+                          </option>
+                        ))}
+                      </Form.Select>
+                    </Form.Group>
+
+                    <Form.Group controlId="review-document-select">
+                      <Form.Label className="small fw-semibold">
+                        {docs.length > 1
+                          ? `Uploaded Resume Documents (${docs.length})`
+                          : 'Uploaded Resume Document'}
+                      </Form.Label>
+
+                      {docs.length > 1 ? (
+                        <Form.Select
+                          name="reviewDocumentId"
+                          value={activeDoc?.applicationId ?? 0}
+                          onChange={(e) => setReviewAppId(Number(e.target.value))}
+                        >
+                          {docs.map((doc) => (
+                            <option key={doc.applicationId} value={doc.applicationId}>
+                              {doc.resumeFilename} ({doc.pageCount} pg | {doc.totalScore.toFixed(1)}%
+                              {doc.submissionSource === 'RECRUITER' ? ' | Added by Recruiter' : ''})
+                            </option>
+                          ))}
+                        </Form.Select>
+                      ) : (
+                        activeDoc && (
+                          <div className="criteria-box rounded p-2 px-3 small d-flex align-items-center justify-content-between flex-wrap gap-2">
+                            <span className="ts-mono fw-semibold">{activeDoc.resumeFilename}</span>
+                            <span className="text-muted">({activeDoc.pageCount} pg)</span>
+                          </div>
+                        )
+                      )}
+                    </Form.Group>
+
+                    {activeDoc && (
+                      <div className="criteria-box rounded p-3 small">
+                        <div className="d-flex justify-content-between align-items-center flex-wrap gap-1 mb-1">
+                          <span className="fw-bold">{chosenCandidate?.candidateName}</span>
+                          <div className="d-flex align-items-center gap-1 flex-wrap">
+                            {activeDoc.submissionSource === 'RECRUITER' && (
+                              <span className="badge-recruiter-upload">
+                                <ShieldAlert size={10} /> Added by Recruiter
+                              </span>
+                            )}
+                            <Badge
+                              bg={
+                                activeDoc.status === 'SHORTLISTED'
+                                  ? 'success'
+                                  : activeDoc.status === 'REJECTED'
+                                    ? 'danger'
+                                    : 'primary'
+                              }
+                            >
+                              {activeDoc.status} ({activeDoc.totalScore.toFixed(1)}%)
+                            </Badge>
+                          </div>
+                        </div>
+                        <div className="text-muted mb-1">{chosenCandidate?.candidateEmail}</div>
+                        <div>
+                          <strong>Selected File:</strong>{' '}
+                          <span className="ts-mono">{activeDoc.resumeFilename}</span> ({activeDoc.pageCount} pg)
+                        </div>
+                      </div>
+                    )}
+                  </>
+                )}
+              </div>
+            );
+          })()}
         </Modal.Body>
         <Modal.Footer>
           <Button variant="secondary" onClick={() => setShowReviewModal(false)}>
-            Close
+            Cancel
           </Button>
           <Button
             className="btn-brand"
-            disabled={applications.length === 0}
+            disabled={reviewLoading || reviewAppId <= 0}
             onClick={() => {
-              const targetId = reviewAppId > 0 ? reviewAppId : applications[0]?.id;
-              if (targetId) {
+              if (reviewAppId > 0) {
                 setShowReviewModal(false);
-                navigate(`/resumes/${targetId}`);
+                navigate(`/resumes/${reviewAppId}`);
               }
             }}
           >
-            <Eye size={14} className="me-1" /> View Full Resume
+            <Eye size={14} className="me-1" /> Open Resume to Review
           </Button>
         </Modal.Footer>
       </Modal>

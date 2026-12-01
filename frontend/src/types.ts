@@ -57,3 +57,19 @@ export interface ScreeningResultResponse {
 export interface StatusUpdateResponse {
   application: CandidateApplication;
 }
+
+export interface ResumeDocumentOption {
+  applicationId: number;
+  resumeFilename: string;
+  pageCount: number;
+  totalScore: number;
+  status: 'SCREENED' | 'SHORTLISTED' | 'REJECTED';
+  submissionSource?: 'RECRUITER' | 'CANDIDATE';
+  submittedAt: string;
+}
+
+export interface JobCandidateReviewOption {
+  candidateName: string;
+  candidateEmail: string;
+  documents: ResumeDocumentOption[];
+}

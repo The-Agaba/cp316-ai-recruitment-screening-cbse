@@ -2,6 +2,7 @@ import axios from 'axios';
 import type {
   AuthUser,
   CandidateApplication,
+  JobCandidateReviewOption,
   JobPosting,
   ScreeningResultResponse,
   StatusUpdateResponse,
@@ -86,6 +87,12 @@ export const applicationsApi = {
   },
   listCandidates: async (): Promise<CandidateDirectoryEntry[]> => {
     const { data } = await api.get<CandidateDirectoryEntry[]>('/applications/candidates');
+    return data;
+  },
+  reviewOptionsByJob: async (jobId: number): Promise<JobCandidateReviewOption[]> => {
+    const { data } = await api.get<JobCandidateReviewOption[]>('/applications/review-options', {
+      params: { jobId },
+    });
     return data;
   },
   downloadResume: async (id: number, filename: string): Promise<void> => {

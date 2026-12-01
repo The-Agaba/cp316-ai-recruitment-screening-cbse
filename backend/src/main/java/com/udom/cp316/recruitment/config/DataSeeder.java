@@ -218,7 +218,7 @@ public class DataSeeder implements CommandLineRunner {
         Set<String> existingPairs = new HashSet<>();
         for (CandidateApplication app : applicationRepository.findAll()) {
             if (app.getJob() != null && app.getCandidateEmail() != null) {
-                existingPairs.add(pairKey(app.getCandidateEmail(), app.getJob().getId()));
+                existingPairs.add(pairKey(app.getCandidateEmail(), app.getJob().getId(), app.getResumeFilename()));
             }
         }
 
@@ -244,6 +244,27 @@ public class DataSeeder implements CommandLineRunner {
                                 "- Delivered automated testing suites using JUnit and REST API security with Spring Security.",
                                 "EDUCATION & CERTIFICATIONS",
                                 "Master of Science (M.Sc) in Computer Science, University of Dodoma",
+                                "Certifications: AWS Certified Solutions Architect, Oracle Certified Professional"
+                        )
+                ),
+                new SeedApplicationSpec(
+                        "Senior Java & Spring Boot Engineer",
+                        "Alice Mwita",
+                        "alice.mwita@example.com",
+                        "alice_mwita_updated_2026_cv.pdf",
+                        "RECRUITER",
+                        ApplicationStatus.SCREENED,
+                        "ALICE MWITA - UPDATED 2026 TECHNICAL CV",
+                        List.of(
+                                "Email: alice.mwita@example.com | Location: Dodoma, Tanzania",
+                                "Summary: Updated 2026 architecture portfolio uploaded by recruiter team during panel shortlisting.",
+                                "RECENT SYSTEM DELIVERABLES",
+                                "- Led cloud migration of high-throughput Java 21 Spring Boot services onto PostgreSQL 18 and AWS ECS.",
+                                "- Built zero-downtime REST APIs protected by Spring Security JWT and automated JUnit 5 suites.",
+                                "TECHNICAL SKILLS",
+                                "Java, Spring Boot, Spring Security, PostgreSQL, Docker, AWS, Microservices, REST APIs, JUnit, CI/CD",
+                                "EDUCATION & CERTIFICATIONS",
+                                "Master of Science (M.Sc) in Computer Science",
                                 "Certifications: AWS Certified Solutions Architect, Oracle Certified Professional"
                         )
                 ),
@@ -448,7 +469,7 @@ public class DataSeeder implements CommandLineRunner {
             if (job == null) {
                 continue;
             }
-            String key = pairKey(spec.candidateEmail(), job.getId());
+            String key = pairKey(spec.candidateEmail(), job.getId(), spec.filename());
             if (existingPairs.contains(key)) {
                 continue;
             }
@@ -475,8 +496,9 @@ public class DataSeeder implements CommandLineRunner {
         }
     }
 
-    private String pairKey(String email, Long jobId) {
-        return email.trim().toLowerCase(Locale.ROOT) + "|" + jobId;
+    private String pairKey(String email, Long jobId, String filename) {
+        String cleanFile = filename == null ? "" : filename.trim().toLowerCase(Locale.ROOT);
+        return email.trim().toLowerCase(Locale.ROOT) + "|" + jobId + "|" + cleanFile;
     }
 
     private byte[] buildResumePdf(String headerTitle, List<String> lines) {
