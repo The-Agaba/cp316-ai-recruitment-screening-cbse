@@ -264,31 +264,31 @@ export default function DashboardPage() {
       {/* KPI Metrics Strip */}
       <Row className="g-3">
         <Col xs={6} md={3}>
-          <Card className="card-shadow kpi-card h-100">
+          <Card className="card-shadow kpi-card kpi-cobalt h-100">
             <Card.Body className="py-2 px-3">
               <div className="text-muted small">Active Jobs</div>
-              <div className="fs-4 fw-bold text-dark">{jobs.length}</div>
+              <div className="fs-4 fw-bold text-primary">{jobs.length}</div>
             </Card.Body>
           </Card>
         </Col>
         <Col xs={6} md={3}>
-          <Card className="card-shadow kpi-card h-100">
+          <Card className="card-shadow kpi-card kpi-teal h-100">
             <Card.Body className="py-2 px-3">
               <div className="text-muted small">Screened Candidates</div>
-              <div className="fs-4 fw-bold text-dark">{applications.length}</div>
+              <div className="fs-4 fw-bold text-info-emphasis">{applications.length}</div>
             </Card.Body>
           </Card>
         </Col>
         <Col xs={6} md={3}>
-          <Card className="card-shadow kpi-card h-100">
+          <Card className="card-shadow kpi-card kpi-emerald h-100">
             <Card.Body className="py-2 px-3">
               <div className="text-muted small">Shortlisted</div>
-              <div className="fs-4 fw-bold text-dark">{shortlistedCount}</div>
+              <div className="fs-4 fw-bold text-success">{shortlistedCount}</div>
             </Card.Body>
           </Card>
         </Col>
         <Col xs={6} md={3}>
-          <Card className="card-shadow kpi-card h-100">
+          <Card className="card-shadow kpi-card kpi-indigo h-100">
             <Card.Body className="py-2 px-3">
               <div className="text-muted small">Average Score</div>
               <div className="fs-4 fw-bold text-dark">{avgScore.toFixed(1)}</div>
@@ -303,12 +303,12 @@ export default function DashboardPage() {
           <Card className="card-shadow h-100">
             <Card.Header className="bg-white d-flex justify-content-between align-items-center flex-wrap gap-2">
               <span className="fw-semibold d-flex align-items-center gap-2">
-                <Briefcase size={17} /> Job Postings
+                <Briefcase size={17} className="text-primary" /> Job Postings
               </span>
               <div className="d-flex gap-2 flex-wrap">
                 {selectedJob && (
                   <>
-                    <Button size="sm" variant="outline-secondary" onClick={() => openEditJobModal(selectedJob)}>
+                    <Button size="sm" variant="outline-primary" onClick={() => openEditJobModal(selectedJob)}>
                       <Edit3 size={14} className="me-1" /> Edit
                     </Button>
                     <Button size="sm" variant="outline-danger" onClick={() => setDeleteJobTarget(selectedJob)}>
@@ -316,7 +316,7 @@ export default function DashboardPage() {
                     </Button>
                   </>
                 )}
-                <Button size="sm" variant="dark" onClick={openCreateJobModal}>
+                <Button size="sm" className="btn-brand" onClick={openCreateJobModal}>
                   <Plus size={14} className="me-1" /> New Job
                 </Button>
               </div>
@@ -366,7 +366,7 @@ export default function DashboardPage() {
         <Col lg={6}>
           <Card className="card-shadow h-100">
             <Card.Header className="bg-white fw-semibold d-flex align-items-center gap-2">
-              <Upload size={17} /> Screen Candidate Resume
+              <Upload size={17} className="text-primary" /> Screen Candidate Resume
             </Card.Header>
             <Card.Body>
               <Form onSubmit={handleUploadScreen}>
@@ -421,7 +421,7 @@ export default function DashboardPage() {
                   checked={sendEmailOnScreen}
                   onChange={(e) => setSendEmailOnScreen(e.target.checked)}
                 />
-                <Button type="submit" variant="dark" size="sm" disabled={busy || selectedJobId === 0}>
+                <Button type="submit" className="btn-brand" size="sm" disabled={busy || selectedJobId === 0}>
                   {busy ? (
                     <>
                       <Spinner size="sm" animation="border" className="me-1" /> Screening...
@@ -571,11 +571,11 @@ export default function DashboardPage() {
                               <div className="fw-semibold mb-2">Score Breakdown</div>
                               <div className="mb-1">
                                 Skills ({app.skillsScore.toFixed(1)} / 50)
-                                <ProgressBar now={(app.skillsScore / 50) * 100} variant="dark" style={{ height: 7 }} />
+                                <ProgressBar now={(app.skillsScore / 50) * 100} variant="primary" style={{ height: 7 }} />
                               </div>
                               <div className="mb-1">
                                 Experience ({app.experienceScore.toFixed(1)} / 25 - {app.yearsOfExperience} yrs)
-                                <ProgressBar now={(app.experienceScore / 25) * 100} variant="secondary" style={{ height: 7 }} />
+                                <ProgressBar now={(app.experienceScore / 25) * 100} variant="info" style={{ height: 7 }} />
                               </div>
                               <div className="mb-1">
                                 Education ({app.educationScore.toFixed(1)} / 15 - {app.highestEducation})
@@ -583,7 +583,7 @@ export default function DashboardPage() {
                               </div>
                               <div>
                                 Certifications ({app.certificationsScore.toFixed(1)} / 10)
-                                <ProgressBar now={(app.certificationsScore / 10) * 100} variant="info" style={{ height: 7 }} />
+                                <ProgressBar now={(app.certificationsScore / 10) * 100} variant="warning" style={{ height: 7 }} />
                               </div>
                             </Col>
                             <Col md={6}>
@@ -740,7 +740,7 @@ export default function DashboardPage() {
             <Button variant="secondary" onClick={() => setShowJobModal(false)}>
               Cancel
             </Button>
-            <Button type="submit" variant="dark" disabled={busy}>
+            <Button type="submit" className="btn-brand" disabled={busy}>
               {editingJobId ? 'Update Job Posting' : 'Save Job Posting'}
             </Button>
           </Modal.Footer>

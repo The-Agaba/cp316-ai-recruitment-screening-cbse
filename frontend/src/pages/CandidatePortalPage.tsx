@@ -87,7 +87,7 @@ export default function CandidatePortalPage({ user }: CandidatePortalPageProps) 
         <Col lg={5}>
           <Card className="card-shadow h-100">
             <Card.Header className="bg-white fw-semibold d-flex align-items-center gap-2">
-              <Upload size={17} /> Apply for an Open Position
+              <Upload size={17} className="text-primary" /> Apply for an Open Position
             </Card.Header>
             <Card.Body>
               <Form onSubmit={handleApply}>
@@ -132,7 +132,7 @@ export default function CandidatePortalPage({ user }: CandidatePortalPageProps) 
                     }}
                   />
                 </Form.Group>
-                <Button type="submit" variant="dark" disabled={busy || !selectedJobId}>
+                <Button type="submit" className="btn-brand" disabled={busy || !selectedJobId}>
                   {busy ? (
                     <>
                       <Spinner size="sm" animation="border" className="me-1" /> Submitting...
@@ -185,7 +185,9 @@ export default function CandidatePortalPage({ user }: CandidatePortalPageProps) 
                           <td className="fw-semibold">{app.jobTitle}</td>
                           <td>{app.resumeFilename}</td>
                           <td>
-                            <Badge bg="dark">{app.totalScore.toFixed(1)} / 100</Badge>
+                            <Badge bg={app.totalScore >= 72 ? 'success' : app.totalScore >= 45 ? 'primary' : 'secondary'}>
+                              {app.totalScore.toFixed(1)} / 100
+                            </Badge>
                           </td>
                           <td>
                             <Badge
@@ -208,11 +210,11 @@ export default function CandidatePortalPage({ user }: CandidatePortalPageProps) 
                                 <Col md={6}>
                                   <div className="mb-1">
                                     Skills ({app.skillsScore.toFixed(1)} / 50)
-                                    <ProgressBar now={(app.skillsScore / 50) * 100} variant="dark" style={{ height: 7 }} />
+                                    <ProgressBar now={(app.skillsScore / 50) * 100} variant="primary" style={{ height: 7 }} />
                                   </div>
                                   <div className="mb-1">
                                     Experience ({app.experienceScore.toFixed(1)} / 25)
-                                    <ProgressBar now={(app.experienceScore / 25) * 100} variant="secondary" style={{ height: 7 }} />
+                                    <ProgressBar now={(app.experienceScore / 25) * 100} variant="info" style={{ height: 7 }} />
                                   </div>
                                   <div className="mb-1">
                                     Education ({app.educationScore.toFixed(1)} / 15)
@@ -220,7 +222,7 @@ export default function CandidatePortalPage({ user }: CandidatePortalPageProps) 
                                   </div>
                                   <div>
                                     Certifications ({app.certificationsScore.toFixed(1)} / 10)
-                                    <ProgressBar now={(app.certificationsScore / 10) * 100} variant="info" style={{ height: 7 }} />
+                                    <ProgressBar now={(app.certificationsScore / 10) * 100} variant="warning" style={{ height: 7 }} />
                                   </div>
                                 </Col>
                                 <Col md={6}>
