@@ -37,44 +37,66 @@ export default function App() {
   return (
     <div className="min-vh-100 d-flex flex-column">
       <Navbar expand="lg" variant="dark" className="udom-navbar shadow-sm">
-        <Container fluid="xl">
-          <Navbar.Brand as={Link} to="/" className="d-flex align-items-center gap-2 fw-semibold">
-            <ShieldCheck size={22} />
-            <span>AI-Assisted Recruitment Screening</span>
-            <Badge bg="info" text="dark" className="ms-1">CP 316 Group 5</Badge>
+        <Container fluid="xl" className="flex-wrap">
+          <Navbar.Brand
+            as={Link}
+            to="/"
+            className="d-flex align-items-center gap-2 fw-semibold fs-6 me-2 text-truncate"
+            style={{ minWidth: 0, maxWidth: 'calc(100% - 64px)' }}
+          >
+            <ShieldCheck size={20} className="flex-shrink-0" />
+            <span className="text-truncate">AI-Assisted Recruitment Screening</span>
+            <Badge bg="info" text="dark" className="ms-1 d-none d-sm-inline-block flex-shrink-0">
+              CP 316 Group 5
+            </Badge>
           </Navbar.Brand>
           <Navbar.Toggle aria-controls="main-nav" />
           <Navbar.Collapse id="main-nav">
-            <Nav className="me-auto">
+            <Nav className="me-auto gap-lg-1">
               {user?.role === 'RECRUITER' && (
-                <Nav.Link as={Link} to="/dashboard" active={location.pathname === '/dashboard'}>
-                  <Users size={16} className="me-1" />
-                  Recruiter Workspace
+                <Nav.Link
+                  as={Link}
+                  to="/dashboard"
+                  active={location.pathname === '/dashboard'}
+                  className="text-nowrap d-flex align-items-center"
+                >
+                  <Users size={15} className="me-1 flex-shrink-0" />
+                  <span>Recruiter Workspace</span>
                 </Nav.Link>
               )}
               {user && (
-                <Nav.Link as={Link} to="/candidate" active={location.pathname === '/candidate'}>
+                <Nav.Link
+                  as={Link}
+                  to="/candidate"
+                  active={location.pathname === '/candidate'}
+                  className="text-nowrap"
+                >
                   Candidate Portal
                 </Nav.Link>
               )}
-              <Nav.Link as={Link} to="/architecture" active={location.pathname === '/architecture'}>
-                <Layers size={16} className="me-1" />
-                CBSE Component Registry
+              <Nav.Link
+                as={Link}
+                to="/architecture"
+                active={location.pathname === '/architecture'}
+                className="text-nowrap d-flex align-items-center"
+              >
+                <Layers size={15} className="me-1 flex-shrink-0" />
+                <span>Component Registry</span>
               </Nav.Link>
             </Nav>
-            <Nav className="align-items-center gap-2">
+            <Nav className="align-items-lg-center gap-2 mt-2 mt-lg-0">
               {user ? (
                 <>
-                  <span className="text-light small me-2">
+                  <span className="text-light small text-nowrap">
                     {user.fullName} <Badge bg="secondary">{user.role}</Badge>
                   </span>
-                  <Button variant="outline-light" size="sm" onClick={handleLogout}>
+                  <Button variant="outline-light" size="sm" onClick={handleLogout} className="text-nowrap">
                     <LogOut size={14} className="me-1" />
                     Sign Out
                   </Button>
                 </>
               ) : (
-                <Link to="/login" className="btn btn-outline-light btn-sm">
+                <Link to="/login" className="btn btn-outline-light btn-sm text-nowrap">
                   Sign In
                 </Link>
               )}

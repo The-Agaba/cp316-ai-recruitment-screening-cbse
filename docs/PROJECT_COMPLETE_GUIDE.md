@@ -385,8 +385,35 @@ Located in `backend/src/test/java/com/udom/cp316/recruitment/`:
 * Candidate data isolation: non-recruiter users cannot spoof another email when submitting resumes (`effectiveEmail = authentication.getName()`) and cannot read another candidate's application by ID.
 * Upload safety: 10 MB multipart limit, strict `%PDF-` header check, PDFBox text extraction bounded to 25 pages, and OCR rendering bounded to 5 pages.
 
-### 6.3 Note on Live UI Screenshots
-During this audit, the live application was verified running on `http://localhost:5173` (Vite frontend) and `http://127.0.0.1:8080` (Spring Boot backend) with all API smoke tests passing (`0` failures). Automated Chrome screenshot capture via Chrome DevTools MCP could not attach because Chrome remote debugging (`DevToolsActivePort`) was not enabled on the host machine. To inspect or capture screenshots manually, open `http://localhost:5173` in any browser and sign in with the demo accounts below.
+### 6.3 Live Browser Verification & UI Screenshots
+Full end-to-end verification was executed in Google Chrome (via Chrome DevTools MCP) against the live Vite frontend (`http://localhost:5173`) and Spring Boot backend (`http://127.0.0.1:8080`):
+* **Login & Auth Workflows:** Recruiter and Candidate login, sign out, and Candidate RBAC redirect from `/dashboard` to `/candidate` all passed with `0` unexpected JS console errors and `0` unexpected failed network requests (`1` intentional HTTP `400` triggered by the `invalid_corrupt_resume.txt` exception demo).
+* **Recruiter Workflows:** Job CRUD (create, edit, delete), digital PDF screening (`Alice Mwita`, `92.2/100`, `PDFBOX_TEXT`, OCR `SKIPPED`), scanned OCR PDF screening (`Carol Kiluvia`, `53.7/100`, `TESSERACT_OCR`), invalid PDF rejection (`INVALID_RESUME_FORMAT`), Shortlist/Reject status updates, GreenMail SMTP Outbox inspection, Fault Simulator SMTP degradation (`DEGRADED_FAILURE` on `Bob Juma`) with reset, and the 8-component Registry page (`/architecture`) all passed.
+* **UI Bugs Discovered & Fixed:**
+  1. Fixed horizontal navbar overflow on `390x844` mobile viewports and desktop link wrapping at `1440x900` in `frontend/src/App.tsx`.
+  2. Fixed `Min Experience (Years)` form state persistence, `max={50}` bound, and `<Form.Group controlId>` accessibility associations in the Job Posting modal in `frontend/src/pages/DashboardPage.tsx`.
+  3. Post-fix regression tests confirmed single-row navbars on both Mobile (`390x844`) and Desktop (`1440x900`), persisted `Min Experience (25%): 3 yrs` on newly created jobs, `18/18` passing backend tests, and a clean frontend production build.
+
+#### 1. Login Page (`Desktop 1440x900`)
+![Login Page](screenshots/01_login_page.png)
+
+#### 2. Recruiter Workspace Dashboard (`Desktop 1440x900`, Post-Fix)
+![Recruiter Dashboard](screenshots/02_recruiter_dashboard.png)
+
+#### 3. Resume Screening Result & Live CBSE Component Trace (`Alice Mwita Digital PDF`)
+![Screening Trace](screenshots/03_screening_trace.png)
+
+#### 4. CBSE Component Registry (`/architecture`)
+![CBSE Component Registry](screenshots/04_component_registry.png)
+
+#### 5. Candidate Portal (`/candidate`)
+![Candidate Portal](screenshots/05_candidate_portal.png)
+
+#### 6. Tablet Responsiveness Check (`768x1024`)
+![Tablet Responsive Layout](screenshots/06_tablet_responsive.png)
+
+#### 7. Mobile Responsiveness Check (`390x844`, Post-Fix)
+![Mobile Responsive Layout](screenshots/07_mobile_responsive.png)
 
 ---
 

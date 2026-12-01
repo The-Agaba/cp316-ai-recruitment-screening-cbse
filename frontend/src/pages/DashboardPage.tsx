@@ -822,86 +822,101 @@ export default function DashboardPage() {
           <Modal.Body>
             <Row className="g-2">
               <Col md={6}>
-                <Form.Group className="mb-2">
+                <Form.Group className="mb-2" controlId="job-title">
                   <Form.Label className="small fw-semibold">Job Title</Form.Label>
                   <Form.Control
+                    name="title"
                     required
                     value={jobForm.title}
-                    onChange={(e) => setJobForm({ ...jobForm, title: e.target.value })}
+                    onChange={(e) => setJobForm((prev) => ({ ...prev, title: e.target.value }))}
                   />
                 </Form.Group>
               </Col>
               <Col md={3}>
-                <Form.Group className="mb-2">
+                <Form.Group className="mb-2" controlId="job-department">
                   <Form.Label className="small fw-semibold">Department</Form.Label>
                   <Form.Control
+                    name="department"
                     required
                     value={jobForm.department}
-                    onChange={(e) => setJobForm({ ...jobForm, department: e.target.value })}
+                    onChange={(e) => setJobForm((prev) => ({ ...prev, department: e.target.value }))}
                   />
                 </Form.Group>
               </Col>
               <Col md={3}>
-                <Form.Group className="mb-2">
+                <Form.Group className="mb-2" controlId="job-location">
                   <Form.Label className="small fw-semibold">Location</Form.Label>
                   <Form.Control
+                    name="location"
                     required
                     value={jobForm.location}
-                    onChange={(e) => setJobForm({ ...jobForm, location: e.target.value })}
+                    onChange={(e) => setJobForm((prev) => ({ ...prev, location: e.target.value }))}
                   />
                 </Form.Group>
               </Col>
             </Row>
-            <Form.Group className="mb-2">
+            <Form.Group className="mb-2" controlId="job-description">
               <Form.Label className="small fw-semibold">Description</Form.Label>
               <Form.Control
+                name="description"
                 as="textarea"
                 rows={2}
                 required
                 value={jobForm.description}
-                onChange={(e) => setJobForm({ ...jobForm, description: e.target.value })}
+                onChange={(e) => setJobForm((prev) => ({ ...prev, description: e.target.value }))}
               />
             </Form.Group>
             <Row className="g-2">
               <Col md={6}>
-                <Form.Group className="mb-2">
+                <Form.Group className="mb-2" controlId="job-required-skills">
                   <Form.Label className="small fw-semibold">Required Skills (comma-separated)</Form.Label>
                   <Form.Control
+                    name="requiredSkills"
                     required
                     value={jobForm.requiredSkills}
-                    onChange={(e) => setJobForm({ ...jobForm, requiredSkills: e.target.value })}
+                    onChange={(e) => setJobForm((prev) => ({ ...prev, requiredSkills: e.target.value }))}
                   />
                 </Form.Group>
               </Col>
               <Col md={6}>
-                <Form.Group className="mb-2">
+                <Form.Group className="mb-2" controlId="job-preferred-skills">
                   <Form.Label className="small fw-semibold">Preferred Skills</Form.Label>
                   <Form.Control
+                    name="preferredSkills"
                     value={jobForm.preferredSkills}
-                    onChange={(e) => setJobForm({ ...jobForm, preferredSkills: e.target.value })}
+                    onChange={(e) => setJobForm((prev) => ({ ...prev, preferredSkills: e.target.value }))}
                   />
                 </Form.Group>
               </Col>
             </Row>
             <Row className="g-2">
               <Col md={4}>
-                <Form.Group>
+                <Form.Group controlId="job-min-experience">
                   <Form.Label className="small fw-semibold">Min Experience (Years)</Form.Label>
                   <Form.Control
+                    name="minExperienceYears"
                     type="number"
                     min={0}
+                    max={50}
                     step={0.5}
                     value={jobForm.minExperienceYears}
-                    onChange={(e) => setJobForm({ ...jobForm, minExperienceYears: Number(e.target.value) })}
+                    onChange={(e) => {
+                      const parsed = Number.parseFloat(e.target.value);
+                      setJobForm((prev) => ({
+                        ...prev,
+                        minExperienceYears: Number.isFinite(parsed) && parsed >= 0 ? parsed : 0,
+                      }));
+                    }}
                   />
                 </Form.Group>
               </Col>
               <Col md={4}>
-                <Form.Group>
+                <Form.Group controlId="job-required-education">
                   <Form.Label className="small fw-semibold">Required Education</Form.Label>
                   <Form.Select
+                    name="requiredEducation"
                     value={jobForm.requiredEducation}
-                    onChange={(e) => setJobForm({ ...jobForm, requiredEducation: e.target.value })}
+                    onChange={(e) => setJobForm((prev) => ({ ...prev, requiredEducation: e.target.value }))}
                   >
                     <option value="Diploma">Diploma</option>
                     <option value="Bachelor's Degree">Bachelor's Degree</option>
@@ -911,11 +926,12 @@ export default function DashboardPage() {
                 </Form.Group>
               </Col>
               <Col md={4}>
-                <Form.Group>
+                <Form.Group controlId="job-preferred-certifications">
                   <Form.Label className="small fw-semibold">Preferred Certifications</Form.Label>
                   <Form.Control
+                    name="preferredCertifications"
                     value={jobForm.preferredCertifications}
-                    onChange={(e) => setJobForm({ ...jobForm, preferredCertifications: e.target.value })}
+                    onChange={(e) => setJobForm((prev) => ({ ...prev, preferredCertifications: e.target.value }))}
                   />
                 </Form.Group>
               </Col>
