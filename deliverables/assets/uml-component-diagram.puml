@@ -1,0 +1,56 @@
+@startuml
+title AI-Assisted Recruitment Screening System - CBSE Component Diagram (Group 5)
+skinparam componentStyle uml2
+
+package "Presentation Layer" {
+  [React + Bootstrap 5 UI\n<<reused: MIT>>] as UI
+}
+
+package "Security & API Layer" {
+  [Spring Security 6 + JWT\n<<reused: Apache-2.0>>] as Security
+  [REST API Controllers\n<<custom>>] as API
+}
+
+package "CBSE Composition & Glue Layer" {
+  [ResumeScreeningOrchestrator\n<<custom glue>>] as Orchestrator
+  [CandidateRankingEngine\n<<custom: Group 5>>] as Ranker
+}
+
+package "Reused Processing Components" {
+  [Apache PDFBox 3.0.3\n<<reused: Apache-2.0>>] as PDFBox
+  [Tesseract OCR (Tess4J 5.13.0)\n<<reused: Apache-2.0>>] as OCR
+  [Apache OpenNLP 2.5.1\n<<reused: Apache-2.0>>] as OpenNLP
+  [Spring Mail 3.4.3\n<<reused: Apache-2.0>>] as Mail
+}
+
+package "Persistence & SMTP" {
+  [Spring Data JPA\n(PostgreSQL 16 / H2)] as JPA
+  [GreenMail / SMTP Server] as SMTP
+}
+
+interface "HTTP/JSON + JWT" as IHttp
+interface "PdfTextExtractorComponent" as IPdf
+interface "OcrEngineComponent" as IOcr
+interface "SkillExtractionComponent" as INlp
+interface "CandidateRankingComponent" as IRank
+interface "EmailNotificationComponent" as IMail
+
+UI --> IHttp
+IHttp - Security
+Security --> API
+API --> Orchestrator
+
+PDFBox - IPdf
+OCR - IOcr
+OpenNLP - INlp
+Ranker - IRank
+Mail - IMail
+
+Orchestrator --> IPdf
+Orchestrator --> IOcr
+Orchestrator --> INlp
+Orchestrator --> IRank
+Orchestrator --> IMail
+Orchestrator --> JPA
+Mail --> SMTP
+@enduml
