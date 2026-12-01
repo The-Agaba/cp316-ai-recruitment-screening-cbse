@@ -90,7 +90,7 @@ public class CandidateApplication {
     @Column(length = 400)
     private String notificationDetail;
 
-    @Column(length = 400)
+    @Column(columnDefinition = "TEXT")
     private String resumeExcerpt;
 
     @Column(nullable = false)

@@ -1,5 +1,6 @@
+import { useEffect, useState } from 'react';
 import { Badge, Button, Col, Modal, ProgressBar, Row } from 'react-bootstrap';
-import { Award, Briefcase, Check, FileText, Mail, ShieldCheck, X } from 'lucide-react';
+import { Award, Briefcase, Check, ChevronDown, FileText, Mail, ShieldCheck, X } from 'lucide-react';
 import ScoreGauge from './ScoreGauge';
 import type { CandidateApplication } from '../types';
 
@@ -26,8 +27,8 @@ function statusBadgeVariant(status: CandidateApplication['status']) {
 }
 
 function formatRecommendationLabel(rec: CandidateApplication['recommendation']): string {
-  if (rec === 'SHORTLIST') return 'Recommended: Shortlist';
-  if (rec === 'REVIEW') return 'Needs Review';
+  if (rec === 'SHORTLIST') return 'Top Match';
+  if (rec === 'REVIEW') return 'Good Fit';
   return 'Low Fit';
 }
 
@@ -39,7 +40,15 @@ export default function CandidateDetailModal({
   busy = false,
   onStatusChange,
 }: CandidateDetailModalProps) {
+  const [excerptExpanded, setExcerptExpanded] = useState(false);
+
+  useEffect(() => {
+    setExcerptExpanded(false);
+  }, [application?.id]);
+
   if (!application) return null;
+
+  const canExpandPreview = application.resumeExcerpt.length > 160;
 
   return (
     <Modal show={show} onHide={onHide} size="lg" centered fullscreen="sm-down">
@@ -55,25 +64,25 @@ export default function CandidateDetailModal({
 
       <Modal.Body className="p-3 p-md-4">
         <Row className="g-3">
-          {/* Left Profile & Skills Column (Inspired by Sample Image 1) */}
+          {/* Left Profile & Skills Column */}
           <Col lg={7}>
             <div className="detail-banner mb-3">
-              <div className="d-flex align-items-center gap-3">
+              <div className="d-flex align-items-center gap-3 min-w-0 flex-grow-1">
                 <div
-                  className="avatar-circle border border-2 border-white"
-                  style={{ width: 52, height: 52, fontSize: '1.05rem' }}
+                  className="avatar-circle border border-2 border-white flex-shrink-0"
+                  style={{ width: 50, height: 50, fontSize: '1rem' }}
                 >
                   {getInitials(application.candidateName)}
                 </div>
-                <div>
-                  <h5 className="mb-0 fw-bold text-white">{application.candidateName}</h5>
-                  <div className="small text-white-50">{application.candidateEmail}</div>
+                <div className="min-w-0">
+                  <h5 className="mb-0 fw-bold text-white text-truncate">{application.candidateName}</h5>
+                  <div className="small text-white-50 text-truncate">{application.candidateEmail}</div>
                 </div>
               </div>
               <Badge
                 bg="light"
                 text="dark"
-                className="d-inline-flex align-items-center gap-1 px-2 py-1"
+                className="d-inline-flex align-items-center gap-1 px-2 py-1 flex-shrink-0"
               >
                 <ShieldCheck size={13} className="text-primary" />
                 {formatRecommendationLabel(application.recommendation)}
@@ -149,15 +158,37 @@ export default function CandidateDetailModal({
 
             {application.resumeExcerpt && (
               <div className="criteria-box rounded p-2 px-3 small">
-                <div className="fw-semibold mb-1">Parsed Resume Excerpt</div>
-                <div className="text-muted" style={{ maxHeight: 110, overflowY: 'auto' }}>
+                <div className="d-flex align-items-center justify-content-between gap-2 mb-1">
+                  <span className="fw-semibold">Resume Preview</span>
+                  {canExpandPreview && (
+                    <button
+                      type="button"
+                      className="resume-toggle-btn"
+                      aria-expanded={excerptExpanded}
+                      onClick={() => setExcerptExpanded((prev) => !prev)}
+                    >
+                      <span>{excerptExpanded ? 'Show less' : 'Show more'}</span>
+                      <ChevronDown
+                        size={14}
+                        className={`resume-chevron ${excerptExpanded ? 'expanded' : ''}`}
+                      />
+                    </button>
+                  )}
+                </div>
+                <div
+                  className={
+                    excerptExpanded
+                      ? 'text-muted resume-preview-expanded'
+                      : 'text-muted resume-preview-clamped'
+                  }
+                >
                   {application.resumeExcerpt}
                 </div>
               </div>
             )}
           </Col>
 
-          {/* Right Score Gauge & Breakdown Column (Inspired by Sample Image 1) */}
+          {/* Right Score Gauge & Breakdown Column */}
           <Col lg={5}>
             <Row className="g-2 mb-3">
               <Col xs={6}>

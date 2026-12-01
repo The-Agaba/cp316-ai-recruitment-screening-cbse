@@ -625,7 +625,50 @@ footer {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.75rem;
   color: #ffffff;
+}
+
+.resume-preview-clamped {
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  line-height: 1.5;
+}
+
+.resume-preview-expanded {
+  max-height: 260px;
+  overflow-y: auto;
+  line-height: 1.55;
+  white-space: pre-wrap;
+}
+
+.resume-toggle-btn {
+  border: none;
+  background: transparent;
+  color: var(--brand-primary);
+  font-size: 0.76rem;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.15rem 0.35rem;
+  border-radius: 0.45rem;
+  cursor: pointer;
+}
+
+.resume-toggle-btn:hover {
+  background: var(--brand-primary-soft);
+}
+
+.resume-chevron {
+  transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.resume-chevron.expanded {
+  transform: rotate(180deg);
 }
 
 .job-hero-banner {

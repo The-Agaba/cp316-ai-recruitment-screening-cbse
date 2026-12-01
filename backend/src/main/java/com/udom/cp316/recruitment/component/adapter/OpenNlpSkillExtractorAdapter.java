@@ -111,7 +111,13 @@ public class OpenNlpSkillExtractorAdapter implements SkillExtractionComponent {
         EducationMatch education = detectEducation(lower);
         double yearsExp = detectYearsOfExperience(lower);
 
-        String excerpt = normalized.length() > 240 ? normalized.substring(0, 240) + "..." : normalized;
+        String excerpt;
+        if (normalized.length() > 3000) {
+            int cut = normalized.lastIndexOf(' ', 3000);
+            excerpt = normalized.substring(0, cut > 2400 ? cut : 3000) + "...";
+        } else {
+            excerpt = normalized;
+        }
 
         return new ExtractedCandidateSignals(
                 new ArrayList<>(extractedSkills),
