@@ -61,6 +61,8 @@ public final class ApplicationDtos {
             Double quizScore,
             Integer quizCorrectCount,
             Integer quizTotalQuestions,
+            Integer quizDurationSeconds,
+            Boolean quizTimedOut,
             String submittedAt
     ) {
         public static ApplicationResponse from(CandidateApplication app) {
@@ -100,6 +102,8 @@ public final class ApplicationDtos {
                     app.getQuizScore(),
                     app.getQuizCorrectCount(),
                     app.getQuizTotalQuestions(),
+                    app.getQuizDurationSeconds(),
+                    app.getQuizTimedOut(),
                     app.getSubmittedAt().toString()
             );
         }
@@ -159,6 +163,8 @@ public final class ApplicationDtos {
     public record QuizQuestionDto(
             String id,
             String skill,
+            String category,
+            String difficulty,
             String prompt,
             List<String> options
     ) {
@@ -171,6 +177,11 @@ public final class ApplicationDtos {
             Double quizScore,
             Integer correctCount,
             Integer totalQuestions,
+            int timeLimitSeconds,
+            int remainingSeconds,
+            Integer quizDurationSeconds,
+            Boolean timedOut,
+            int pinnedCount,
             List<QuizQuestionDto> questions
     ) {
     }
@@ -192,6 +203,8 @@ public final class ApplicationDtos {
             double quizScore,
             int correctCount,
             int totalQuestions,
+            int durationSeconds,
+            boolean timedOut,
             List<QuizQuestionFeedback> feedback,
             ApplicationResponse application
     ) {

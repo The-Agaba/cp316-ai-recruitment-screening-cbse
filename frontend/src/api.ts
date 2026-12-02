@@ -2,9 +2,13 @@ import axios from 'axios';
 import type {
   AuthUser,
   CandidateApplication,
+  CreateQuizQuestionPayload,
   GithubVerificationResponse,
   JobCandidateReviewOption,
   JobPosting,
+  JobQuizConfig,
+  QuizBankListResponse,
+  QuizBankQuestion,
   QuizPaperResponse,
   QuizResultResponse,
   ScreeningResultResponse,
@@ -86,6 +90,35 @@ export const jobsApi = {
   },
   remove: async (id: number): Promise<void> => {
     await api.delete(`/jobs/${id}`);
+  },
+  getQuizConfig: async (id: number): Promise<JobQuizConfig> => {
+    const { data } = await api.get<JobQuizConfig>(`/jobs/${id}/quiz-config`);
+    return data;
+  },
+  updateQuizConfig: async (
+    id: number,
+    payload: { questionIds: number[]; questionCount: number; timeLimitSeconds: number }
+  ): Promise<JobQuizConfig> => {
+    const { data } = await api.put<JobQuizConfig>(`/jobs/${id}/quiz-config`, payload);
+    return data;
+  },
+};
+
+export const quizBankApi = {
+  list: async (params?: { category?: string; difficulty?: string; query?: string }): Promise<QuizBankListResponse> => {
+    const { data } = await api.get<QuizBankListResponse>('/quiz-bank', { params });
+    return data;
+  },
+  create: async (payload: CreateQuizQuestionPayload): Promise<QuizBankQuestion> => {
+    const { data } = await api.post<QuizBankQuestion>('/quiz-bank', payload);
+    return data;
+  },
+  update: async (id: number, payload: CreateQuizQuestionPayload): Promise<QuizBankQuestion> => {
+    const { data } = await api.put<QuizBankQuestion>(`/quiz-bank/${id}`, payload);
+    return data;
+  },
+  remove: async (id: number): Promise<void> => {
+    await api.delete(`/quiz-bank/${id}`);
   },
 };
 

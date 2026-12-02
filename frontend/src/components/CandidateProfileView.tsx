@@ -248,7 +248,11 @@ export default function CandidateProfileView({
               {application.quizScore != null && (
                 <span className={application.quizScore >= 60 ? 'badge-quiz-pass' : 'badge-quiz-low'}>
                   Skill Check: {application.quizScore.toFixed(0)}% ({application.quizCorrectCount}/
-                  {application.quizTotalQuestions})
+                  {application.quizTotalQuestions}
+                  {application.quizDurationSeconds != null
+                    ? ` | ${Math.floor(application.quizDurationSeconds / 60)}m ${application.quizDurationSeconds % 60}s`
+                    : ''}
+                  )
                 </span>
               )}
             </div>

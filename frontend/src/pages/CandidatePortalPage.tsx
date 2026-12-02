@@ -11,7 +11,7 @@ import {
   Row,
   Spinner,
 } from 'react-bootstrap';
-import { Briefcase, CheckCircle2, Eye, FileText, LogOut, MailCheck, PlayCircle, ShieldAlert, Upload } from 'lucide-react';
+import { Briefcase, CheckCircle2, Clock, Eye, FileText, LogOut, MailCheck, PlayCircle, ShieldAlert, Upload } from 'lucide-react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import axios from 'axios';
 import { applicationsApi, authApi, jobsApi } from '../api';
@@ -27,6 +27,13 @@ import type {
 interface CandidatePortalPageProps {
   user: AuthUser;
   onLogout: () => void;
+}
+
+function formatCountdown(seconds: number): string {
+  const safe = Math.max(0, Math.floor(seconds));
+  const mins = Math.floor(safe / 60);
+  const secs = safe % 60;
+  return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
 }
 
 function formatSubmittedDate(isoDate?: string): string {
@@ -69,6 +76,7 @@ export default function CandidatePortalPage({ user, onLogout }: CandidatePortalP
   const [quizSubmitting, setQuizSubmitting] = useState(false);
   const [quizResult, setQuizResult] = useState<QuizResultResponse | null>(null);
   const [quizLoading, setQuizLoading] = useState(false);
+  const [quizRemainingSec, setQuizRemainingSec] = useState<number | null>(null);
 
   const loadData = useCallback(async () => {
     setLoading(true);
@@ -129,6 +137,41 @@ export default function CandidatePortalPage({ user, onLogout }: CandidatePortalP
     }
   };
 
+  const submitQuizAnswers = useCallback(async () => {
+    if (!quizPaper || quizPaper.completed || quizSubmitting) return;
+    setQuizSubmitting(true);
+    try {
+      const result = await applicationsApi.submitQuiz(quizPaper.applicationId, quizAnswers);
+      setQuizResult(result);
+      setQuizRemainingSec(0);
+      await loadData();
+    } catch (err) {
+      if (axios.isAxiosError(err) && err.response?.data?.message) {
+        setFeedback({ variant: 'warning', text: err.response.data.message });
+      } else {
+        setFeedback({ variant: 'danger', text: 'Failed to submit skill check answers.' });
+      }
+    } finally {
+      setQuizSubmitting(false);
+    }
+  }, [quizPaper, quizSubmitting, quizAnswers, loadData]);
+
+  useEffect(() => {
+    if (!quizPaper || quizPaper.completed || quizResult || quizRemainingSec === null) {
+      return;
+    }
+    if (quizRemainingSec <= 0) {
+      if (!quizSubmitting) {
+        void submitQuizAnswers();
+      }
+      return;
+    }
+    const timer = window.setTimeout(() => {
+      setQuizRemainingSec((prev) => (prev !== null && prev > 0 ? prev - 1 : 0));
+    }, 1000);
+    return () => window.clearTimeout(timer);
+  }, [quizPaper, quizResult, quizRemainingSec, quizSubmitting, submitQuizAnswers]);
+
   const openSkillQuiz = async (applicationId: number) => {
     setQuizLoading(true);
     setQuizResult(null);
@@ -136,6 +179,9 @@ export default function CandidatePortalPage({ user, onLogout }: CandidatePortalP
     try {
       const paper = await applicationsApi.getQuiz(applicationId);
       setQuizPaper(paper);
+      setQuizRemainingSec(
+        paper.completed ? 0 : (paper.remainingSeconds ?? paper.timeLimitSeconds ?? 300)
+      );
     } catch {
       setFeedback({ variant: 'danger', text: 'Unable to load the skill verification quiz.' });
     } finally {
@@ -145,17 +191,7 @@ export default function CandidatePortalPage({ user, onLogout }: CandidatePortalP
 
   const handleSubmitQuiz = async (e: FormEvent) => {
     e.preventDefault();
-    if (!quizPaper) return;
-    setQuizSubmitting(true);
-    try {
-      const result = await applicationsApi.submitQuiz(quizPaper.applicationId, quizAnswers);
-      setQuizResult(result);
-      await loadData();
-    } catch {
-      setFeedback({ variant: 'danger', text: 'Failed to submit skill check answers.' });
-    } finally {
-      setQuizSubmitting(false);
-    }
+    await submitQuizAnswers();
   };
 
   const handleResendVerification = async () => {
@@ -479,21 +515,38 @@ export default function CandidatePortalPage({ user, onLogout }: CandidatePortalP
         canModerate={false}
       />
 
-      {/* Quick Role-Based Skill Verification Quiz Modal */}
+      {/* Timed Role-Based Skill Verification Quiz Modal */}
       <Modal
         show={quizPaper !== null}
         onHide={() => {
           setQuizPaper(null);
           setQuizResult(null);
+          setQuizRemainingSec(null);
         }}
         size="lg"
         centered
         fullscreen="sm-down"
       >
         <Modal.Header closeButton>
-          <Modal.Title className="fs-6 fw-semibold d-flex align-items-center gap-2">
-            <CheckCircle2 size={17} className="text-primary" />
-            <span>Skill Verification Check - {quizPaper?.jobTitle}</span>
+          <Modal.Title className="fs-6 fw-semibold d-flex align-items-center justify-content-between gap-2 flex-wrap w-100 pe-2">
+            <span className="d-flex align-items-center gap-2">
+              <CheckCircle2 size={17} className="text-primary" />
+              <span>Skill Verification Check - {quizPaper?.jobTitle}</span>
+            </span>
+            {quizPaper && !quizPaper.completed && !quizResult && quizRemainingSec !== null && (
+              <span
+                className={`quiz-timer-pill ${
+                  quizRemainingSec <= 30
+                    ? 'quiz-timer-danger'
+                    : quizRemainingSec <= 60
+                      ? 'quiz-timer-warn'
+                      : ''
+                }`}
+              >
+                <Clock size={13} />
+                <span>Time Left: {formatCountdown(quizRemainingSec)}</span>
+              </span>
+            )}
           </Modal.Title>
         </Modal.Header>
         <Form onSubmit={handleSubmitQuiz}>
@@ -506,7 +559,8 @@ export default function CandidatePortalPage({ user, onLogout }: CandidatePortalP
                     {quizResult.totalQuestions} correct)
                   </div>
                   <div className="small">
-                    Your verified Skill Check score has been attached to your recruiter evaluation card.
+                    Completed in {formatCountdown(quizResult.durationSeconds)}
+                    {quizResult.timedOut ? ' (auto-submitted at time limit)' : ''}. Your verified Skill Check score is now visible on your recruiter evaluation card.
                   </div>
                 </Alert>
                 {quizResult.feedback.map((item, idx) => (
@@ -523,20 +577,69 @@ export default function CandidatePortalPage({ user, onLogout }: CandidatePortalP
                   </div>
                 ))}
               </div>
+            ) : quizPaper?.completed ? (
+              <Alert variant="info" className="mb-0">
+                <div className="fw-bold mb-1">
+                  Skill Check Already Completed: {(quizPaper.quizScore ?? 0).toFixed(0)}% (
+                  {quizPaper.correctCount ?? 0} / {quizPaper.totalQuestions ?? quizPaper.questions.length} correct)
+                </div>
+                <div className="small">
+                  For assessment integrity, each application allows one completed attempt.
+                </div>
+              </Alert>
             ) : (
               <div className="d-flex flex-column gap-3">
-                <div className="small text-muted">
-                  Answer these {quizPaper?.questions.length ?? 5} quick role questions so recruiters can verify the technical skills on your resume.
+                <div className="criteria-box rounded p-2 px-3 small">
+                  <div className="d-flex justify-content-between align-items-center mb-1">
+                    <span className="text-muted">
+                      Answer these {quizPaper?.questions.length ?? 5} role-matched questions within{' '}
+                      {Math.round((quizPaper?.timeLimitSeconds ?? 300) / 60)} minutes.
+                    </span>
+                    <span className="fw-semibold ts-mono">
+                      {Object.keys(quizAnswers).length} / {quizPaper?.questions.length ?? 0} answered
+                    </span>
+                  </div>
+                  <ProgressBar
+                    now={
+                      quizPaper && quizPaper.questions.length > 0
+                        ? (Object.keys(quizAnswers).length / quizPaper.questions.length) * 100
+                        : 0
+                    }
+                    variant="primary"
+                    style={{ height: 6 }}
+                  />
                 </div>
                 {quizPaper?.questions.map((q, idx) => (
                   <div key={q.id} className="criteria-box rounded p-3">
-                    <div className="d-flex justify-content-between align-items-center gap-2 mb-2">
+                    <div className="d-flex justify-content-between align-items-start gap-2 mb-2 flex-wrap">
                       <span className="fw-semibold small">
                         {idx + 1}. {q.prompt}
                       </span>
-                      <Badge bg="primary-subtle" text="primary-emphasis">
-                        {q.skill}
-                      </Badge>
+                      <div className="d-flex align-items-center gap-1 flex-shrink-0">
+                        {q.difficulty && (
+                          <Badge
+                            bg={
+                              q.difficulty === 'HARD'
+                                ? 'danger-subtle'
+                                : q.difficulty === 'EASY'
+                                  ? 'success-subtle'
+                                  : 'warning-subtle'
+                            }
+                            text={
+                              q.difficulty === 'HARD'
+                                ? 'danger-emphasis'
+                                : q.difficulty === 'EASY'
+                                  ? 'success-emphasis'
+                                  : 'warning-emphasis'
+                            }
+                          >
+                            {q.difficulty}
+                          </Badge>
+                        )}
+                        <Badge bg="primary-subtle" text="primary-emphasis">
+                          {q.skill}
+                        </Badge>
+                      </div>
                     </div>
                     <div className="d-flex flex-column gap-1">
                       {q.options.map((opt, optIdx) => (
@@ -569,11 +672,12 @@ export default function CandidatePortalPage({ user, onLogout }: CandidatePortalP
               onClick={() => {
                 setQuizPaper(null);
                 setQuizResult(null);
+                setQuizRemainingSec(null);
               }}
             >
               Close
             </Button>
-            {!quizResult && (
+            {!quizResult && !quizPaper?.completed && (
               <Button type="submit" className="btn-brand" disabled={quizSubmitting}>
                 {quizSubmitting ? 'Grading...' : 'Submit Skill Check'}
               </Button>

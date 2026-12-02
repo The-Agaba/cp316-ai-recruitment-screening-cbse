@@ -14,6 +14,7 @@ import {
   Table,
 } from 'react-bootstrap';
 import {
+  BookOpen,
   Briefcase,
   Check,
   Edit3,
@@ -25,6 +26,7 @@ import {
   Plus,
   Search,
   ShieldAlert,
+  Sliders,
   Trash2,
   Upload,
   X,
@@ -33,6 +35,8 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import axios from 'axios';
 import { applicationsApi, jobsApi } from '../api';
 import CandidateDetailModal from '../components/CandidateDetailModal';
+import JobQuizConfigModal from '../components/JobQuizConfigModal';
+import QuestionBankPanel from '../components/QuestionBankPanel';
 import type { AuthUser, CandidateApplication, JobCandidateReviewOption, JobPosting } from '../types';
 
 interface DashboardPageProps {
@@ -101,6 +105,7 @@ export default function DashboardPage({ user, onLogout }: DashboardPageProps) {
   const [showJobModal, setShowJobModal] = useState(false);
   const [editingJobId, setEditingJobId] = useState<number | null>(null);
   const [jobForm, setJobForm] = useState(EMPTY_JOB_FORM);
+  const [quizConfigJob, setQuizConfigJob] = useState<JobPosting | null>(null);
 
   const [deleteJobTarget, setDeleteJobTarget] = useState<JobPosting | null>(null);
   const [statusConfirmTarget, setStatusConfirmTarget] = useState<{
@@ -491,6 +496,9 @@ export default function DashboardPage({ user, onLogout }: DashboardPageProps) {
               <Button variant="outline-primary" onClick={() => setSearchParams({ tab: 'jobs' })}>
                 Manage Job Postings
               </Button>
+              <Button variant="outline-primary" onClick={() => setSearchParams({ tab: 'quiz-bank' })}>
+                Assessment Question Bank
+              </Button>
               <Button variant="outline-primary" onClick={() => navigate('/jobs')}>
                 View Public Job Board
               </Button>
@@ -535,6 +543,11 @@ export default function DashboardPage({ user, onLogout }: DashboardPageProps) {
         </Card>
       )}
 
+      {/* Purposive Question Bank Tab View */}
+      {activeTab === 'quiz-bank' && (
+        <QuestionBankPanel onBackToPipeline={() => setSearchParams({})} />
+      )}
+
       {/* Purposive Jobs Management Tab View */}
       {activeTab === 'jobs' && (
         <Card className="card-shadow">
@@ -542,9 +555,16 @@ export default function DashboardPage({ user, onLogout }: DashboardPageProps) {
             <span className="fw-semibold d-flex align-items-center gap-2">
               <Briefcase size={17} className="text-primary" /> Manage Job Postings ({jobs.length})
             </span>
-            <div className="d-flex gap-2">
+            <div className="d-flex gap-2 flex-wrap">
               <Button variant="outline-secondary" size="sm" onClick={() => setSearchParams({})}>
                 Pipeline
+              </Button>
+              <Button
+                variant="outline-primary"
+                size="sm"
+                onClick={() => setSearchParams({ tab: 'quiz-bank' })}
+              >
+                <BookOpen size={14} className="me-1" /> Question Bank
               </Button>
               <Button className="btn-brand" size="sm" onClick={openCreateJobModal}>
                 <Plus size={15} className="me-1" /> Post Job
@@ -553,56 +573,73 @@ export default function DashboardPage({ user, onLogout }: DashboardPageProps) {
           </Card.Header>
           <Card.Body>
             <Row className="g-3">
-              {jobs.map((job) => (
-                <Col key={job.id} md={6} lg={4}>
-                  <div className="job-card">
-                    <div className="d-flex justify-content-between align-items-start gap-2 mb-1">
-                      <div>
-                        <Badge bg="primary-subtle" text="primary-emphasis" className="mb-1">
-                          {job.department}
+              {jobs.map((job) => {
+                const pinnedTotal = job.quizQuestionIds?.length ?? 0;
+                const quizQCount = job.quizQuestionCount ?? 5;
+                const quizMinutes = Math.round((job.quizTimeLimitSeconds ?? 300) / 60);
+                return (
+                  <Col key={job.id} md={6} lg={4}>
+                    <div className="job-card">
+                      <div className="d-flex justify-content-between align-items-start gap-2 mb-1">
+                        <div>
+                          <Badge bg="primary-subtle" text="primary-emphasis" className="mb-1">
+                            {job.department}
+                          </Badge>
+                          <h6 className="fw-bold mb-0">{job.title}</h6>
+                        </div>
+                        <Badge bg="info" text="dark">
+                          {job.location}
                         </Badge>
-                        <h6 className="fw-bold mb-0">{job.title}</h6>
                       </div>
-                      <Badge bg="info" text="dark">
-                        {job.location}
-                      </Badge>
-                    </div>
-                    <p className="small text-muted mb-2">{job.description}</p>
-                    <div className="criteria-box rounded p-2 small mb-3 mt-auto">
-                      <div><strong>Required:</strong> {job.requiredSkills}</div>
-                      <div>
-                        <strong>Min Exp:</strong> {job.minExperienceYears} yrs |{' '}
-                        <strong>Ed:</strong> {job.requiredEducation}
+                      <p className="small text-muted mb-2">{job.description}</p>
+                      <div className="criteria-box rounded p-2 small mb-2 mt-auto">
+                        <div><strong>Required:</strong> {job.requiredSkills}</div>
+                        <div>
+                          <strong>Min Exp:</strong> {job.minExperienceYears} yrs |{' '}
+                          <strong>Ed:</strong> {job.requiredEducation}
+                        </div>
+                        <div className="mt-1 text-primary fw-semibold" style={{ fontSize: '0.74rem' }}>
+                          Quiz: {quizQCount} Qs | {quizMinutes}m |{' '}
+                          {pinnedTotal > 0 ? `${pinnedTotal} Pinned` : 'Auto-Matched'}
+                        </div>
+                      </div>
+                      <div className="d-flex gap-2">
+                        <Button
+                          variant="outline-info"
+                          size="sm"
+                          onClick={() => setQuizConfigJob(job)}
+                          title="Configure assessment quiz"
+                        >
+                          <Sliders size={14} className="me-1" /> Quiz
+                        </Button>
+                        <Button
+                          variant="outline-primary"
+                          size="sm"
+                          className="flex-grow-1"
+                          onClick={() => openEditJobModal(job)}
+                        >
+                          <Edit3 size={14} className="me-1" /> Edit
+                        </Button>
+                        <Button
+                          variant="outline-danger"
+                          size="sm"
+                          onClick={() => setDeleteJobTarget(job)}
+                          aria-label={`Delete ${job.title}`}
+                        >
+                          <Trash2 size={14} />
+                        </Button>
                       </div>
                     </div>
-                    <div className="d-flex gap-2">
-                      <Button
-                        variant="outline-primary"
-                        size="sm"
-                        className="flex-grow-1"
-                        onClick={() => openEditJobModal(job)}
-                      >
-                        <Edit3 size={14} className="me-1" /> Edit
-                      </Button>
-                      <Button
-                        variant="outline-danger"
-                        size="sm"
-                        onClick={() => setDeleteJobTarget(job)}
-                        aria-label={`Delete ${job.title}`}
-                      >
-                        <Trash2 size={14} />
-                      </Button>
-                    </div>
-                  </div>
-                </Col>
-              ))}
+                  </Col>
+                );
+              })}
             </Row>
           </Card.Body>
         </Card>
       )}
 
       {/* Primary Pipeline View (Default Desktop + Mobile Pipeline Tab) */}
-      {activeTab !== 'screen' && activeTab !== 'jobs' && (
+      {activeTab !== 'screen' && activeTab !== 'jobs' && activeTab !== 'quiz-bank' && (
         <>
           {/* Sample Image 2 Inspired Pipeline Stage Summary Strip */}
           <section className="pipeline-stage-bar">
@@ -1377,14 +1414,28 @@ export default function DashboardPage({ user, onLogout }: DashboardPageProps) {
           <Button variant="secondary" onClick={() => setStatusConfirmTarget(null)}>
             Cancel
           </Button>
-          <Button
-            variant={statusConfirmTarget?.nextStatus === 'SHORTLISTED' ? 'success' : 'danger'}
-            onClick={confirmStatusChange}
-          >
-            Confirm &amp; Notify
-          </Button>
-        </Modal.Footer>
-      </Modal>
+            <Button
+              variant={statusConfirmTarget?.nextStatus === 'SHORTLISTED' ? 'success' : 'danger'}
+              onClick={confirmStatusChange}
+            >
+              Confirm &amp; Notify
+            </Button>
+          </Modal.Footer>
+        </Modal>
+
+      <JobQuizConfigModal
+        job={quizConfigJob}
+        show={quizConfigJob !== null}
+        onHide={() => setQuizConfigJob(null)}
+        onSaved={(detail) => {
+          setAlertInfo({
+            variant: 'success',
+            title: 'Job Assessment Configured',
+            detail,
+          });
+          void loadWorkspace();
+        }}
+      />
     </div>
   );
 }

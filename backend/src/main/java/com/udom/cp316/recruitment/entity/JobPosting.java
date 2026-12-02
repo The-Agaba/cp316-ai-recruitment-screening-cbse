@@ -47,6 +47,15 @@ public class JobPosting {
     @Column(length = 400)
     private String preferredCertifications;
 
+    @Column(name = "quiz_question_ids", columnDefinition = "TEXT")
+    private String quizQuestionIds;
+
+    @Column(name = "quiz_question_count")
+    private Integer quizQuestionCount = 5;
+
+    @Column(name = "quiz_time_limit_seconds")
+    private Integer quizTimeLimitSeconds = 300;
+
     @Column(nullable = false)
     private Instant createdAt = Instant.now();
 
@@ -139,6 +148,30 @@ public class JobPosting {
 
     public void setPreferredCertifications(String preferredCertifications) {
         this.preferredCertifications = preferredCertifications;
+    }
+
+    public String getQuizQuestionIds() {
+        return quizQuestionIds;
+    }
+
+    public void setQuizQuestionIds(String quizQuestionIds) {
+        this.quizQuestionIds = quizQuestionIds;
+    }
+
+    public int getQuizQuestionCount() {
+        return quizQuestionCount == null || quizQuestionCount <= 0 ? 5 : quizQuestionCount;
+    }
+
+    public void setQuizQuestionCount(Integer quizQuestionCount) {
+        this.quizQuestionCount = quizQuestionCount;
+    }
+
+    public int getQuizTimeLimitSeconds() {
+        return quizTimeLimitSeconds == null || quizTimeLimitSeconds <= 0 ? 300 : quizTimeLimitSeconds;
+    }
+
+    public void setQuizTimeLimitSeconds(Integer quizTimeLimitSeconds) {
+        this.quizTimeLimitSeconds = quizTimeLimitSeconds;
     }
 
     public Instant getCreatedAt() {

@@ -4,6 +4,9 @@ import com.udom.cp316.recruitment.entity.JobPosting;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 
+import java.util.Arrays;
+import java.util.List;
+
 public final class JobDtos {
 
     private JobDtos() {
@@ -47,7 +50,10 @@ public final class JobDtos {
             double minExperienceYears,
             String requiredEducation,
             int requiredEducationTier,
-            String preferredCertifications
+            String preferredCertifications,
+            List<Long> quizQuestionIds,
+            int quizQuestionCount,
+            int quizTimeLimitSeconds
     ) {
         public static JobResponse from(JobPosting job) {
             return new JobResponse(
@@ -61,8 +67,22 @@ public final class JobDtos {
                     job.getMinExperienceYears(),
                     job.getRequiredEducation(),
                     job.getRequiredEducationTier(),
-                    job.getPreferredCertifications()
+                    job.getPreferredCertifications(),
+                    parseIdCsv(job.getQuizQuestionIds()),
+                    job.getQuizQuestionCount(),
+                    job.getQuizTimeLimitSeconds()
             );
+        }
+
+        private static List<Long> parseIdCsv(String csv) {
+            if (csv == null || csv.isBlank()) {
+                return List.of();
+            }
+            return Arrays.stream(csv.split(","))
+                    .map(String::trim)
+                    .filter(s -> !s.isEmpty())
+                    .map(Long::parseLong)
+                    .toList();
         }
     }
 }

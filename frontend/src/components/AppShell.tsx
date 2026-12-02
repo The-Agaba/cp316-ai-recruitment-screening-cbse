@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { Badge, Button } from 'react-bootstrap';
 import {
+  BookOpen,
   Briefcase,
   FileText,
   LayoutGrid,
@@ -83,6 +84,14 @@ export default function AppShell({ user, pageTitle, onLogout, children }: AppShe
                 aria-label="Manage Job Postings"
               >
                 <Briefcase size={20} />
+              </Link>
+              <Link
+                to="/dashboard?tab=quiz-bank"
+                className={`ts-rail-btn ${isPathActive('/dashboard', 'quiz-bank') ? 'active' : ''}`}
+                title="Question Bank"
+                aria-label="Question Bank"
+              >
+                <BookOpen size={20} />
               </Link>
               <Link
                 to="/jobs"

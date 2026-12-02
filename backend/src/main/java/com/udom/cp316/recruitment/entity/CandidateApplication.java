@@ -129,6 +129,18 @@ public class CandidateApplication {
     @Column(name = "quiz_completed_at")
     private Instant quizCompletedAt;
 
+    @Column(name = "quiz_assigned_question_ids", columnDefinition = "TEXT")
+    private String quizAssignedQuestionIds;
+
+    @Column(name = "quiz_started_at")
+    private Instant quizStartedAt;
+
+    @Column(name = "quiz_duration_seconds")
+    private Integer quizDurationSeconds;
+
+    @Column(name = "quiz_timed_out")
+    private Boolean quizTimedOut;
+
     @Column(nullable = false)
     private Instant submittedAt = Instant.now();
 
@@ -421,6 +433,38 @@ public class CandidateApplication {
 
     public void setQuizCompletedAt(Instant quizCompletedAt) {
         this.quizCompletedAt = quizCompletedAt;
+    }
+
+    public String getQuizAssignedQuestionIds() {
+        return quizAssignedQuestionIds;
+    }
+
+    public void setQuizAssignedQuestionIds(String quizAssignedQuestionIds) {
+        this.quizAssignedQuestionIds = quizAssignedQuestionIds;
+    }
+
+    public Instant getQuizStartedAt() {
+        return quizStartedAt;
+    }
+
+    public void setQuizStartedAt(Instant quizStartedAt) {
+        this.quizStartedAt = quizStartedAt;
+    }
+
+    public Integer getQuizDurationSeconds() {
+        return quizDurationSeconds;
+    }
+
+    public void setQuizDurationSeconds(Integer quizDurationSeconds) {
+        this.quizDurationSeconds = quizDurationSeconds;
+    }
+
+    public Boolean getQuizTimedOut() {
+        return quizTimedOut;
+    }
+
+    public void setQuizTimedOut(Boolean quizTimedOut) {
+        this.quizTimedOut = quizTimedOut;
     }
 
     public Instant getSubmittedAt() {

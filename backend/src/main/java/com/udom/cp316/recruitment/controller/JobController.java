@@ -2,7 +2,10 @@ package com.udom.cp316.recruitment.controller;
 
 import com.udom.cp316.recruitment.dto.JobDtos.CreateJobRequest;
 import com.udom.cp316.recruitment.dto.JobDtos.JobResponse;
+import com.udom.cp316.recruitment.dto.QuizBankDtos.JobQuizConfigRequest;
+import com.udom.cp316.recruitment.dto.QuizBankDtos.JobQuizConfigResponse;
 import com.udom.cp316.recruitment.service.JobService;
+import com.udom.cp316.recruitment.service.SkillAssessmentService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -23,9 +26,11 @@ import java.util.List;
 public class JobController {
 
     private final JobService jobService;
+    private final SkillAssessmentService skillAssessmentService;
 
-    public JobController(JobService jobService) {
+    public JobController(JobService jobService, SkillAssessmentService skillAssessmentService) {
         this.jobService = jobService;
+        this.skillAssessmentService = skillAssessmentService;
     }
 
     @GetMapping
@@ -58,5 +63,20 @@ public class JobController {
     public ResponseEntity<Void> deleteJob(@PathVariable Long id) {
         jobService.deleteJob(id);
         return ResponseEntity.noContent().build();
+    }
+
+    @GetMapping("/{id}/quiz-config")
+    @PreAuthorize("hasRole('RECRUITER')")
+    public ResponseEntity<JobQuizConfigResponse> getJobQuizConfig(@PathVariable Long id) {
+        return ResponseEntity.ok(skillAssessmentService.getJobQuizConfig(id));
+    }
+
+    @PutMapping("/{id}/quiz-config")
+    @PreAuthorize("hasRole('RECRUITER')")
+    public ResponseEntity<JobQuizConfigResponse> updateJobQuizConfig(
+            @PathVariable Long id,
+            @Valid @RequestBody JobQuizConfigRequest request
+    ) {
+        return ResponseEntity.ok(skillAssessmentService.updateJobQuizConfig(id, request));
     }
 }

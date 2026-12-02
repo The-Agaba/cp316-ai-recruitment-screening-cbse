@@ -25,6 +25,9 @@ export interface JobPosting {
   requiredEducation: string;
   requiredEducationTier: number;
   preferredCertifications: string;
+  quizQuestionIds?: number[];
+  quizQuestionCount?: number;
+  quizTimeLimitSeconds?: number;
 }
 
 export interface CandidateApplication {
@@ -63,6 +66,8 @@ export interface CandidateApplication {
   quizScore?: number | null;
   quizCorrectCount?: number | null;
   quizTotalQuestions?: number | null;
+  quizDurationSeconds?: number | null;
+  quizTimedOut?: boolean | null;
   submittedAt: string;
 }
 
@@ -93,6 +98,8 @@ export interface JobCandidateReviewOption {
 export interface QuizQuestion {
   id: string;
   skill: string;
+  category?: string;
+  difficulty?: string;
   prompt: string;
   options: string[];
 }
@@ -104,6 +111,11 @@ export interface QuizPaperResponse {
   quizScore: number | null;
   correctCount: number | null;
   totalQuestions: number | null;
+  timeLimitSeconds: number;
+  remainingSeconds: number;
+  quizDurationSeconds?: number | null;
+  timedOut?: boolean | null;
+  pinnedCount?: number;
   questions: QuizQuestion[];
 }
 
@@ -118,8 +130,52 @@ export interface QuizResultResponse {
   quizScore: number;
   correctCount: number;
   totalQuestions: number;
+  durationSeconds: number;
+  timedOut: boolean;
   feedback: QuizQuestionFeedback[];
   application: CandidateApplication;
+}
+
+export interface QuizBankQuestion {
+  id: number;
+  questionCode: string;
+  category: string;
+  skillLabel: string;
+  tags: string;
+  difficulty: 'EASY' | 'MEDIUM' | 'HARD' | string;
+  prompt: string;
+  options: string[];
+  correctIndex: number;
+  explanation: string;
+  sourceType: 'SYSTEM' | 'RECRUITER' | string;
+  createdBy: string;
+  createdAt: string;
+}
+
+export interface QuizBankListResponse {
+  totalCount: number;
+  categories: string[];
+  questions: QuizBankQuestion[];
+}
+
+export interface CreateQuizQuestionPayload {
+  category: string;
+  skillLabel: string;
+  tags: string;
+  difficulty: 'EASY' | 'MEDIUM' | 'HARD';
+  prompt: string;
+  options: string[];
+  correctIndex: number;
+  explanation: string;
+}
+
+export interface JobQuizConfig {
+  jobId: number;
+  jobTitle: string;
+  questionIds: number[];
+  questionCount: number;
+  timeLimitSeconds: number;
+  pinnedQuestions: QuizBankQuestion[];
 }
 
 export interface GithubVerificationResponse {
