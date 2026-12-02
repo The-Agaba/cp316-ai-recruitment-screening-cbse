@@ -95,6 +95,10 @@ class EmailNotificationIntegrationTest {
         assertThat(received).hasSize(1);
         assertThat(received[0].getAllRecipients()[0].toString()).isEqualTo("grace.neema@example.com");
         assertThat(received[0].getSubject()).contains("SHORTLISTED");
-        assertThat(received[0].getContent().toString()).contains("Grace Neema");
+        String body = received[0].getContent().toString();
+        assertThat(body).contains("Grace Neema");
+        assertThat(body).contains("You Have Been Shortlisted!");
+        assertThat(body).contains("TalentScreen");
+        assertThat(received[0].getContentType().toLowerCase()).contains("text/html");
     }
 }

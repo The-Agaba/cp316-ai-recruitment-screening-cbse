@@ -324,7 +324,7 @@ Every result includes an explicit advisory note: `"Advisory rule-based NLP-assis
   * `component/custom/` (1 custom engine): `CandidateRankingEngine`.
   * `component/model/` (5 immutable Java records): `ComponentTraceEntry`, `ExtractedCandidateSignals`, `JobCriteria`, `PdfExtractionResult`, `RankingResult`.
   * `controller/` (4 REST controllers): `AuthController`, `JobController`, `ApplicationController`, `HealthController`.
-  * `service/` (4 services): `ResumeScreeningOrchestrator`, `ScreeningService`, `JobService`, `AuthService`.
+  * `service/` (6 services): `ResumeScreeningOrchestrator`, `ScreeningService`, `SkillAssessmentService`, `GithubVerificationService`, `JobService`, `AuthService`.
   * `security/` (4 classes): `SecurityConfig`, `JwtTokenProvider`, `JwtAuthenticationFilter`, `CustomUserDetailsService`.
   * `entity/` & `repository/` (5 entities/enums, 3 JPA repositories): `User`, `UserRole`, `JobPosting`, `CandidateApplication` (including `submissionSource`, `fullResumeText`, and PDF `resumeContent`), `ApplicationStatus`.
   * `exception/` (7 classes): `ComponentException` base class + 5 specific exceptions + `GlobalExceptionHandler`.
@@ -332,7 +332,8 @@ Every result includes an explicit advisory note: `"Advisory rule-based NLP-assis
 
 ### 5.2 Frontend Structure & PWA Architecture (`frontend/`)
 * **React 19 + TypeScript + Vite 6 + Bootstrap 5.3.9 + React-Bootstrap + Lucide Icons**:
-  * `App.tsx` & `components/AppShell.tsx`: Role-scoped routing (`/login`, `/jobs` & `/open-roles` for guests and signed-in users, `/dashboard` & `/resumes/:id` for `RECRUITER`, `/candidate` for `CANDIDATE`), desktop left icon rail, purposive mobile bottom tab bar (`< 768px`), and global `<PwaInstallBanner />`.
+  * `App.tsx` & `components/AppShell.tsx`: Role-scoped routing (`/login`, `/jobs` & `/open-roles`, `/verify-email`, `/dashboard` & `/resumes/:id` for `RECRUITER`, `/candidate` & smart first-page `<CandidateHomeRedirect />` sending 0-app candidates to `/jobs`), desktop left icon rail, purposive mobile bottom tab bar (`< 768px`), and global `<PwaInstallBanner />`.
+  * `pages/VerifyEmailPage.tsx`: Public/authenticated token verification handler calling `GET /api/auth/verify-email?token=...` and syncing local `emailVerified` status.
   * `pages/LoginPage.tsx`: Dark/Light Hero Login + Register with an 11-slide shuffled organic-blob carousel and 500ms Aurora theme toggle.
   * `pages/JobsPage.tsx`: Public Open Positions board (`/jobs`, `/open-roles`) with search and department pills; directs guests to `/login?mode=login&redirect=/candidate&jobId=<id>` only when clicking **Apply Now**.
   * `pages/DashboardPage.tsx`: Recruiter pipeline (KPI strip, Grid/Table toggle, Job CRUD), landing page **Review Uploaded Resumes** modal (Target Job -> Applicant -> single-file card or multi-file dropdown -> **Open Resume to Review**), and intact icon-bar **Screen New Resume** upload form (`/dashboard?tab=screen`, automatically tagged `Added by Recruiter`).
@@ -347,7 +348,9 @@ Every result includes an explicit advisory note: `"Advisory rule-based NLP-assis
 | --- | --- | --- |
 | `GET /api/health` | Public | Production health probe returning `{"status":"UP"}`. |
 | `POST /api/auth/login` | Public | Authenticate user (`email`, `password`) and receive JWT + role. |
-| `POST /api/auth/register` | Public | Register a new `CANDIDATE` account (`RECRUITER` self-registration is blocked with HTTP `403`). |
+| `POST /api/auth/register` | Public | Register a new `CANDIDATE` account (`403` for `RECRUITER`) and send HTML email verification link. |
+| `GET /api/auth/verify-email?token={uuid}` | Public | Activate `emailVerified = true` from a valid 24h verification link. |
+| `POST /api/auth/resend-verification` | Public / Auth | Dispatch a fresh verification link for an unverified user account. |
 | `GET /api/auth/me` | Authenticated | Return current authenticated user email. |
 | `GET /api/jobs` / `GET /api/jobs/{id}` | Public | List all job postings or fetch one by ID (safe even with stale Bearer headers). |
 | `POST /api/jobs` | `RECRUITER` | Create a new job posting (`201 Created`). |
@@ -360,13 +363,15 @@ Every result includes an explicit advisory note: `"Advisory rule-based NLP-assis
 | `GET /api/applications/my` | Authenticated | List applications belonging to the logged-in candidate. |
 | `GET /api/applications/{id}` | Authenticated | View a single application including `fullResumeText` (candidates can only view their own; others get `403`). |
 | `GET /api/applications/{id}/resume?inline={bool}` | Authenticated | Serve stored PDF bytes inline (`inline=true`) for `/resumes/:id` or as downloadable attachment (`inline=false`). |
-| `PATCH /api/applications/{id}/status` | `RECRUITER` | Update application status (`SCREENED`, `SHORTLISTED`, `REJECTED`) and dispatch SMTP email. |
+| `GET /api/applications/{id}/quiz`, `POST /api/applications/{id}/quiz` | Authenticated | Fetch role-matched 5-question Skill Check quiz and persist graded score. |
+| `GET /api/applications/{id}/verify-github` | `RECRUITER` | Inspect candidate GitHub repos/languages vs claimed skills with graceful offline fallback. |
+| `PATCH /api/applications/{id}/status` | `RECRUITER` | Update application status (`SCREENED`, `SHORTLISTED`, `REJECTED`) and dispatch HTML SMTP email. |
 
 ---
 
 ## 6. Verification, Testing & Security Audit Summary
 
-### 6.1 Automated Test Suite (18/18 Passing)
+### 6.1 Automated Test Suite (21/21 Passing)
 Located in `backend/src/test/java/com/udom/cp316/recruitment/`:
 1. `AuthIntegrationTest.java`: Login, JWT generation, invalid credentials (`401`), `RECRUITER` self-registration block (`403`), and candidate RBAC isolation (`403`).
 2. `JobManagementIntegrationTest.java`: Job listing, creation, editing, deletion, and HTTP `409 Conflict` guard when applications exist.
@@ -420,6 +425,9 @@ Full end-to-end verification was executed in Google Chrome (via Chrome DevTools 
 
 #### 11. Candidate Portal (`Desktop 1440x900`)
 ![Candidate Portal](screenshots/03_candidate_portal.png)
+
+#### 12. Role-Matched 5-Question Skill Verification Quiz Modal
+![Skill Verification Quiz Modal](screenshots/02h_skill_check_quiz_modal.png)
 
 #### 12. Tablet Responsiveness Check (`768x1024`)
 ![Tablet Responsive Layout](screenshots/04_tablet_responsive.png)

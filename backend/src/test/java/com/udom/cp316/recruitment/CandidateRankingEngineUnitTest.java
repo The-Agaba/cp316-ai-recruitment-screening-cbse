@@ -1,5 +1,6 @@
 package com.udom.cp316.recruitment;
 
+import com.udom.cp316.recruitment.component.adapter.OpenNlpSkillExtractorAdapter;
 import com.udom.cp316.recruitment.component.custom.CandidateRankingEngine;
 import com.udom.cp316.recruitment.component.model.ExtractedCandidateSignals;
 import com.udom.cp316.recruitment.component.model.JobCriteria;
@@ -74,5 +75,56 @@ class CandidateRankingEngineUnitTest {
         assertThat(edgeResult.educationScore()).isEqualTo(0.0);
         assertThat(edgeResult.certificationsScore()).isEqualTo(0.0);
         assertThat(edgeResult.recommendation()).isEqualTo("REJECT");
+    }
+
+    @Test
+    @DisplayName("TC-20: Contextual skill verification detects keyword-stuffed resumes and awards higher skills score to experience-backed profiles")
+    void contextualSkillVerificationDetectsStuffingAndScoresEvidenceHigher() {
+        OpenNlpSkillExtractorAdapter nlp = new OpenNlpSkillExtractorAdapter();
+        JobCriteria criteria = new JobCriteria(
+                1L,
+                "Cloud & DevOps Systems Engineer",
+                List.of("Docker", "Kubernetes", "AWS", "Terraform", "Linux"),
+                List.of("Python", "PostgreSQL"),
+                3.0,
+                "Bachelor's Degree",
+                2,
+                List.of()
+        );
+
+        String realResume = """
+                REAL ENGINEER
+                Portfolio: https://github.com/real-engineer
+                3 years of experience automating cloud workloads.
+                EXPERIENCE
+                - Built production Docker and Kubernetes clusters on AWS with Terraform and Linux automation.
+                - Wrote Python scripts backed by PostgreSQL.
+                EDUCATION
+                Bachelor of Science in Computer Engineering
+                """;
+
+        String stuffedResume = """
+                STUFFED APPLICANT
+                3 years experience in IT.
+                TECHNICAL SKILLS
+                Skills: Docker, Kubernetes, AWS, Terraform, Linux, Python, PostgreSQL
+                Core Stack: Docker, Kubernetes, AWS, Terraform, Linux, Docker, Kubernetes, AWS, Docker
+                EXPERIENCE
+                - Managed office printers and spreadsheet records.
+                EDUCATION
+                Bachelor of Science in Computer Engineering
+                """;
+
+        ExtractedCandidateSignals realSignals = nlp.extractSignals(realResume);
+        ExtractedCandidateSignals stuffedSignals = nlp.extractSignals(stuffedResume);
+
+        assertThat(realSignals.keywordStuffingRisk()).isEqualTo("LOW");
+        assertThat(realSignals.evidenceLinks()).contains("https://github.com/real-engineer");
+        assertThat(stuffedSignals.keywordStuffingRisk()).isEqualTo("HIGH");
+
+        RankingResult realRank = engine.rankCandidate(criteria, realSignals);
+        RankingResult stuffedRank = engine.rankCandidate(criteria, stuffedSignals);
+        assertThat(realRank.skillsScore()).isGreaterThan(stuffedRank.skillsScore());
+        assertThat(stuffedRank.explanation()).contains("HIGH risk");
     }
 }

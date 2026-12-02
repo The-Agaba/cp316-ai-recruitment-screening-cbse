@@ -29,6 +29,7 @@ public class CandidateRankingEngine implements CandidateRankingComponent {
     public static final double EXPERIENCE_WEIGHT = 25.0;
     public static final double EDUCATION_WEIGHT = 15.0;
     public static final double CERTIFICATIONS_WEIGHT = 10.0;
+    private static final double CLAIMED_ONLY_SKILL_WEIGHT = 0.65;
 
     @Override
     public RankingResult rankCandidate(JobCriteria criteria, ExtractedCandidateSignals signals) {
@@ -37,10 +38,13 @@ public class CandidateRankingEngine implements CandidateRankingComponent {
         }
 
         List<String> rawSkills = signals.skills() == null ? List.of() : signals.skills();
-        Set<String> candidateSkillsLower = rawSkills.stream()
-                .filter(s -> s != null && !s.isBlank())
-                .map(s -> s.toLowerCase(Locale.ROOT).trim())
-                .collect(Collectors.toCollection(LinkedHashSet::new));
+        Set<String> candidateSkillsLower = toLowerSet(rawSkills);
+
+        List<String> backedList = cleanList(signals.evidenceBackedSkills());
+        List<String> claimedOnlyList = cleanList(signals.claimedOnlySkills());
+        boolean hasContextualSplit = !backedList.isEmpty() || !claimedOnlyList.isEmpty();
+        Set<String> backedLower = hasContextualSplit ? toLowerSet(backedList) : candidateSkillsLower;
+        Set<String> claimedOnlyLower = hasContextualSplit ? toLowerSet(claimedOnlyList) : Set.of();
 
         List<String> required = cleanList(criteria.requiredSkills());
         List<String> preferred = cleanList(criteria.preferredSkills());
@@ -48,26 +52,31 @@ public class CandidateRankingEngine implements CandidateRankingComponent {
         List<String> matchedSkills = new ArrayList<>();
         List<String> missingSkills = new ArrayList<>();
 
+        double requiredCreditSum = 0.0;
         for (String req : required) {
             if (matchesSkill(candidateSkillsLower, req)) {
                 matchedSkills.add(req);
+                boolean isBacked = matchesSkill(backedLower, req) || !matchesSkill(claimedOnlyLower, req);
+                requiredCreditSum += isBacked ? 1.0 : CLAIMED_ONLY_SKILL_WEIGHT;
             } else {
                 missingSkills.add(req);
             }
         }
 
-        double requiredRatio = required.isEmpty() ? 1.0 : (double) matchedSkills.size() / required.size();
+        double requiredRatio = required.isEmpty() ? 1.0 : requiredCreditSum / required.size();
         double preferredBonusRatio = 0.0;
         if (!preferred.isEmpty()) {
-            long prefMatched = preferred.stream()
-                    .filter(p -> matchesSkill(candidateSkillsLower, p))
-                    .peek(p -> {
-                        if (!matchedSkills.contains(p)) {
-                            matchedSkills.add(p);
-                        }
-                    })
-                    .count();
-            preferredBonusRatio = (double) prefMatched / preferred.size();
+            double prefCreditSum = 0.0;
+            for (String pref : preferred) {
+                if (matchesSkill(candidateSkillsLower, pref)) {
+                    if (!matchedSkills.contains(pref)) {
+                        matchedSkills.add(pref);
+                    }
+                    boolean isBacked = matchesSkill(backedLower, pref) || !matchesSkill(claimedOnlyLower, pref);
+                    prefCreditSum += isBacked ? 1.0 : CLAIMED_ONLY_SKILL_WEIGHT;
+                }
+            }
+            preferredBonusRatio = prefCreditSum / preferred.size();
         }
 
         // Required skills account for 42 points, preferred skills up to 8 points (capped at 50)
@@ -122,15 +131,23 @@ public class CandidateRankingEngine implements CandidateRankingComponent {
 
         String eduLabel = (signals.highestEducation() == null || signals.highestEducation().isBlank())
                 ? "Unspecified" : signals.highestEducation();
+        String risk = (signals.keywordStuffingRisk() == null || signals.keywordStuffingRisk().isBlank())
+                ? "LOW" : signals.keywordStuffingRisk().toUpperCase(Locale.ROOT);
+        String verificationNote = signals.verificationNote() == null ? "" : signals.verificationNote();
+
+        String warningSuffix = ("HIGH".equals(risk) || "MEDIUM".equals(risk))
+                ? " Skill verification notice (" + risk + " risk): " + verificationNote
+                : "";
 
         String explanation = String.format(Locale.ROOT,
                 "Skills: %.1f/50 (%d/%d required matched), Experience: %.1f/25 (%.1f yrs vs %.1f yrs target), "
                         + "Education: %.1f/15 (%s), Certifications: %.1f/10 (%d found). "
-                        + "Advisory rule-based NLP-assisted score for human recruiter review.",
+                        + "Advisory rule-based NLP-assisted score for human recruiter review.%s",
                 skillsScore, required.size() - missingSkills.size(), required.size(),
                 expScore, candidateYears, targetYears,
                 eduScore, eduLabel,
-                certScore, candidateCerts.size());
+                certScore, candidateCerts.size(),
+                warningSuffix);
 
         return new RankingResult(
                 totalScore,
@@ -141,8 +158,19 @@ public class CandidateRankingEngine implements CandidateRankingComponent {
                 recommendation,
                 matchedSkills,
                 missingSkills,
-                explanation
+                explanation,
+                backedList,
+                claimedOnlyList,
+                risk,
+                verificationNote
         );
+    }
+
+    private Set<String> toLowerSet(List<String> items) {
+        return items.stream()
+                .filter(s -> s != null && !s.isBlank())
+                .map(s -> s.toLowerCase(Locale.ROOT).trim())
+                .collect(Collectors.toCollection(LinkedHashSet::new));
     }
 
     private double computeCertificationScore(List<String> preferredCerts, List<String> candidateCerts) {

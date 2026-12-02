@@ -312,6 +312,11 @@ public class ResumeScreeningOrchestrator {
                         : "CANDIDATE"
         );
         app.setFullResumeText(effectiveText);
+        app.setEvidenceBackedSkills(String.join(", ", signals.evidenceBackedSkills()));
+        app.setClaimedOnlySkills(String.join(", ", signals.claimedOnlySkills()));
+        app.setKeywordStuffingRisk(signals.keywordStuffingRisk());
+        app.setVerificationNote(signals.verificationNote());
+        app.setEvidenceLinks(String.join(", ", signals.evidenceLinks()));
 
         if (sendInitialEmail) {
             app.setNotificationStatus("PENDING");

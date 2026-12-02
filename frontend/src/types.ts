@@ -3,6 +3,14 @@ export interface AuthUser {
   email: string;
   fullName: string;
   role: 'RECRUITER' | 'CANDIDATE';
+  emailVerified?: boolean;
+  message?: string | null;
+}
+
+export interface VerificationResponse {
+  verified: boolean;
+  message: string;
+  email: string | null;
 }
 
 export interface JobPosting {
@@ -31,6 +39,11 @@ export interface CandidateApplication {
   extractedSkills: string[];
   matchedSkills: string[];
   missingSkills: string[];
+  evidenceBackedSkills?: string[];
+  claimedOnlySkills?: string[];
+  keywordStuffingRisk?: 'LOW' | 'MEDIUM' | 'HIGH' | string;
+  verificationNote?: string;
+  evidenceLinks?: string[];
   highestEducation: string;
   certifications: string[];
   yearsOfExperience: number;
@@ -47,6 +60,9 @@ export interface CandidateApplication {
   resumeExcerpt: string;
   fullResumeText?: string;
   submissionSource?: 'RECRUITER' | 'CANDIDATE';
+  quizScore?: number | null;
+  quizCorrectCount?: number | null;
+  quizTotalQuestions?: number | null;
   submittedAt: string;
 }
 
@@ -72,4 +88,46 @@ export interface JobCandidateReviewOption {
   candidateName: string;
   candidateEmail: string;
   documents: ResumeDocumentOption[];
+}
+
+export interface QuizQuestion {
+  id: string;
+  skill: string;
+  prompt: string;
+  options: string[];
+}
+
+export interface QuizPaperResponse {
+  applicationId: number;
+  jobTitle: string;
+  completed: boolean;
+  quizScore: number | null;
+  correctCount: number | null;
+  totalQuestions: number | null;
+  questions: QuizQuestion[];
+}
+
+export interface QuizQuestionFeedback {
+  id: string;
+  skill: string;
+  correct: boolean;
+  explanation: string;
+}
+
+export interface QuizResultResponse {
+  quizScore: number;
+  correctCount: number;
+  totalQuestions: number;
+  feedback: QuizQuestionFeedback[];
+  application: CandidateApplication;
+}
+
+export interface GithubVerificationResponse {
+  available: boolean;
+  username: string | null;
+  profileUrl: string | null;
+  publicRepos: number;
+  detectedLanguages: string[];
+  verifiedClaimedSkills: string[];
+  note: string;
 }

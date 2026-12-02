@@ -792,6 +792,21 @@ export default function DashboardPage({ user, onLogout }: DashboardPageProps) {
                             <ShieldAlert size={10} /> Added by Recruiter
                           </span>
                         )}
+                        {(app.keywordStuffingRisk === 'HIGH' || app.keywordStuffingRisk === 'MEDIUM') && (
+                          <span
+                            className={
+                              app.keywordStuffingRisk === 'HIGH' ? 'badge-stuffing-high' : 'badge-stuffing-medium'
+                            }
+                            title={app.verificationNote || 'Skills listed without strong project context'}
+                          >
+                            <ShieldAlert size={10} /> Verify Claimed Skills
+                          </span>
+                        )}
+                        {app.quizScore != null && (
+                          <span className={app.quizScore >= 60 ? 'badge-quiz-pass' : 'badge-quiz-low'}>
+                            Quiz: {app.quizScore.toFixed(0)}% ({app.quizCorrectCount}/{app.quizTotalQuestions})
+                          </span>
+                        )}
                       </div>
                     </div>
 
@@ -903,6 +918,20 @@ export default function DashboardPage({ user, onLogout }: DashboardPageProps) {
                           {app.submissionSource === 'RECRUITER' && (
                             <span className="badge-recruiter-upload">
                               <ShieldAlert size={10} /> Recruiter
+                            </span>
+                          )}
+                          {(app.keywordStuffingRisk === 'HIGH' || app.keywordStuffingRisk === 'MEDIUM') && (
+                            <span
+                              className={
+                                app.keywordStuffingRisk === 'HIGH' ? 'badge-stuffing-high' : 'badge-stuffing-medium'
+                              }
+                            >
+                              Verify Skills
+                            </span>
+                          )}
+                          {app.quizScore != null && (
+                            <span className={app.quizScore >= 60 ? 'badge-quiz-pass' : 'badge-quiz-low'}>
+                              Quiz {app.quizScore.toFixed(0)}%
                             </span>
                           )}
                         </div>

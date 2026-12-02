@@ -77,7 +77,7 @@ public class CandidateApplication {
     @Column(nullable = false, length = 30)
     private String recommendation;
 
-    @Column(length = 600)
+    @Column(length = 900)
     private String rankingExplanation;
 
     @Enumerated(EnumType.STRING)
@@ -101,6 +101,33 @@ public class CandidateApplication {
 
     @Column(name = "full_resume_text", columnDefinition = "TEXT")
     private String fullResumeText;
+
+    @Column(name = "evidence_backed_skills", columnDefinition = "TEXT")
+    private String evidenceBackedSkills;
+
+    @Column(name = "claimed_only_skills", columnDefinition = "TEXT")
+    private String claimedOnlySkills;
+
+    @Column(name = "keyword_stuffing_risk", length = 20)
+    private String keywordStuffingRisk = "LOW";
+
+    @Column(name = "verification_note", columnDefinition = "TEXT")
+    private String verificationNote;
+
+    @Column(name = "evidence_links", columnDefinition = "TEXT")
+    private String evidenceLinks;
+
+    @Column(name = "quiz_score")
+    private Double quizScore;
+
+    @Column(name = "quiz_correct_count")
+    private Integer quizCorrectCount;
+
+    @Column(name = "quiz_total_questions")
+    private Integer quizTotalQuestions;
+
+    @Column(name = "quiz_completed_at")
+    private Instant quizCompletedAt;
 
     @Column(nullable = false)
     private Instant submittedAt = Instant.now();
@@ -322,6 +349,78 @@ public class CandidateApplication {
 
     public void setFullResumeText(String fullResumeText) {
         this.fullResumeText = fullResumeText;
+    }
+
+    public String getEvidenceBackedSkills() {
+        return evidenceBackedSkills;
+    }
+
+    public void setEvidenceBackedSkills(String evidenceBackedSkills) {
+        this.evidenceBackedSkills = evidenceBackedSkills;
+    }
+
+    public String getClaimedOnlySkills() {
+        return claimedOnlySkills;
+    }
+
+    public void setClaimedOnlySkills(String claimedOnlySkills) {
+        this.claimedOnlySkills = claimedOnlySkills;
+    }
+
+    public String getKeywordStuffingRisk() {
+        return keywordStuffingRisk;
+    }
+
+    public void setKeywordStuffingRisk(String keywordStuffingRisk) {
+        this.keywordStuffingRisk = keywordStuffingRisk;
+    }
+
+    public String getVerificationNote() {
+        return verificationNote;
+    }
+
+    public void setVerificationNote(String verificationNote) {
+        this.verificationNote = verificationNote;
+    }
+
+    public String getEvidenceLinks() {
+        return evidenceLinks;
+    }
+
+    public void setEvidenceLinks(String evidenceLinks) {
+        this.evidenceLinks = evidenceLinks;
+    }
+
+    public Double getQuizScore() {
+        return quizScore;
+    }
+
+    public void setQuizScore(Double quizScore) {
+        this.quizScore = quizScore;
+    }
+
+    public Integer getQuizCorrectCount() {
+        return quizCorrectCount;
+    }
+
+    public void setQuizCorrectCount(Integer quizCorrectCount) {
+        this.quizCorrectCount = quizCorrectCount;
+    }
+
+    public Integer getQuizTotalQuestions() {
+        return quizTotalQuestions;
+    }
+
+    public void setQuizTotalQuestions(Integer quizTotalQuestions) {
+        this.quizTotalQuestions = quizTotalQuestions;
+    }
+
+    public Instant getQuizCompletedAt() {
+        return quizCompletedAt;
+    }
+
+    public void setQuizCompletedAt(Instant quizCompletedAt) {
+        this.quizCompletedAt = quizCompletedAt;
     }
 
     public Instant getSubmittedAt() {

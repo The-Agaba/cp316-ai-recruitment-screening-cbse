@@ -1,33 +1,19 @@
 ﻿=== TalentScreen Live API Verification Output (PostgreSQL 18 recruitdb) ===
-GET /api/health (Public) -> HTTP 200 {"status":"UP"}
-GET /api/jobs (Public, No Auth) -> 6 open positions:
-  - #6: Mobile & Progressive Web App Engineer [Digital Platforms | Remote (East Africa) | minExp=2.0 yrs]
-  - #5: Cybersecurity & IAM Analyst [Cybersecurity | Arusha / Hybrid | minExp=3.0 yrs]
-  - #4: Data & Machine Learning Engineer [Data & AI | Dar es Salaam / Hybrid | minExp=3.0 yrs]
-  - #3: Cloud & DevOps Systems Engineer [Infrastructure | Dodoma | minExp=3.0 yrs]
-  - #2: Full-Stack React & Spring Developer [Digital Platforms | Dar es Salaam / Remote | minExp=2.0 yrs]
-  - #1: Senior Java & Spring Boot Engineer [Software Engineering | Dodoma / Hybrid | minExp=4.0 yrs]
-GET /api/applications (Recruiter JWT) -> 14 ranked applications:
-  - ID=5 | Demo Candidate | Full-Stack React & Spring Developer | Score=100.0 | Status=SHORTLISTED | Source=CANDIDATE | File=demo_candidate_fullstack.pdf
-  - ID=4 | Alice Mwita | Senior Java & Spring Boot Engineer | Score=100.0 | Status=SHORTLISTED | Source=CANDIDATE | File=alice_senior_java_dev.pdf
-  - ID=7 | Neema Kessy | Data & Machine Learning Engineer | Score=95.5 | Status=SHORTLISTED | Source=CANDIDATE | File=neema_kessy_ml_engineer.pdf
-  - ID=6 | Demo Candidate | Mobile & Progressive Web App Engineer | Score=95.5 | Status=SCREENED | Source=CANDIDATE | File=demo_candidate_pwa.pdf
-  - ID=1 | Alice Mwita | Cloud & DevOps Systems Engineer | Score=92.17 | Status=SHORTLISTED | Source=CANDIDATE | File=alice_senior_java_dev.pdf
-  - ID=9 | Fatuma Rashid | Mobile & Progressive Web App Engineer | Score=90.0 | Status=SCREENED | Source=RECRUITER | File=fatuma_rashid_mobile_cv.pdf
-  - ID=8 | David Mbowe | Cybersecurity & IAM Analyst | Score=87.0 | Status=SCREENED | Source=RECRUITER | File=david_mbowe_security_cv.pdf
-  - ID=13 | Alice Mwita | Senior Java & Spring Boot Engineer | Score=75.0 | Status=SCREENED | Source=RECRUITER | File=alice_mwita_updated_2026_cv.pdf
-  - ID=10 | Kelvin Nkomo | Senior Java & Spring Boot Engineer | Score=71.35 | Status=SCREENED | Source=CANDIDATE | File=kelvin_nkomo_java_cv.pdf
-  - ID=14 | Carol Kiluvia | Cloud & DevOps Systems Engineer | Score=69.0 | Status=SCREENED | Source=RECRUITER | File=carol_devops_ocr.pdf
-  - ID=2 | Carol Kiluvia | Cloud & DevOps Systems Engineer | Score=53.67 | Status=SCREENED | Source=RECRUITER | File=carol_scanned_resume.pdf
-  - ID=11 | Grace Mushi | Data & Machine Learning Engineer | Score=34.33 | Status=REJECTED | Source=RECRUITER | File=grace_mushi_junior_data.pdf
-  - ID=12 | Bob Juma | Full-Stack React & Spring Developer | Score=29.67 | Status=REJECTED | Source=CANDIDATE | File=bob_junior_cv.pdf
-  - ID=3 | Bob Juma | Cloud & DevOps Systems Engineer | Score=26.0 | Status=SCREENED | Source=CANDIDATE | File=bob_junior_dev.pdf
-GET /api/applications/review-options?jobId=1 -> 2 applicant groups:
-  - Alice Mwita (alice.mwita@example.com): 2 document(s)
-      * appId=4 file=alice_senior_java_dev.pdf score=100.0 source=CANDIDATE
-      * appId=13 file=alice_mwita_updated_2026_cv.pdf score=75.0 source=RECRUITER
-  - Kelvin Nkomo (kelvin.nkomo@example.com): 1 document(s)
-      * appId=10 file=kelvin_nkomo_java_cv.pdf score=71.35 source=CANDIDATE
-GET /api/applications/13/resume?inline=true -> HTTP 200 application/pdf inline; filename="alice_mwita_updated_2026_cv.pdf" (1248 bytes)
-GET /api/applications/my (Candidate JWT) -> 2 applications for candidate@udom.ac.tz
-GET /api/applications (No Auth) -> HTTP 401 Unauthorized
+GET /api/health -> HTTP 200 {"status":"UP"} | Vite -> HTTP 200
+GET /api/jobs (Public, No Auth) -> 6 roles
+GET /api/applications -> 12 applications:
+  - ID=7 | Fatuma Rashid | Mobile & Progressive Web App Engineer | score=97.5 | risk=LOW | quiz=pending | src=RECRUITER
+  - ID=1 | Alice Mwita | Senior Java & Spring Boot Engineer | score=97.06 | risk=LOW | quiz=100.0% | src=CANDIDATE
+  - ID=4 | Demo Candidate | Mobile & Progressive Web App Engineer | score=95.5 | risk=LOW | quiz=pending | src=CANDIDATE
+  - ID=6 | David Mbowe | Cybersecurity & IAM Analyst | score=95.05 | risk=LOW | quiz=80.0% | src=RECRUITER
+  - ID=5 | Neema Kessy | Data & Machine Learning Engineer | score=94.4 | risk=LOW | quiz=100.0% | src=CANDIDATE
+  - ID=3 | Demo Candidate | Full-Stack React & Spring Developer | score=94.17 | risk=LOW | quiz=80.0% | src=CANDIDATE
+  - ID=12 | Juma Bakari | Cloud & DevOps Systems Engineer | score=72.5 | risk=HIGH | quiz=20.0% | src=CANDIDATE
+  - ID=2 | Alice Mwita | Senior Java & Spring Boot Engineer | score=71.36 | risk=LOW | quiz=pending | src=RECRUITER
+  - ID=8 | Kelvin Nkomo | Senior Java & Spring Boot Engineer | score=70.65 | risk=LOW | quiz=pending | src=CANDIDATE
+  - ID=10 | Carol Kiluvia | Cloud & DevOps Systems Engineer | score=68.68 | risk=LOW | quiz=pending | src=RECRUITER
+  - ID=9 | Grace Mushi | Data & Machine Learning Engineer | score=34.33 | risk=LOW | quiz=pending | src=RECRUITER
+  - ID=11 | Bob Juma | Full-Stack React & Spring Developer | score=28.73 | risk=MEDIUM | quiz=pending | src=CANDIDATE
+GET /api/applications/12/verify-github -> available=False user=The-Agaba repos=0 langs=[] | Unable to reach GitHub API (offline/timeout); open https://github.com/The-Agaba manually.
+GET /api/applications/review-options?jobId=1 -> 2 candidate group(s)
+GET /api/applications/4/quiz -> completed=False questions=5

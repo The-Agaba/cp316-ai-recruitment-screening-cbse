@@ -18,7 +18,7 @@
   <img src="https://img.shields.io/badge/Tesseract%20OCR-5.x%20LSTM-0891B2?style=flat-square" alt="Tesseract OCR 5" />
   <img src="https://img.shields.io/badge/Apache%20PDFBox-3.0.3-1D63DC?style=flat-square" alt="Apache PDFBox 3.0.3" />
   <img src="https://img.shields.io/badge/PWA-Installable-059669?style=flat-square" alt="PWA Ready" />
-  <img src="https://img.shields.io/badge/Tests-18%2F18%20Passing-10B981?style=flat-square" alt="18 of 18 Tests Passing" />
+  <img src="https://img.shields.io/badge/Tests-21%2F21%20Passing-10B981?style=flat-square" alt="21 of 21 Tests Passing" />
   <img src="https://img.shields.io/badge/License-MIT%20%2F%20Apache--2.0-F59E0B?style=flat-square" alt="License" />
 </p>
 
@@ -40,10 +40,10 @@
 ### Core Capabilities
 1. **Authentication & Role Isolation:** Stateless JWT authentication, BCrypt password hashing, and strict `RECRUITER` / `CANDIDATE` separation enforced via **Spring Security 6**. Self-registration is locked to `CANDIDATE`; applicants can only submit and inspect their own records.
 2. **Dual Digital + Neural OCR Resume Ingestion:** **Apache PDFBox 3.0.3** extracts digital text directly across up to 25 pages. When scanned image-only PDFs yield fewer than 30 embedded characters, PDFBox rasterizes up to 5 pages at 220 DPI and delegates sequentially to **Tesseract OCR (Tess4J 5.13.0)**.
-3. **NLP Skill & Credential Extraction:** **Apache OpenNLP 2.5.1** (`SimpleTokenizer` + `DictionaryNameFinder`) normalizes resume text and extracts deduplicated technical skills, certifications, education tiers, and years of experience.
-4. **Transparent Multi-Factor Scoring (`CandidateRankingEngine`):** Deterministic weighted rubric (Skills 50%, Experience 25%, Education 15%, Certifications 10%) with input sanitization and advisory triage (`SHORTLIST`, `REVIEW`, `REJECT`).
-5. **Additive SMTP Notification Pipeline:** **Spring Mail** dispatches screening confirmation and decision notifications with graceful degradation (`DEGRADED_FAILURE` trace on SMTP relay failure so candidate records are never lost).
-6. **Installable PWA, Public Open Roles & Manual Resume Review:** Features `Space Grotesk`, `JetBrains Mono`, and `Kalam` typography; Light and Twilight Indigo-Amethyst-Teal Dark modes driven by a **500ms Aurora Transition**; an 11-slide shuffled hero login carousel; a public `/jobs` & `/open-roles` board (requiring login only on application); a job-scoped **Review Uploaded Resumes** selector (`Added by Recruiter` provenance tagging + multi-document dropdown -> `/resumes/:id` full PDF/text reader); an intact icon-bar **Screen New Resume** upload flow; a **5-second bottom-right `PwaInstallBanner`**; and a purposive mobile bottom navigation bar (`< 768px`).
+3. **NLP Skill & Contextual Authenticity Verification:** **Apache OpenNLP 2.5.1** (`SimpleTokenizer` + `DictionaryNameFinder`) normalizes resume text, separates **evidence-backed skills** (proven in experience/project descriptions) from **claimed-only buzzwords**, flags keyword-stuffing risk (`HIGH`/`MEDIUM`/`LOW`), and extracts clickable GitHub/LinkedIn portfolio links.
+4. **Transparent Multi-Factor Scoring & Skill Check Quiz:** Deterministic weighted rubric (`CandidateRankingEngine`: Skills 50% with 1.0x backed vs 0.65x claimed-only weights, Experience 25%, Education 15%, Certifications 10%), paired with a server-graded 5-question role-specific **Skill Verification Quiz** and live **GitHub Language Verification** (`GET /api/applications/{id}/verify-github`).
+5. **Themed HTML Emails & Email Verification:** **Spring Mail** sends responsive TalentScreen-themed HTML emails (`SHORTLISTED`, `SCREENED`, `REJECTED`, and 24h UUID email confirmation links via `/api/auth/verify-email`) with graceful `DEGRADED_FAILURE` fault tolerance.
+6. **Installable PWA, Smart Candidate First Page & Manual Resume Review:** Features public `/jobs` & `/open-roles` browsing (auto-landing first-time candidates on `/jobs` when they have zero applications, or `/candidate` once applied), job-scoped **Review Uploaded Resumes** selector (`Added by Recruiter` provenance tagging -> `/resumes/:id` full PDF/text reader), intact icon-bar **Screen New Resume** upload, `Space Grotesk`/`JetBrains Mono`/`Kalam` typography, Light & Twilight Dark themes with 500ms Aurora toggle, 5-second bottom-right `PwaInstallBanner`, and purposive mobile shell (`< 768px`).
 
 ---
 
@@ -107,8 +107,9 @@ Components communicate solely through standardized **Provides (`o-`)** and **Req
 ![Dedicated Full Resume Reader](docs/screenshots/02g_full_resume_reader.png)
 ![Screen Candidate Resume 5-Row Dropdown](docs/screenshots/02e_screen_resume_dropdown.png)
 
-#### Candidate Portal & Purposive Phone Shell (`390x844`)
+#### Candidate Portal, Skill Verification Quiz & Purposive Phone Shell (`390x844`)
 ![Candidate Portal](docs/screenshots/03_candidate_portal.png)
+![Skill Verification Quiz Modal](docs/screenshots/02h_skill_check_quiz_modal.png)
 ![Mobile Phone View](docs/screenshots/05_mobile_recruiter_app.png)
 ![Mobile Workspace Summary](docs/screenshots/05b_mobile_account.png)
 
@@ -172,14 +173,14 @@ Sample resumes for manual digital vs. scanned OCR testing are in [sample-resumes
 
 ## Automated Unit & Integration Tests
 
-Eighteen automated JUnit 5 tests cover JWT/RBAC isolation, Job CRUD conflicts (`409`), digital PDFBox extraction, Tesseract OCR scanned fallback, multi-page bounds, OpenNLP compound-skill deduplication, `CandidateRankingEngine` determinism/sanitization, SMTP email delivery via GreenMail, and typed exception handling:
+Twenty-one automated JUnit 5 tests cover JWT/RBAC isolation, email verification tokens, Job CRUD conflicts (`409`), digital PDFBox extraction, Tesseract OCR scanned fallback, multi-page bounds, OpenNLP compound-skill deduplication, contextual skill authenticity / anti-keyword-stuffing weighting, server-graded 5-question Skill Check quizzes, HTML SMTP delivery via GreenMail, and typed exception handling:
 
 ```powershell
 cd backend
 mvn test
 ```
 
-Latest verified result: `Tests run: 18, Failures: 0, Errors: 0, Skipped: 0` (`BUILD SUCCESS`).
+Latest verified result: `Tests run: 21, Failures: 0, Errors: 0, Skipped: 0` (`BUILD SUCCESS`).
 
 ---
 
@@ -188,19 +189,22 @@ Latest verified result: `Tests run: 18, Failures: 0, Errors: 0, Skipped: 0` (`BU
 | Method & Endpoint | Access | Purpose |
 |---|---|---|
 | `GET /api/health` | Public | Health check (`{"status":"UP"}`) |
-| `POST /api/auth/login` | Public | Authenticate user and receive JWT + role |
-| `POST /api/auth/register` | Public | Register a new `CANDIDATE` (`RECRUITER` blocked with `403`) |
+| `POST /api/auth/login` | Public | Authenticate user and receive JWT + `emailVerified` state |
+| `POST /api/auth/register` | Public | Register a new `CANDIDATE` (`RECRUITER` blocked `403`) and dispatch verification link |
+| `GET /api/auth/verify-email?token={uuid}` | Public | Confirm candidate email verification token |
+| `POST /api/auth/resend-verification` | Public / Auth | Re-send HTML email verification link |
 | `GET /api/auth/me` | Authenticated | Return current authenticated email |
 | `GET /api/jobs`, `GET /api/jobs/{id}` | Public | List active job postings or fetch single role |
 | `POST /api/jobs`, `PUT /api/jobs/{id}`, `DELETE /api/jobs/{id}` | `RECRUITER` | Job lifecycle CRUD (`409 Conflict` when applications exist) |
-| `POST /api/applications/screen` | Authenticated | Upload `.pdf` resume and run CBSE screening pipeline (auto-tags `submissionSource`: `RECRUITER` vs `CANDIDATE`) |
+| `POST /api/applications/screen` | Authenticated | Upload `.pdf` resume and run CBSE screening + authenticity check |
 | `GET /api/applications` | `RECRUITER` | Search and list ranked candidate applications |
-| `GET /api/applications/candidates` | `RECRUITER` | List candidate directory entries for the 5-row scrollable combobox |
 | `GET /api/applications/review-options?jobId={id}` | `RECRUITER` | List applicants who applied under `jobId` with all uploaded resume documents |
 | `GET /api/applications/my` | Authenticated | List applications for current candidate |
-| `GET /api/applications/{id}` | Authenticated | Fetch application detail + `fullResumeText` (owner or `RECRUITER` only) |
-| `GET /api/applications/{id}/resume?inline={bool}` | Authenticated | Stream stored PDF inline (`inline=true`) or as downloadable attachment (`inline=false`) |
-| `PATCH /api/applications/{id}/status` | `RECRUITER` | Update status (`SCREENED`, `SHORTLISTED`, `REJECTED`) & notify |
+| `GET /api/applications/{id}` | Authenticated | Fetch application detail + `fullResumeText` + authenticity breakdown |
+| `GET /api/applications/{id}/resume?inline={bool}` | Authenticated | Stream stored PDF inline (`inline=true`) or download (`inline=false`) |
+| `GET /api/applications/{id}/quiz`, `POST /api/applications/{id}/quiz` | Authenticated | Fetch 5-question role Skill Check quiz and submit answers for grading |
+| `GET /api/applications/{id}/verify-github` | `RECRUITER` | Cross-check extracted GitHub profile languages against claimed skills |
+| `PATCH /api/applications/{id}/status` | `RECRUITER` | Update status (`SCREENED`, `SHORTLISTED`, `REJECTED`) & send HTML email |
 
 ---
 

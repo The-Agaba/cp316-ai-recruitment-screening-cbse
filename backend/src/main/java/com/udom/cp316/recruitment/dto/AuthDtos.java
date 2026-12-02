@@ -39,7 +39,16 @@ public final class AuthDtos {
             String token,
             String email,
             String fullName,
-            String role
+            String role,
+            boolean emailVerified,
+            String message
+    ) {
+    }
+
+    public record VerificationResponse(
+            boolean verified,
+            String message,
+            String email
     ) {
     }
 }

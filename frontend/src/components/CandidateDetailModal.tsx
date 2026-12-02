@@ -16,7 +16,7 @@ import {
 import { useNavigate } from 'react-router-dom';
 import { applicationsApi } from '../api';
 import ScoreGauge from './ScoreGauge';
-import type { CandidateApplication } from '../types';
+import type { CandidateApplication, GithubVerificationResponse } from '../types';
 
 interface CandidateDetailModalProps {
   application: CandidateApplication | null;
@@ -81,10 +81,13 @@ export default function CandidateDetailModal({
   const [excerptExpanded, setExcerptExpanded] = useState(false);
   const [downloadingPdf, setDownloadingPdf] = useState(false);
   const [downloadError, setDownloadError] = useState<string | null>(null);
+  const [githubCheck, setGithubCheck] = useState<GithubVerificationResponse | null>(null);
+  const [checkingGithub, setCheckingGithub] = useState(false);
 
   useEffect(() => {
     setExcerptExpanded(false);
     setDownloadError(null);
+    setGithubCheck(null);
   }, [application?.id]);
 
   const previewRows = useMemo(
@@ -133,6 +136,26 @@ export default function CandidateDetailModal({
       setDownloadError('Unable to download the PDF document for this record.');
     } finally {
       setDownloadingPdf(false);
+    }
+  };
+
+  const handleVerifyGithub = async () => {
+    setCheckingGithub(true);
+    try {
+      const res = await applicationsApi.verifyGithub(application.id);
+      setGithubCheck(res);
+    } catch {
+      setGithubCheck({
+        available: false,
+        username: null,
+        profileUrl: null,
+        publicRepos: 0,
+        detectedLanguages: [],
+        verifiedClaimedSkills: [],
+        note: 'GitHub verification request failed. Please inspect links manually.',
+      });
+    } finally {
+      setCheckingGithub(false);
     }
   };
 
@@ -217,6 +240,105 @@ export default function CandidateDetailModal({
                 </div>
               </div>
             )}
+
+            {/* Contextual Skill Verification & Keyword-Stuffing Signals */}
+            <div className="criteria-box rounded p-2 px-3 small mb-3">
+              <div className="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-1">
+                <span className="fw-semibold">Skill Authenticity &amp; Context Check</span>
+                <div className="d-flex align-items-center gap-1 flex-wrap">
+                  {(application.keywordStuffingRisk === 'HIGH' ||
+                    application.keywordStuffingRisk === 'MEDIUM') ? (
+                    <span
+                      className={
+                        application.keywordStuffingRisk === 'HIGH'
+                          ? 'badge-stuffing-high'
+                          : 'badge-stuffing-medium'
+                      }
+                    >
+                      <ShieldAlert size={11} /> Verify Claimed Skills ({application.keywordStuffingRisk})
+                    </span>
+                  ) : (
+                    <span className="badge-quiz-pass">
+                      <ShieldCheck size={11} /> Context Verified
+                    </span>
+                  )}
+                  {application.quizScore != null && (
+                    <span className={application.quizScore >= 60 ? 'badge-quiz-pass' : 'badge-quiz-low'}>
+                      Skill Check: {application.quizScore.toFixed(0)}% ({application.quizCorrectCount}/
+                      {application.quizTotalQuestions})
+                    </span>
+                  )}
+                </div>
+              </div>
+
+              {application.verificationNote && (
+                <div className="text-muted mb-2">{application.verificationNote}</div>
+              )}
+
+              {(application.evidenceBackedSkills?.length || 0) > 0 && (
+                <div className="mb-1">
+                  <span className="structured-kv-key me-1">Backed by Experience:</span>
+                  <span className="text-muted">{application.evidenceBackedSkills?.join(', ')}</span>
+                </div>
+              )}
+
+              {(application.claimedOnlySkills?.length || 0) > 0 && (
+                <div className="mb-1">
+                  <span className="structured-kv-key me-1">Listed Without Context:</span>
+                  <span className="text-muted">{application.claimedOnlySkills?.join(', ')}</span>
+                </div>
+              )}
+
+              {(application.evidenceLinks?.length || 0) > 0 && (
+                <div className="d-flex align-items-center flex-wrap gap-1 mt-2">
+                  {application.evidenceLinks?.map((url) => (
+                    <a
+                      key={url}
+                      href={url}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="evidence-link-pill"
+                    >
+                      <ExternalLink size={11} />
+                      <span>{url.replace(/^https?:\/\//i, '')}</span>
+                    </a>
+                  ))}
+                  {canModerate &&
+                    application.evidenceLinks?.some((u) => u.toLowerCase().includes('github.com/')) && (
+                      <Button
+                        variant="outline-info"
+                        size="sm"
+                        disabled={checkingGithub}
+                        onClick={() => void handleVerifyGithub()}
+                        className="py-0 px-2"
+                        style={{ fontSize: '0.74rem' }}
+                      >
+                        {checkingGithub ? 'Checking GitHub...' : 'Verify GitHub'}
+                      </Button>
+                    )}
+                </div>
+              )}
+
+              {githubCheck && (
+                <Alert
+                  variant={githubCheck.available ? 'info' : 'warning'}
+                  className="py-2 px-2 small mt-2 mb-0"
+                >
+                  <div className="fw-semibold">{githubCheck.note}</div>
+                  {githubCheck.detectedLanguages.length > 0 && (
+                    <div>
+                      <strong>Repo Languages:</strong> {githubCheck.detectedLanguages.join(', ')}
+                    </div>
+                  )}
+                  {githubCheck.verifiedClaimedSkills.length > 0 && (
+                    <div>
+                      <strong>Matched Claimed Skills:</strong>{' '}
+                      {githubCheck.verifiedClaimedSkills.join(', ')}
+                    </div>
+                  )}
+                </Alert>
+              )}
+            </div>
 
             <Row className="g-2 mb-3">
               <Col sm={6}>

@@ -2,7 +2,9 @@ package com.udom.cp316.recruitment;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.udom.cp316.recruitment.entity.User;
 import com.udom.cp316.recruitment.repository.JobPostingRepository;
+import com.udom.cp316.recruitment.repository.UserRepository;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -39,6 +41,9 @@ class AuthIntegrationTest {
 
     @Autowired
     private JobPostingRepository jobPostingRepository;
+
+    @Autowired
+    private UserRepository userRepository;
 
     @Test
     @DisplayName("TC-01: Spring Security authenticates seeded recruiter and issues valid JWT for protected endpoints")
@@ -185,6 +190,38 @@ class AuthIntegrationTest {
                         .header("Authorization", "Bearer " + candidateJwt))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.candidateEmail").value("candidate@udom.ac.tz"));
+    }
+
+    @Test
+    @DisplayName("TC-19: Candidate registration creates verification token and GET /api/auth/verify-email activates emailVerified")
+    void candidateRegistrationAndEmailVerification() throws Exception {
+        String email = "verify.me@example.com";
+        String payload = objectMapper.writeValueAsString(Map.of(
+                "fullName", "Verify Tester",
+                "email", email,
+                "password", "Password123!",
+                "role", "CANDIDATE"
+        ));
+
+        mockMvc.perform(post("/api/auth/register")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(payload))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.emailVerified").value(false));
+
+        User saved = userRepository.findByEmailIgnoreCase(email).orElseThrow();
+        assertThat(saved.isEmailVerified()).isFalse();
+        assertThat(saved.getVerificationToken()).isNotBlank();
+
+        mockMvc.perform(get("/api/auth/verify-email")
+                        .param("token", saved.getVerificationToken()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.verified").value(true))
+                .andExpect(jsonPath("$.email").value(email));
+
+        User updated = userRepository.findByEmailIgnoreCase(email).orElseThrow();
+        assertThat(updated.isEmailVerified()).isTrue();
+        assertThat(updated.getVerificationToken()).isNull();
     }
 
     private String loginAndGetToken(String email, String password) throws Exception {

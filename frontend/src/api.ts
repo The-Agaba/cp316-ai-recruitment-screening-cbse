@@ -2,10 +2,14 @@ import axios from 'axios';
 import type {
   AuthUser,
   CandidateApplication,
+  GithubVerificationResponse,
   JobCandidateReviewOption,
   JobPosting,
+  QuizPaperResponse,
+  QuizResultResponse,
   ScreeningResultResponse,
   StatusUpdateResponse,
+  VerificationResponse,
 } from './types';
 
 const api = axios.create({
@@ -51,6 +55,18 @@ export const authApi = {
     role: 'RECRUITER' | 'CANDIDATE'
   ): Promise<AuthUser> => {
     const { data } = await api.post<AuthUser>('/auth/register', { fullName, email, password, role });
+    return data;
+  },
+  verifyEmail: async (token: string): Promise<VerificationResponse> => {
+    const { data } = await api.get<VerificationResponse>('/auth/verify-email', {
+      params: { token },
+    });
+    return data;
+  },
+  resendVerification: async (email?: string): Promise<VerificationResponse> => {
+    const { data } = await api.post<VerificationResponse>('/auth/resend-verification', null, {
+      params: email ? { email } : undefined,
+    });
     return data;
   },
 };
@@ -129,6 +145,18 @@ export const applicationsApi = {
   },
   updateStatus: async (id: number, status: 'SCREENED' | 'SHORTLISTED' | 'REJECTED'): Promise<StatusUpdateResponse> => {
     const { data } = await api.patch<StatusUpdateResponse>(`/applications/${id}/status`, { status });
+    return data;
+  },
+  getQuiz: async (id: number): Promise<QuizPaperResponse> => {
+    const { data } = await api.get<QuizPaperResponse>(`/applications/${id}/quiz`);
+    return data;
+  },
+  submitQuiz: async (id: number, answers: Record<string, number>): Promise<QuizResultResponse> => {
+    const { data } = await api.post<QuizResultResponse>(`/applications/${id}/quiz`, { answers });
+    return data;
+  },
+  verifyGithub: async (id: number): Promise<GithubVerificationResponse> => {
+    const { data } = await api.get<GithubVerificationResponse>(`/applications/${id}/verify-github`);
     return data;
   },
 };

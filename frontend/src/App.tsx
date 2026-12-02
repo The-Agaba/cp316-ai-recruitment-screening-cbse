@@ -1,6 +1,7 @@
-import { useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Navigate, Route, Routes, useNavigate } from 'react-router-dom';
 import type { AuthUser } from './types';
+import { applicationsApi } from './api';
 import AppShell from './components/AppShell';
 import PwaInstallBanner from './components/PwaInstallBanner';
 import LoginPage from './pages/LoginPage';
@@ -8,8 +9,34 @@ import DashboardPage from './pages/DashboardPage';
 import CandidatePortalPage from './pages/CandidatePortalPage';
 import JobsPage from './pages/JobsPage';
 import ResumeReviewPage from './pages/ResumeReviewPage';
+import VerifyEmailPage from './pages/VerifyEmailPage';
 
 const AUTH_STORAGE_KEY = 'talentscreen_auth';
+
+function CandidateHomeRedirect() {
+  const [target, setTarget] = useState<string | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    applicationsApi
+      .myApplications()
+      .then((apps) => {
+        if (!active) return;
+        setTarget(apps.length > 0 ? '/candidate' : '/jobs');
+      })
+      .catch(() => {
+        if (active) setTarget('/candidate');
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  if (!target) {
+    return null;
+  }
+  return <Navigate to={target} replace />;
+}
 
 export default function App() {
   const [user, setUser] = useState<AuthUser | null>(() => {
@@ -24,7 +51,7 @@ export default function App() {
 
   const navigate = useNavigate();
 
-  const handleAuthSuccess = (authUser: AuthUser, redirectTarget?: string | null) => {
+  const handleAuthSuccess = async (authUser: AuthUser, redirectTarget?: string | null) => {
     localStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify(authUser));
     localStorage.removeItem('cp316_auth');
     setUser(authUser);
@@ -32,7 +59,16 @@ export default function App() {
       navigate(redirectTarget);
       return;
     }
-    navigate(authUser.role === 'RECRUITER' ? '/dashboard' : '/candidate');
+    if (authUser.role === 'RECRUITER') {
+      navigate('/dashboard');
+      return;
+    }
+    try {
+      const existingApps = await applicationsApi.myApplications();
+      navigate(existingApps.length > 0 ? '/candidate' : '/jobs');
+    } catch {
+      navigate('/candidate');
+    }
   };
 
   const handleLogout = () => {
@@ -41,6 +77,17 @@ export default function App() {
     setUser(null);
     navigate('/login');
   };
+
+  const handleEmailVerified = useCallback((verifiedEmail: string) => {
+    setUser((prev) => {
+      if (!prev || prev.email.toLowerCase() !== verifiedEmail.toLowerCase()) {
+        return prev;
+      }
+      const next: AuthUser = { ...prev, emailVerified: true };
+      localStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify(next));
+      return next;
+    });
+  }, []);
 
   if (!user) {
     return (
@@ -63,14 +110,20 @@ export default function App() {
               </AppShell>
             }
           />
+          <Route
+            path="/verify-email"
+            element={
+              <AppShell user={null} pageTitle="Email Verification">
+                <VerifyEmailPage user={null} />
+              </AppShell>
+            }
+          />
           <Route path="*" element={<Navigate to="/login" replace />} />
         </Routes>
         <PwaInstallBanner />
       </>
     );
   }
-
-  const defaultHome = user.role === 'RECRUITER' ? '/dashboard' : '/candidate';
 
   return (
     <>
@@ -127,8 +180,34 @@ export default function App() {
             </AppShell>
           }
         />
-        <Route path="/" element={<Navigate to={defaultHome} replace />} />
-        <Route path="*" element={<Navigate to={defaultHome} replace />} />
+        <Route
+          path="/verify-email"
+          element={
+            <AppShell user={user} pageTitle="Email Verification" onLogout={handleLogout}>
+              <VerifyEmailPage user={user} onEmailVerified={handleEmailVerified} />
+            </AppShell>
+          }
+        />
+        <Route
+          path="/"
+          element={
+            user.role === 'RECRUITER' ? (
+              <Navigate to="/dashboard" replace />
+            ) : (
+              <CandidateHomeRedirect />
+            )
+          }
+        />
+        <Route
+          path="*"
+          element={
+            user.role === 'RECRUITER' ? (
+              <Navigate to="/dashboard" replace />
+            ) : (
+              <CandidateHomeRedirect />
+            )
+          }
+        />
       </Routes>
       <PwaInstallBanner />
     </>

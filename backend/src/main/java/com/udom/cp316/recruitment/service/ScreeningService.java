@@ -43,8 +43,7 @@ public class ScreeningService {
             JobService jobService,
             ResumeScreeningOrchestrator orchestrator,
             CandidateApplicationRepository applicationRepository,
-            UserRepository userRepository
-    ) {
+            UserRepository userRepository) {
         this.jobService = jobService;
         this.orchestrator = orchestrator;
         this.applicationRepository = applicationRepository;
@@ -57,8 +56,7 @@ public class ScreeningService {
             String candidateEmail,
             byte[] fileBytes,
             String filename,
-            boolean sendInitialEmail
-    ) {
+            boolean sendInitialEmail) {
         return screenResume(
                 jobId, candidateName, candidateEmail, fileBytes, filename, sendInitialEmail, "CANDIDATE");
     }
@@ -70,11 +68,11 @@ public class ScreeningService {
             byte[] fileBytes,
             String filename,
             boolean sendInitialEmail,
-            String submissionSource
-    ) {
+            String submissionSource) {
         JobPosting job = jobService.getJobEntity(jobId);
         ScreeningOutcome outcome = orchestrator.screenAndPersist(
-                job, candidateName.trim(), candidateEmail.trim(), fileBytes, filename, sendInitialEmail, submissionSource);
+                job, candidateName.trim(), candidateEmail.trim(), fileBytes, filename, sendInitialEmail,
+                submissionSource);
         return new ScreeningResultResponse(ApplicationResponse.from(outcome.application()), outcome.componentTrace());
     }
 
@@ -121,11 +119,11 @@ public class ScreeningService {
             return new ResumeDownload(bytes, safeFilename);
         }
 
-        // Safe fallback for pre-seeded sample-resumes PDFs when database row predates binary storage
+        // Safe fallback for pre-seeded sample-resumes PDFs when database row predates
+        // binary storage
         List<Path> candidateRoots = List.of(
                 Path.of("sample-resumes").toAbsolutePath().normalize(),
-                Path.of("..", "sample-resumes").toAbsolutePath().normalize()
-        );
+                Path.of("..", "sample-resumes").toAbsolutePath().normalize());
         for (Path root : candidateRoots) {
             Path resolved = root.resolve(safeFilename).normalize();
             if (resolved.startsWith(root) && Files.isRegularFile(resolved)) {
@@ -145,14 +143,16 @@ public class ScreeningService {
         for (User user : userRepository.findAll()) {
             if (user.getRole() == UserRole.CANDIDATE && user.getEmail() != null) {
                 String key = user.getEmail().trim().toLowerCase(Locale.ROOT);
-                directory.putIfAbsent(key, new CandidateDirectoryEntry(user.getFullName().trim(), user.getEmail().trim()));
+                directory.putIfAbsent(key,
+                        new CandidateDirectoryEntry(user.getFullName().trim(), user.getEmail().trim()));
             }
         }
 
         for (CandidateApplication app : applicationRepository.findAllByOrderByTotalScoreDescSubmittedAtDesc()) {
             if (app.getCandidateEmail() != null) {
                 String key = app.getCandidateEmail().trim().toLowerCase(Locale.ROOT);
-                directory.putIfAbsent(key, new CandidateDirectoryEntry(app.getCandidateName().trim(), app.getCandidateEmail().trim()));
+                directory.putIfAbsent(key,
+                        new CandidateDirectoryEntry(app.getCandidateName().trim(), app.getCandidateEmail().trim()));
             }
         }
 
@@ -181,8 +181,7 @@ public class ScreeningService {
             options.add(new JobCandidateReviewOption(
                     primary.getCandidateName().trim(),
                     primary.getCandidateEmail().trim(),
-                    docs
-            ));
+                    docs));
         }
         return options;
     }
@@ -195,7 +194,8 @@ public class ScreeningService {
         try {
             newStatus = ApplicationStatus.valueOf(statusStr.trim().toUpperCase(Locale.ROOT));
         } catch (IllegalArgumentException ex) {
-            throw new IllegalArgumentException("Invalid status '" + statusStr + "'. Allowed: SCREENED, SHORTLISTED, REJECTED.");
+            throw new IllegalArgumentException(
+                    "Invalid status '" + statusStr + "'. Allowed: SCREENED, SHORTLISTED, REJECTED.");
         }
 
         List<ComponentTraceEntry> trace = orchestrator.updateStatusAndNotify(app, newStatus);

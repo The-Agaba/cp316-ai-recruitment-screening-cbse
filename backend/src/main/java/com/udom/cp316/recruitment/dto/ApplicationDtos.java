@@ -6,6 +6,7 @@ import jakarta.validation.constraints.NotBlank;
 
 import java.util.Arrays;
 import java.util.List;
+import java.util.Map;
 
 public final class ApplicationDtos {
 
@@ -15,6 +16,12 @@ public final class ApplicationDtos {
     public record StatusUpdateRequest(
             @NotBlank(message = "Status is required (SCREENED, SHORTLISTED, REJECTED)")
             String status
+    ) {
+    }
+
+    public record StatusUpdateResponse(
+            ApplicationResponse application,
+            List<ComponentTraceEntry> componentTrace
     ) {
     }
 
@@ -30,6 +37,11 @@ public final class ApplicationDtos {
             List<String> extractedSkills,
             List<String> matchedSkills,
             List<String> missingSkills,
+            List<String> evidenceBackedSkills,
+            List<String> claimedOnlySkills,
+            String keywordStuffingRisk,
+            String verificationNote,
+            List<String> evidenceLinks,
             String highestEducation,
             List<String> certifications,
             double yearsOfExperience,
@@ -46,6 +58,9 @@ public final class ApplicationDtos {
             String resumeExcerpt,
             String fullResumeText,
             String submissionSource,
+            Double quizScore,
+            Integer quizCorrectCount,
+            Integer quizTotalQuestions,
             String submittedAt
     ) {
         public static ApplicationResponse from(CandidateApplication app) {
@@ -61,6 +76,11 @@ public final class ApplicationDtos {
                     splitCsv(app.getExtractedSkills()),
                     splitCsv(app.getMatchedSkills()),
                     splitCsv(app.getMissingSkills()),
+                    splitCsv(app.getEvidenceBackedSkills()),
+                    splitCsv(app.getClaimedOnlySkills()),
+                    app.getKeywordStuffingRisk() == null ? "LOW" : app.getKeywordStuffingRisk(),
+                    app.getVerificationNote() == null ? "" : app.getVerificationNote(),
+                    splitCsv(app.getEvidenceLinks()),
                     app.getHighestEducation(),
                     splitCsv(app.getCertifications()),
                     app.getYearsOfExperience(),
@@ -77,6 +97,9 @@ public final class ApplicationDtos {
                     app.getResumeExcerpt(),
                     app.getFullResumeText(),
                     app.getSubmissionSource(),
+                    app.getQuizScore(),
+                    app.getQuizCorrectCount(),
+                    app.getQuizTotalQuestions(),
                     app.getSubmittedAt().toString()
             );
         }
@@ -133,9 +156,55 @@ public final class ApplicationDtos {
     ) {
     }
 
-    public record StatusUpdateResponse(
-            ApplicationResponse application,
-            List<ComponentTraceEntry> componentTrace
+    public record QuizQuestionDto(
+            String id,
+            String skill,
+            String prompt,
+            List<String> options
+    ) {
+    }
+
+    public record QuizPaperResponse(
+            Long applicationId,
+            String jobTitle,
+            boolean completed,
+            Double quizScore,
+            Integer correctCount,
+            Integer totalQuestions,
+            List<QuizQuestionDto> questions
+    ) {
+    }
+
+    public record QuizSubmissionRequest(
+            Map<String, Integer> answers
+    ) {
+    }
+
+    public record QuizQuestionFeedback(
+            String id,
+            String skill,
+            boolean correct,
+            String explanation
+    ) {
+    }
+
+    public record QuizResultResponse(
+            double quizScore,
+            int correctCount,
+            int totalQuestions,
+            List<QuizQuestionFeedback> feedback,
+            ApplicationResponse application
+    ) {
+    }
+
+    public record GithubVerificationResponse(
+            boolean available,
+            String username,
+            String profileUrl,
+            int publicRepos,
+            List<String> detectedLanguages,
+            List<String> verifiedClaimedSkills,
+            String note
     ) {
     }
 }

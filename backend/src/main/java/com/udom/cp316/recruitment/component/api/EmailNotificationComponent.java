@@ -1,7 +1,7 @@
 package com.udom.cp316.recruitment.component.api;
 
 /**
- * CBSE Provides Interface for candidate recruitment email notifications.
+ * CBSE Provides Interface for candidate recruitment and account verification email notifications.
  */
 public interface EmailNotificationComponent {
 
@@ -12,5 +12,11 @@ public interface EmailNotificationComponent {
             String status,
             double score,
             String summary
+    );
+
+    void sendEmailVerification(
+            String recipientEmail,
+            String fullName,
+            String verificationLink
     );
 }

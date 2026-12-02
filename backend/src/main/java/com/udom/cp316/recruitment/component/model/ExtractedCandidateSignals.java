@@ -11,6 +11,33 @@ public record ExtractedCandidateSignals(
         int educationTier,
         List<String> certifications,
         double yearsOfExperience,
-        String summaryExcerpt
+        String summaryExcerpt,
+        List<String> evidenceBackedSkills,
+        List<String> claimedOnlySkills,
+        List<String> evidenceLinks,
+        String keywordStuffingRisk,
+        String verificationNote
 ) {
+    public ExtractedCandidateSignals(
+            List<String> skills,
+            String highestEducation,
+            int educationTier,
+            List<String> certifications,
+            double yearsOfExperience,
+            String summaryExcerpt
+    ) {
+        this(
+                skills,
+                highestEducation,
+                educationTier,
+                certifications,
+                yearsOfExperience,
+                summaryExcerpt,
+                skills == null ? List.of() : skills,
+                List.of(),
+                List.of(),
+                "LOW",
+                ""
+        );
+    }
 }

@@ -12,13 +12,15 @@ import {
   ArrowLeft,
   Check,
   Download,
+  ExternalLink,
   FileText,
   ShieldAlert,
+  ShieldCheck,
   X,
 } from 'lucide-react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { applicationsApi } from '../api';
-import type { CandidateApplication } from '../types';
+import type { CandidateApplication, GithubVerificationResponse } from '../types';
 
 export default function ResumeReviewPage() {
   const { id } = useParams<{ id: string }>();
@@ -35,6 +37,8 @@ export default function ResumeReviewPage() {
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [statusFeedback, setStatusFeedback] = useState<string | null>(null);
   const [confirmTarget, setConfirmTarget] = useState<'SHORTLISTED' | 'REJECTED' | null>(null);
+  const [githubCheck, setGithubCheck] = useState<GithubVerificationResponse | null>(null);
+  const [checkingGithub, setCheckingGithub] = useState(false);
 
   const loadPage = useCallback(async () => {
     setLoading(true);
@@ -81,7 +85,29 @@ export default function ResumeReviewPage() {
 
   const handleSwitchCandidate = (nextId: number) => {
     if (nextId > 0) {
+      setGithubCheck(null);
       navigate(`/resumes/${nextId}`);
+    }
+  };
+
+  const handleVerifyGithub = async () => {
+    if (!application) return;
+    setCheckingGithub(true);
+    try {
+      const res = await applicationsApi.verifyGithub(application.id);
+      setGithubCheck(res);
+    } catch {
+      setGithubCheck({
+        available: false,
+        username: null,
+        profileUrl: null,
+        publicRepos: 0,
+        detectedLanguages: [],
+        verifiedClaimedSkills: [],
+        note: 'GitHub verification request failed.',
+      });
+    } finally {
+      setCheckingGithub(false);
     }
   };
 
@@ -235,11 +261,71 @@ export default function ResumeReviewPage() {
                   <ShieldAlert size={12} /> Added by Recruiter
                 </span>
               )}
+              {(application.keywordStuffingRisk === 'HIGH' ||
+                application.keywordStuffingRisk === 'MEDIUM') ? (
+                <span
+                  className={
+                    application.keywordStuffingRisk === 'HIGH'
+                      ? 'badge-stuffing-high'
+                      : 'badge-stuffing-medium'
+                  }
+                >
+                  <ShieldAlert size={12} /> Verify Claimed Skills ({application.keywordStuffingRisk})
+                </span>
+              ) : (
+                <span className="badge-quiz-pass">
+                  <ShieldCheck size={12} /> Context Verified
+                </span>
+              )}
+              {application.quizScore != null && (
+                <span className={application.quizScore >= 60 ? 'badge-quiz-pass' : 'badge-quiz-low'}>
+                  Skill Check: {application.quizScore.toFixed(0)}% ({application.quizCorrectCount}/
+                  {application.quizTotalQuestions})
+                </span>
+              )}
             </div>
             <div className="small text-muted">
               {application.candidateEmail} | Applied for <strong>{application.jobTitle}</strong> |{' '}
               <span className="ts-mono">{application.resumeFilename}</span> ({application.pageCount} pg)
             </div>
+            {application.verificationNote && (
+              <div className="small text-muted mt-1">{application.verificationNote}</div>
+            )}
+            {(application.evidenceLinks?.length || 0) > 0 && (
+              <div className="d-flex flex-wrap align-items-center gap-2 mt-2">
+                {application.evidenceLinks?.map((url) => (
+                  <a key={url} href={url} target="_blank" rel="noreferrer" className="evidence-link-pill">
+                    <ExternalLink size={11} />
+                    <span>{url.replace(/^https?:\/\//i, '')}</span>
+                  </a>
+                ))}
+                {application.evidenceLinks?.some((u) => u.toLowerCase().includes('github.com/')) && (
+                  <Button
+                    variant="outline-info"
+                    size="sm"
+                    disabled={checkingGithub}
+                    onClick={() => void handleVerifyGithub()}
+                    className="py-0 px-2"
+                    style={{ fontSize: '0.74rem' }}
+                  >
+                    {checkingGithub ? 'Checking GitHub...' : 'Verify GitHub'}
+                  </Button>
+                )}
+              </div>
+            )}
+            {githubCheck && (
+              <Alert
+                variant={githubCheck.available ? 'info' : 'warning'}
+                className="py-2 px-3 small mt-2 mb-0"
+              >
+                <div className="fw-semibold">{githubCheck.note}</div>
+                {githubCheck.detectedLanguages.length > 0 && (
+                  <div>
+                    <strong>Repo Languages:</strong> {githubCheck.detectedLanguages.join(', ')}
+                  </div>
+                )}
+              </Alert>
+            )}
           </div>
 
           <div className="d-flex align-items-center gap-2">

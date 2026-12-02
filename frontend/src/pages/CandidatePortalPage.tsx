@@ -6,16 +6,23 @@ import {
   Card,
   Col,
   Form,
+  Modal,
   ProgressBar,
   Row,
   Spinner,
 } from 'react-bootstrap';
-import { Briefcase, Eye, FileText, LogOut, Upload } from 'lucide-react';
+import { Briefcase, CheckCircle2, Eye, FileText, LogOut, MailCheck, PlayCircle, ShieldAlert, Upload } from 'lucide-react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import axios from 'axios';
-import { applicationsApi, jobsApi } from '../api';
+import { applicationsApi, authApi, jobsApi } from '../api';
 import CandidateDetailModal from '../components/CandidateDetailModal';
-import type { AuthUser, CandidateApplication, JobPosting } from '../types';
+import type {
+  AuthUser,
+  CandidateApplication,
+  JobPosting,
+  QuizPaperResponse,
+  QuizResultResponse,
+} from '../types';
 
 interface CandidatePortalPageProps {
   user: AuthUser;
@@ -47,6 +54,13 @@ export default function CandidatePortalPage({ user, onLogout }: CandidatePortalP
   const [busy, setBusy] = useState(false);
   const [loading, setLoading] = useState(true);
   const [feedback, setFeedback] = useState<{ variant: string; text: string } | null>(null);
+  const [resendingEmail, setResendingEmail] = useState(false);
+
+  const [quizPaper, setQuizPaper] = useState<QuizPaperResponse | null>(null);
+  const [quizAnswers, setQuizAnswers] = useState<Record<string, number>>({});
+  const [quizSubmitting, setQuizSubmitting] = useState(false);
+  const [quizResult, setQuizResult] = useState<QuizResultResponse | null>(null);
+  const [quizLoading, setQuizLoading] = useState(false);
 
   const loadData = useCallback(async () => {
     setLoading(true);
@@ -90,11 +104,12 @@ export default function CandidatePortalPage({ user, onLogout }: CandidatePortalP
       const res = await applicationsApi.screenUpload(fd);
       setFeedback({
         variant: 'success',
-        text: `Application submitted! Match score: ${res.application.totalScore.toFixed(1)}/100.`,
+        text: `Application submitted! Match score: ${res.application.totalScore.toFixed(1)}/100. Complete the 5-question Skill Check to verify your skills.`,
       });
       setFile(null);
       setSearchParams({});
       await loadData();
+      void openSkillQuiz(res.application.id);
     } catch (err) {
       if (axios.isAxiosError(err) && err.response?.data?.message) {
         setFeedback({ variant: 'danger', text: err.response.data.message });
@@ -103,6 +118,47 @@ export default function CandidatePortalPage({ user, onLogout }: CandidatePortalP
       }
     } finally {
       setBusy(false);
+    }
+  };
+
+  const openSkillQuiz = async (applicationId: number) => {
+    setQuizLoading(true);
+    setQuizResult(null);
+    setQuizAnswers({});
+    try {
+      const paper = await applicationsApi.getQuiz(applicationId);
+      setQuizPaper(paper);
+    } catch {
+      setFeedback({ variant: 'danger', text: 'Unable to load the skill verification quiz.' });
+    } finally {
+      setQuizLoading(false);
+    }
+  };
+
+  const handleSubmitQuiz = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!quizPaper) return;
+    setQuizSubmitting(true);
+    try {
+      const result = await applicationsApi.submitQuiz(quizPaper.applicationId, quizAnswers);
+      setQuizResult(result);
+      await loadData();
+    } catch {
+      setFeedback({ variant: 'danger', text: 'Failed to submit skill check answers.' });
+    } finally {
+      setQuizSubmitting(false);
+    }
+  };
+
+  const handleResendVerification = async () => {
+    setResendingEmail(true);
+    try {
+      const res = await authApi.resendVerification(user.email);
+      setFeedback({ variant: res.verified ? 'success' : 'info', text: res.message });
+    } catch {
+      setFeedback({ variant: 'danger', text: 'Unable to dispatch verification email right now.' });
+    } finally {
+      setResendingEmail(false);
     }
   };
 
@@ -216,6 +272,28 @@ export default function CandidatePortalPage({ user, onLogout }: CandidatePortalP
 
   return (
     <div className="d-flex flex-column gap-3">
+      {user.emailVerified === false && (
+        <Alert
+          variant="warning"
+          className="mb-0 d-flex flex-wrap align-items-center justify-content-between gap-2"
+        >
+          <div className="small d-flex align-items-center gap-2">
+            <MailCheck size={16} className="flex-shrink-0" />
+            <span>
+              <strong>Email verification pending:</strong> Check <code>{user.email}</code> for your verification link to confirm interview updates.
+            </span>
+          </div>
+          <Button
+            variant="outline-dark"
+            size="sm"
+            disabled={resendingEmail}
+            onClick={() => void handleResendVerification()}
+          >
+            {resendingEmail ? 'Sending...' : 'Resend Verification Email'}
+          </Button>
+        </Alert>
+      )}
+
       {feedback && (
         <Alert variant={feedback.variant} dismissible onClose={() => setFeedback(null)} className="mb-0">
           {feedback.text}
@@ -329,13 +407,51 @@ export default function CandidatePortalPage({ user, onLogout }: CandidatePortalP
                               </span>
                             ))}
                           </div>
-                          <div className="mt-auto pt-2 border-top d-flex justify-content-between align-items-center small">
+                          {(app.quizScore != null ||
+                            app.keywordStuffingRisk === 'HIGH' ||
+                            app.keywordStuffingRisk === 'MEDIUM') && (
+                            <div className="d-flex flex-wrap gap-1 mb-2">
+                              {app.quizScore != null && (
+                                <span className={app.quizScore >= 60 ? 'badge-quiz-pass' : 'badge-quiz-low'}>
+                                  <CheckCircle2 size={11} />
+                                  Skill Check: {app.quizScore.toFixed(0)}% ({app.quizCorrectCount}/{app.quizTotalQuestions})
+                                </span>
+                              )}
+                              {app.keywordStuffingRisk === 'HIGH' && (
+                                <span className="badge-stuffing-high">
+                                  <ShieldAlert size={11} /> Add project context
+                                </span>
+                              )}
+                            </div>
+                          )}
+                          <div
+                            className="mt-auto pt-2 border-top d-flex justify-content-between align-items-center gap-2 small flex-wrap"
+                            onClick={(e) => e.stopPropagation()}
+                          >
                             <span className="ts-mono text-muted">
                               {formatSubmittedDate(app.submittedAt)}
                             </span>
-                            <span className="text-primary fw-semibold d-inline-flex align-items-center gap-1">
-                              <Eye size={13} /> Details
-                            </span>
+                            <div className="d-flex align-items-center gap-2">
+                              {app.quizScore == null && (
+                                <Button
+                                  variant="outline-success"
+                                  size="sm"
+                                  disabled={quizLoading}
+                                  onClick={() => void openSkillQuiz(app.id)}
+                                  className="py-0 px-2 d-inline-flex align-items-center gap-1"
+                                  style={{ fontSize: '0.74rem' }}
+                                >
+                                  <PlayCircle size={12} /> Take Skill Check
+                                </Button>
+                              )}
+                              <button
+                                type="button"
+                                className="btn btn-link btn-sm p-0 text-primary fw-semibold text-decoration-none d-inline-flex align-items-center gap-1"
+                                onClick={() => setDetailApp(app)}
+                              >
+                                <Eye size={13} /> Details
+                              </button>
+                            </div>
                           </div>
                         </article>
                       </Col>
@@ -354,6 +470,109 @@ export default function CandidatePortalPage({ user, onLogout }: CandidatePortalP
         onHide={() => setDetailApp(null)}
         canModerate={false}
       />
+
+      {/* Quick Role-Based Skill Verification Quiz Modal */}
+      <Modal
+        show={quizPaper !== null}
+        onHide={() => {
+          setQuizPaper(null);
+          setQuizResult(null);
+        }}
+        size="lg"
+        centered
+        fullscreen="sm-down"
+      >
+        <Modal.Header closeButton>
+          <Modal.Title className="fs-6 fw-semibold d-flex align-items-center gap-2">
+            <CheckCircle2 size={17} className="text-primary" />
+            <span>Skill Verification Check - {quizPaper?.jobTitle}</span>
+          </Modal.Title>
+        </Modal.Header>
+        <Form onSubmit={handleSubmitQuiz}>
+          <Modal.Body className="p-3 p-md-4">
+            {quizResult ? (
+              <div className="d-flex flex-column gap-3">
+                <Alert variant={quizResult.quizScore >= 60 ? 'success' : 'warning'} className="mb-0">
+                  <div className="fw-bold">
+                    Skill Check Complete: {quizResult.quizScore.toFixed(0)}% ({quizResult.correctCount} /{' '}
+                    {quizResult.totalQuestions} correct)
+                  </div>
+                  <div className="small">
+                    Your verified Skill Check score has been attached to your recruiter evaluation card.
+                  </div>
+                </Alert>
+                {quizResult.feedback.map((item, idx) => (
+                  <div key={item.id} className="criteria-box rounded p-3 small">
+                    <div className="d-flex justify-content-between align-items-center mb-1">
+                      <span className="fw-bold">
+                        Q{idx + 1}. {item.skill}
+                      </span>
+                      <Badge bg={item.correct ? 'success' : 'danger'}>
+                        {item.correct ? 'Correct' : 'Incorrect'}
+                      </Badge>
+                    </div>
+                    <div className="text-muted">{item.explanation}</div>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <div className="d-flex flex-column gap-3">
+                <div className="small text-muted">
+                  Answer these {quizPaper?.questions.length ?? 5} quick role questions so recruiters can verify the technical skills on your resume.
+                </div>
+                {quizPaper?.questions.map((q, idx) => (
+                  <div key={q.id} className="criteria-box rounded p-3">
+                    <div className="d-flex justify-content-between align-items-center gap-2 mb-2">
+                      <span className="fw-semibold small">
+                        {idx + 1}. {q.prompt}
+                      </span>
+                      <Badge bg="primary-subtle" text="primary-emphasis">
+                        {q.skill}
+                      </Badge>
+                    </div>
+                    <div className="d-flex flex-column gap-1">
+                      {q.options.map((opt, optIdx) => (
+                        <Form.Check
+                          key={`${q.id}-${optIdx}`}
+                          id={`quiz-${q.id}-${optIdx}`}
+                          type="radio"
+                          name={`quiz-${q.id}`}
+                          label={opt}
+                          required
+                          checked={quizAnswers[q.id] === optIdx}
+                          onChange={() =>
+                            setQuizAnswers((prev) => ({
+                              ...prev,
+                              [q.id]: optIdx,
+                            }))
+                          }
+                          className="small"
+                        />
+                      ))}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </Modal.Body>
+          <Modal.Footer>
+            <Button
+              variant="secondary"
+              onClick={() => {
+                setQuizPaper(null);
+                setQuizResult(null);
+              }}
+            >
+              Close
+            </Button>
+            {!quizResult && (
+              <Button type="submit" className="btn-brand" disabled={quizSubmitting}>
+                {quizSubmitting ? 'Grading...' : 'Submit Skill Check'}
+              </Button>
+            )}
+          </Modal.Footer>
+        </Form>
+      </Modal>
     </div>
   );
 }

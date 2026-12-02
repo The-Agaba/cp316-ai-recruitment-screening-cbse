@@ -44,10 +44,14 @@ Q: Why wrap libraries behind Java interfaces? To follow CBSE Provides/Requires p
 
 ![Recruiter Dashboard Dark](../docs/screenshots/02b_recruiter_dashboard_dark.png)
 
+![Candidate Detail Inspection & Skill Authenticity](../docs/screenshots/02c_candidate_detail_modal.png)
+
 ![Review Uploaded Resumes Modal](../docs/screenshots/02f_review_resumes_modal.png)
 
 ![Full Resume Reader](../docs/screenshots/02g_full_resume_reader.png)
 
 ![Candidate Portal](../docs/screenshots/03_candidate_portal.png)
+
+![Skill Verification Quiz Modal](../docs/screenshots/02h_skill_check_quiz_modal.png)
 
 ![Mobile Phone PWA Shell](../docs/screenshots/05_mobile_recruiter_app.png)

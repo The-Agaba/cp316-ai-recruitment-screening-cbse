@@ -76,7 +76,7 @@ class CandidateRankingIntegrationTest {
 
         byte[] seniorPdf = ResumeParsingIntegrationTest.createDigitalPdf(List.of(
                 "ALICE MWITA - SENIOR JAVA ARCHITECT",
-                "6 years of experience in backend systems.",
+                "6 years of experience building Java, Spring Boot, PostgreSQL, Docker, AWS, and Microservices backend systems.",
                 "Skills: Java, Spring Boot, PostgreSQL, Docker, AWS, Spring Security, Microservices, JUnit",
                 "Education: Master of Science in Computer Science",
                 "Certifications: AWS Certified Solutions Architect"
@@ -112,5 +112,52 @@ class CandidateRankingIntegrationTest {
         assertThat(list.get(0).get("totalScore").asDouble())
                 .isGreaterThan(list.get(1).get("totalScore").asDouble());
         assertThat(list.get(0).get("recommendation").asText()).isEqualTo("SHORTLIST");
+    }
+
+    @Test
+    @DisplayName("TC-21: Candidate can fetch 5-question role Skill Check quiz and submit answers for server grading")
+    void skillQuizPaperAndGradingPersistScore() throws Exception {
+        byte[] seniorPdf = ResumeParsingIntegrationTest.createDigitalPdf(List.of(
+                "ALICE MWITA - SENIOR JAVA ARCHITECT",
+                "6 years of experience in backend systems.",
+                "Skills: Java, Spring Boot, PostgreSQL, Docker",
+                "EXPERIENCE",
+                "- Built Spring Boot REST APIs with Java, Docker, and PostgreSQL."
+        ));
+
+        MvcResult screenRes = mockMvc.perform(multipart("/api/applications/screen")
+                        .file(new MockMultipartFile("file", "alice.pdf", "application/pdf", seniorPdf))
+                        .param("jobId", String.valueOf(seniorJob.getId()))
+                        .param("candidateName", "Alice Mwita")
+                        .param("candidateEmail", "alice@example.com")
+                        .header("Authorization", "Bearer " + jwt))
+                .andExpect(status().isCreated())
+                .andReturn();
+
+        long appId = objectMapper.readTree(screenRes.getResponse().getContentAsString())
+                .get("application").get("id").asLong();
+
+        MvcResult quizRes = mockMvc.perform(get("/api/applications/" + appId + "/quiz")
+                        .header("Authorization", "Bearer " + jwt))
+                .andExpect(status().isOk())
+                .andReturn();
+
+        JsonNode questions = objectMapper.readTree(quizRes.getResponse().getContentAsString()).get("questions");
+        assertThat(questions.size()).isEqualTo(5);
+
+        String submitBody = objectMapper.writeValueAsString(Map.of(
+                "answers", Map.of(questions.get(0).get("id").asText(), 1)
+        ));
+
+        MvcResult gradedRes = mockMvc.perform(post("/api/applications/" + appId + "/quiz")
+                        .header("Authorization", "Bearer " + jwt)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(submitBody))
+                .andExpect(status().isOk())
+                .andReturn();
+
+        JsonNode gradedJson = objectMapper.readTree(gradedRes.getResponse().getContentAsString());
+        assertThat(gradedJson.get("totalQuestions").asInt()).isEqualTo(5);
+        assertThat(gradedJson.get("application").get("quizScore").isNull()).isFalse();
     }
 }
