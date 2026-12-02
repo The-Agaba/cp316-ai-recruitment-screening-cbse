@@ -215,12 +215,9 @@ Every project report and guide is available both as readable **GitHub Markdown**
 | Document | Readable Markdown | Official PDF Download |
 |---|---|---|
 | Complete Project & Audit Guide | [PROJECT_COMPLETE_GUIDE.md](docs/PROJECT_COMPLETE_GUIDE.md) | - |
-| Technical Architecture Report | [01_Technical_Report.md](deliverables/01_Technical_Report.md) | [Download PDF](deliverables/01_Technical_Report.pdf) |
-| Reused Components & Licenses Register | [03_Reused_Components_and_Licenses.md](deliverables/03_Reused_Components_and_Licenses.md) | [Download PDF](deliverables/03_Reused_Components_and_Licenses.pdf) |
-| UML 2.x Component & Sequence Diagrams | [04_UML_Component_Diagram.md](deliverables/04_UML_Component_Diagram.md) | [Download PDF](deliverables/04_UML_Component_Diagram.pdf) |
-| Installation & Integration Evidence | [05_Installation_and_Integration_Evidence.md](deliverables/05_Installation_and_Integration_Evidence.md) | [Download PDF](deliverables/05_Installation_and_Integration_Evidence.pdf) |
-| Integration Test Cases & Results | [06_Integration_Test_Cases_and_Results.md](deliverables/06_Integration_Test_Cases_and_Results.md) | [Download PDF](deliverables/06_Integration_Test_Cases_and_Results.pdf) |
-| Working Demonstration Guide | [07_Working_Demonstration_Guide.md](deliverables/07_Working_Demonstration_Guide.md) | [Download PDF](deliverables/07_Working_Demonstration_Guide.pdf) |
+| Deployment & Hosting Guide | [DEPLOYMENT_GUIDE.md](docs/DEPLOYMENT_GUIDE.md) | - |
+| Technical Report (Deliverable 1) | [01_Technical_Report.md](deliverables/01_Technical_Report.md) | [Download PDF](deliverables/01_Technical_Report.pdf) |
+| Consolidated Project Deliverables (Deliverables 2-7) | [02_Consolidated_Deliverables.md](deliverables/02_Consolidated_Deliverables.md) | [Download PDF](deliverables/02_Consolidated_Deliverables.pdf) |
 | Third-Party Licenses Register | [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md) | - |
 
 ---

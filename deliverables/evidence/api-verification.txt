@@ -1,19 +1,5 @@
-﻿=== TalentScreen Live API Verification Output (PostgreSQL 18 recruitdb) ===
-GET /api/health -> HTTP 200 {"status":"UP"} | Vite -> HTTP 200
-GET /api/jobs (Public, No Auth) -> 6 roles
-GET /api/applications -> 12 applications:
-  - ID=7 | Fatuma Rashid | Mobile & Progressive Web App Engineer | score=97.5 | risk=LOW | quiz=pending | src=RECRUITER
-  - ID=1 | Alice Mwita | Senior Java & Spring Boot Engineer | score=97.06 | risk=LOW | quiz=100.0% | src=CANDIDATE
-  - ID=4 | Demo Candidate | Mobile & Progressive Web App Engineer | score=95.5 | risk=LOW | quiz=pending | src=CANDIDATE
-  - ID=6 | David Mbowe | Cybersecurity & IAM Analyst | score=95.05 | risk=LOW | quiz=80.0% | src=RECRUITER
-  - ID=5 | Neema Kessy | Data & Machine Learning Engineer | score=94.4 | risk=LOW | quiz=100.0% | src=CANDIDATE
-  - ID=3 | Demo Candidate | Full-Stack React & Spring Developer | score=94.17 | risk=LOW | quiz=80.0% | src=CANDIDATE
-  - ID=12 | Juma Bakari | Cloud & DevOps Systems Engineer | score=72.5 | risk=HIGH | quiz=20.0% | src=CANDIDATE
-  - ID=2 | Alice Mwita | Senior Java & Spring Boot Engineer | score=71.36 | risk=LOW | quiz=pending | src=RECRUITER
-  - ID=8 | Kelvin Nkomo | Senior Java & Spring Boot Engineer | score=70.65 | risk=LOW | quiz=pending | src=CANDIDATE
-  - ID=10 | Carol Kiluvia | Cloud & DevOps Systems Engineer | score=68.68 | risk=LOW | quiz=pending | src=RECRUITER
-  - ID=9 | Grace Mushi | Data & Machine Learning Engineer | score=34.33 | risk=LOW | quiz=pending | src=RECRUITER
-  - ID=11 | Bob Juma | Full-Stack React & Spring Developer | score=28.73 | risk=MEDIUM | quiz=pending | src=CANDIDATE
-GET /api/applications/12/verify-github -> available=False user=The-Agaba repos=0 langs=[] | Unable to reach GitHub API (offline/timeout); open https://github.com/The-Agaba manually.
-GET /api/applications/review-options?jobId=1 -> 2 candidate group(s)
-GET /api/applications/4/quiz -> completed=False questions=5
+﻿GET http://127.0.0.1:8080/api/health -> {"status":"UP"}
+GET http://127.0.0.1:8080/api/jobs -> HTTP 200 (6 active job postings)
+GET http://127.0.0.1:8080/api/applications -> HTTP 200 (12 screened applications)
+GET http://127.0.0.1:8080/api/quiz-bank -> HTTP 200 (60 questions across 10 categories)
+OCR Model: backend\tessdata\eng.traineddata (4113088 bytes)

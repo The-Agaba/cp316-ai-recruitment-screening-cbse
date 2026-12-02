@@ -1,6 +1,6 @@
 ﻿[WARNING] Unable to find the root directory. Create a .mvn directory in the root directory or add the root="true" attribute on the root project's model to identify it.
 [INFO] Scanning for projects...
-[INFO] Loaded 24703 auto-discovered prefixes for remote repository central (prefixes-central.txt)
+[INFO] Loaded 24707 auto-discovered prefixes for remote repository central (prefixes-central.txt)
 [WARNING] 
 [WARNING] 1 problem was encountered while building the effective model for 'com.udom.cp316:recruitment-screening-system:jar:1.0.0' (use -e to see details)
 [WARNING] 
@@ -10,66 +10,6 @@
 [WARNING] 
 [WARNING] For this reason, future Maven versions might no longer support building such malformed projects.
 [WARNING] 
-Downloading from central: https://repo.maven.apache.org/maven2/io/github/git-commit-id/maven-metadata.xml
-Downloading from central: https://repo.maven.apache.org/maven2/org/springframework/boot/maven-metadata.xml
-Downloading from central: https://repo.maven.apache.org/maven2/org/cyclonedx/maven-metadata.xml
-Downloading from central: https://repo.maven.apache.org/maven2/org/flywaydb/maven-metadata.xml
-Progress (1): 255 B
-Progress (2): 255 B | 243 B
-Progress (3): 255 B | 243 B | 234 B
-Progress (4): 255 B | 243 B | 234 B | 249 B
-                                           
-Downloaded from central: https://repo.maven.apache.org/maven2/io/github/git-commit-id/maven-metadata.xml (255 B at 186.6 B/s)
-Downloaded from central: https://repo.maven.apache.org/maven2/org/springframework/boot/maven-metadata.xml (249 B at 181.1 B/s)
-Downloaded from central: https://repo.maven.apache.org/maven2/org/cyclonedx/maven-metadata.xml (243 B at 176.7 B/s)
-Downloaded from central: https://repo.maven.apache.org/maven2/org/flywaydb/maven-metadata.xml (234 B at 170.1 B/s)
-Downloading from central: https://repo.maven.apache.org/maven2/org/liquibase/maven-metadata.xml
-Downloading from central: https://repo.maven.apache.org/maven2/org/jetbrains/kotlin/maven-metadata.xml
-Downloading from central: https://repo.maven.apache.org/maven2/org/jooq/maven-metadata.xml
-Downloading from central: https://repo.maven.apache.org/maven2/org/graalvm/buildtools/maven-metadata.xml
-Progress (1): 242 B
-Progress (2): 242 B | 398 B
-                           
-Downloaded from central: https://repo.maven.apache.org/maven2/org/graalvm/buildtools/maven-metadata.xml (242 B at 367.7 B/s)
-Downloaded from central: https://repo.maven.apache.org/maven2/org/jooq/maven-metadata.xml (398 B at 601.4 B/s)
-Downloading from central: https://repo.maven.apache.org/maven2/org/codehaus/mojo/maven-metadata.xml
-Downloading from central: https://repo.maven.apache.org/maven2/org/apache/maven/plugins/maven-metadata.xml
-Progress (1): 394 B
-                   
-Downloaded from central: https://repo.maven.apache.org/maven2/org/liquibase/maven-metadata.xml (394 B at 553.0 B/s)
-Progress (1): 375 B
-                   
-Downloaded from central: https://repo.maven.apache.org/maven2/org/jetbrains/kotlin/maven-metadata.xml (375 B at 275.7 B/s)
-Progress (1): 0.5/20 kB
-Progress (1): 1.9/20 kB
-Progress (1): 3.3/20 kB
-Progress (1): 4.6/20 kB
-Progress (1): 6.0/20 kB
-Progress (1): 7.4/20 kB
-Progress (1): 7.7/20 kB
-Progress (1): 9.1/20 kB
-Progress (1): 10/20 kB 
-Progress (1): 12/20 kB
-Progress (1): 13/20 kB
-Progress (1): 15/20 kB
-Progress (1): 16/20 kB
-Progress (1): 17/20 kB
-Progress (1): 19/20 kB
-Progress (1): 20/20 kB
-Progress (1): 20 kB   
-                   
-Downloaded from central: https://repo.maven.apache.org/maven2/org/codehaus/mojo/maven-metadata.xml (20 kB at 27.0 kB/s)
-Progress (1): 0.5/10 kB
-Progress (1): 1.9/10 kB
-Progress (1): 3.2/10 kB
-Progress (1): 4.5/10 kB
-Progress (1): 5.9/10 kB
-Progress (1): 7.3/10 kB
-Progress (1): 8.6/10 kB
-Progress (1): 10/10 kB 
-Progress (1): 10 kB   
-                   
-Downloaded from central: https://repo.maven.apache.org/maven2/org/apache/maven/plugins/maven-metadata.xml (10 kB at 10.0 kB/s)
 [INFO] Loaded 64 auto-discovered prefixes for remote repository apache.snapshots (prefixes-apache.snapshots-c1d4c55f9308e5ac18a4069bed41dca64d85c515.txt)
 [INFO] 
 [INFO] ------------< com.udom.cp316:recruitment-screening-system >-------------
@@ -203,6 +143,6 @@ Downloaded from central: https://repo.maven.apache.org/maven2/org/apache/maven/p
 [INFO] ------------------------------------------------------------------------
 [INFO] BUILD SUCCESS
 [INFO] ------------------------------------------------------------------------
-[INFO] Total time:  9.955 s
-[INFO] Finished at: 2026-12-01T15:51:59+03:00
+[INFO] Total time:  8.273 s
+[INFO] Finished at: 2026-12-02T19:01:03+03:00
 [INFO] ------------------------------------------------------------------------
