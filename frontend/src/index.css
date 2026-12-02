@@ -1512,9 +1512,21 @@ footer {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  overflow-wrap: anywhere;
+}
+
+.evidence-link-pill span {
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .evidence-link-pill:hover {
   border-color: var(--brand-primary);
   text-decoration: underline;
+}
+
+.candidate-profile-page {
+  min-width: 0;
+  overflow-x: hidden;
+  padding-bottom: 0.5rem;
 }

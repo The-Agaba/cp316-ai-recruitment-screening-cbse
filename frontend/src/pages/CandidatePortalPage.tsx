@@ -51,6 +51,14 @@ export default function CandidatePortalPage({ user, onLogout }: CandidatePortalP
   const [myApps, setMyApps] = useState<CandidateApplication[]>([]);
   const [file, setFile] = useState<File | null>(null);
   const [detailApp, setDetailApp] = useState<CandidateApplication | null>(null);
+
+  const handleInspectApplication = (app: CandidateApplication) => {
+    if (window.matchMedia('(max-width: 767.98px)').matches) {
+      navigate(`/candidates/${app.id}`, { state: { application: app } });
+      return;
+    }
+    setDetailApp(app);
+  };
   const [busy, setBusy] = useState(false);
   const [loading, setLoading] = useState(true);
   const [feedback, setFeedback] = useState<{ variant: string; text: string } | null>(null);
@@ -367,11 +375,11 @@ export default function CandidatePortalPage({ user, onLogout }: CandidatePortalP
                       <Col key={app.id} md={6}>
                         <article
                           className="candidate-card"
-                          onClick={() => setDetailApp(app)}
+                          onClick={() => handleInspectApplication(app)}
                           role="button"
                           tabIndex={0}
                           onKeyDown={(e) => {
-                            if (e.key === 'Enter' || e.key === ' ') setDetailApp(app);
+                            if (e.key === 'Enter' || e.key === ' ') handleInspectApplication(app);
                           }}
                         >
                           <div className="d-flex justify-content-between align-items-start gap-2 mb-2">
@@ -447,7 +455,7 @@ export default function CandidatePortalPage({ user, onLogout }: CandidatePortalP
                               <button
                                 type="button"
                                 className="btn btn-link btn-sm p-0 text-primary fw-semibold text-decoration-none d-inline-flex align-items-center gap-1"
-                                onClick={() => setDetailApp(app)}
+                                onClick={() => handleInspectApplication(app)}
                               >
                                 <Eye size={13} /> Details
                               </button>

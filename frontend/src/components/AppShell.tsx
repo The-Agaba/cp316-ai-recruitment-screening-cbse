@@ -33,6 +33,17 @@ export default function AppShell({ user, pageTitle, onLogout, children }: AppShe
   const isCandidate = user?.role === 'CANDIDATE';
 
   const isPathActive = (path: string, tab?: string) => {
+    if (!tab && path === '/dashboard') {
+      if (
+        location.pathname.startsWith('/candidates/') ||
+        location.pathname.startsWith('/resumes/')
+      ) {
+        return true;
+      }
+    }
+    if (!tab && path === '/candidate' && location.pathname.startsWith('/candidates/')) {
+      return true;
+    }
     if (location.pathname !== path) return false;
     if (!tab) return !searchParams.get('tab') || searchParams.get('tab') === 'pipeline' || searchParams.get('tab') === 'apps';
     return activeTab === tab;

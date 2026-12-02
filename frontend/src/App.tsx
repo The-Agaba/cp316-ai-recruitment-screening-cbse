@@ -9,6 +9,7 @@ import DashboardPage from './pages/DashboardPage';
 import CandidatePortalPage from './pages/CandidatePortalPage';
 import JobsPage from './pages/JobsPage';
 import ResumeReviewPage from './pages/ResumeReviewPage';
+import CandidateProfilePage from './pages/CandidateProfilePage';
 import VerifyEmailPage from './pages/VerifyEmailPage';
 
 const AUTH_STORAGE_KEY = 'talentscreen_auth';
@@ -162,6 +163,14 @@ export default function App() {
             ) : (
               <Navigate to="/candidate" replace />
             )
+          }
+        />
+        <Route
+          path="/candidates/:id"
+          element={
+            <AppShell user={user} pageTitle="Candidate Profile" onLogout={handleLogout}>
+              <CandidateProfilePage user={user} />
+            </AppShell>
           }
         />
         <Route

@@ -79,6 +79,14 @@ export default function DashboardPage({ user, onLogout }: DashboardPageProps) {
   const [viewMode, setViewMode] = useState<'grid' | 'table'>('grid');
   const [detailApp, setDetailApp] = useState<CandidateApplication | null>(null);
 
+  const handleInspectCandidate = (app: CandidateApplication) => {
+    if (window.matchMedia('(max-width: 767.98px)').matches) {
+      navigate(`/candidates/${app.id}`, { state: { application: app } });
+      return;
+    }
+    setDetailApp(app);
+  };
+
   const [loadingList, setLoadingList] = useState(false);
   const [busy, setBusy] = useState(false);
   const [alertInfo, setAlertInfo] = useState<{ variant: string; title: string; detail: string } | null>(null);
@@ -758,11 +766,11 @@ export default function DashboardPage({ user, onLogout }: DashboardPageProps) {
                 <Col key={app.id} md={6} xl={4}>
                   <article
                     className="candidate-card"
-                    onClick={() => setDetailApp(app)}
+                    onClick={() => handleInspectCandidate(app)}
                     role="button"
                     tabIndex={0}
                     onKeyDown={(e) => {
-                      if (e.key === 'Enter' || e.key === ' ') setDetailApp(app);
+                      if (e.key === 'Enter' || e.key === ' ') handleInspectCandidate(app);
                     }}
                   >
                     <div className="d-flex justify-content-between align-items-start gap-2 mb-2">
@@ -858,7 +866,7 @@ export default function DashboardPage({ user, onLogout }: DashboardPageProps) {
                         variant="outline-primary"
                         size="sm"
                         className="d-inline-flex align-items-center gap-1"
-                        onClick={() => setDetailApp(app)}
+                        onClick={() => handleInspectCandidate(app)}
                       >
                         <Eye size={14} /> Inspect
                       </Button>
@@ -909,7 +917,7 @@ export default function DashboardPage({ user, onLogout }: DashboardPageProps) {
                     <tr
                       key={app.id}
                       style={{ cursor: 'pointer' }}
-                      onClick={() => setDetailApp(app)}
+                      onClick={() => handleInspectCandidate(app)}
                     >
                       <td className="ts-mono fw-bold text-primary">#{index + 1}</td>
                       <td>
@@ -968,7 +976,7 @@ export default function DashboardPage({ user, onLogout }: DashboardPageProps) {
                       </td>
                       <td className="text-end" onClick={(e) => e.stopPropagation()}>
                         <div className="d-inline-flex gap-1">
-                          <Button variant="outline-primary" size="sm" onClick={() => setDetailApp(app)}>
+                          <Button variant="outline-primary" size="sm" onClick={() => handleInspectCandidate(app)}>
                             <Eye size={14} />
                           </Button>
                           <Button
