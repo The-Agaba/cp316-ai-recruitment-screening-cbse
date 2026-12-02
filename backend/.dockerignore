@@ -1,0 +1,5 @@
+target/
+data/
+.git/
+*.log
+*.h2.db

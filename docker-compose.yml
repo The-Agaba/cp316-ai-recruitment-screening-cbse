@@ -1,4 +1,5 @@
 services:
+  # Default local PostgreSQL service (`docker compose up -d postgres`)
   postgres:
     image: postgres:16-alpine
     container_name: cp316-recruitment-postgres
@@ -11,10 +12,53 @@ services:
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U postgres -d recruitdb"]
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-postgres} -d ${POSTGRES_DB:-recruitdb}"]
       interval: 5s
       timeout: 5s
       retries: 10
+
+  # Full 3-tier stack (`docker compose --profile full up --build`)
+  backend:
+    profiles: ["full"]
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: talentscreen-backend
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      PORT: 8080
+      SPRING_PROFILES_ACTIVE: postgres
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB:-recruitdb}
+      SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER:-postgres}
+      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:-1234}
+      APP_JWT_SECRET: ${APP_JWT_SECRET:-UdomCp316Group5LocalDevDemoJwtSecretKeyChangeInProduction2026!}
+      APP_MAIL_EMBEDDED: ${APP_MAIL_EMBEDDED:-true}
+      SPRING_MAIL_HOST: ${SPRING_MAIL_HOST:-127.0.0.1}
+      SPRING_MAIL_PORT: ${SPRING_MAIL_PORT:-3025}
+      SPRING_MAIL_USERNAME: ${SPRING_MAIL_USERNAME:-noreply@recruitment.udom.ac.tz}
+      SPRING_MAIL_PASSWORD: ${SPRING_MAIL_PASSWORD:-demo-smtp-pass}
+      SPRING_MAIL_STARTTLS: ${SPRING_MAIL_STARTTLS:-false}
+      APP_MAIL_FROM: ${APP_MAIL_FROM:-noreply@recruitment.udom.ac.tz}
+      APP_FRONTEND_URL: ${APP_FRONTEND_URL:-http://localhost:3000}
+      APP_AUTH_REQUIRE_VERIFIED_EMAIL: ${APP_AUTH_REQUIRE_VERIFIED_EMAIL:-false}
+      APP_CORS_ALLOWED_ORIGINS: ${APP_CORS_ALLOWED_ORIGINS:-http://localhost:3000,http://localhost:5173,https://*.vercel.app}
+    ports:
+      - "8080:8080"
+
+  frontend:
+    profiles: ["full"]
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      args:
+        VITE_API_BASE_URL: ""
+    container_name: talentscreen-frontend
+    depends_on:
+      - backend
+    ports:
+      - "3000:80"
 
 volumes:
   postgres_data:
