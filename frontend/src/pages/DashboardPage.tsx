@@ -261,6 +261,12 @@ export default function DashboardPage({ user, onLogout }: DashboardPageProps) {
     setBusy(true);
     try {
       const res = await applicationsApi.updateStatus(app.id, nextStatus);
+      setApplications((prev) =>
+        prev.map((item) => (item.id === res.application.id ? res.application : item))
+      );
+      setDetailApp((current) =>
+        current && current.id === res.application.id ? res.application : current
+      );
       setAlertInfo({
         variant: res.application.notificationStatus === 'FAILED' ? 'warning' : 'success',
         title: `Candidate ${nextStatus === 'SHORTLISTED' ? 'Shortlisted' : 'Rejected'}`,
@@ -872,21 +878,27 @@ export default function DashboardPage({ user, onLogout }: DashboardPageProps) {
                       </Button>
                       <div className="d-flex gap-1">
                         <Button
-                          variant="outline-success"
+                          variant={app.status === 'SHORTLISTED' ? 'secondary' : 'outline-success'}
                           size="sm"
+                          className="ts-decision-btn"
                           disabled={busy || app.status === 'SHORTLISTED'}
+                          aria-disabled={busy || app.status === 'SHORTLISTED'}
                           onClick={() => setStatusConfirmTarget({ app, nextStatus: 'SHORTLISTED' })}
-                          title="Shortlist candidate"
+                          title={
+                            app.status === 'SHORTLISTED' ? 'Already shortlisted' : 'Shortlist candidate'
+                          }
                           aria-label={`Shortlist ${app.candidateName}`}
                         >
                           <Check size={14} />
                         </Button>
                         <Button
-                          variant="outline-danger"
+                          variant={app.status === 'REJECTED' ? 'secondary' : 'outline-danger'}
                           size="sm"
+                          className="ts-decision-btn"
                           disabled={busy || app.status === 'REJECTED'}
+                          aria-disabled={busy || app.status === 'REJECTED'}
                           onClick={() => setStatusConfirmTarget({ app, nextStatus: 'REJECTED' })}
-                          title="Reject candidate"
+                          title={app.status === 'REJECTED' ? 'Already rejected' : 'Reject candidate'}
                           aria-label={`Reject ${app.candidateName}`}
                         >
                           <X size={14} />
@@ -980,18 +992,28 @@ export default function DashboardPage({ user, onLogout }: DashboardPageProps) {
                             <Eye size={14} />
                           </Button>
                           <Button
-                            variant="outline-success"
+                            variant={app.status === 'SHORTLISTED' ? 'secondary' : 'outline-success'}
                             size="sm"
+                            className="ts-decision-btn"
                             disabled={busy || app.status === 'SHORTLISTED'}
+                            aria-disabled={busy || app.status === 'SHORTLISTED'}
                             onClick={() => setStatusConfirmTarget({ app, nextStatus: 'SHORTLISTED' })}
+                            title={
+                              app.status === 'SHORTLISTED' ? 'Already shortlisted' : 'Shortlist candidate'
+                            }
+                            aria-label={`Shortlist ${app.candidateName}`}
                           >
                             <Check size={14} />
                           </Button>
                           <Button
-                            variant="outline-danger"
+                            variant={app.status === 'REJECTED' ? 'secondary' : 'outline-danger'}
                             size="sm"
+                            className="ts-decision-btn"
                             disabled={busy || app.status === 'REJECTED'}
+                            aria-disabled={busy || app.status === 'REJECTED'}
                             onClick={() => setStatusConfirmTarget({ app, nextStatus: 'REJECTED' })}
+                            title={app.status === 'REJECTED' ? 'Already rejected' : 'Reject candidate'}
+                            aria-label={`Reject ${app.candidateName}`}
                           >
                             <X size={14} />
                           </Button>

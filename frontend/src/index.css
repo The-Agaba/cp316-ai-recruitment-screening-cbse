@@ -1530,3 +1530,10 @@ footer {
   overflow-x: hidden;
   padding-bottom: 0.5rem;
 }
+
+.ts-decision-btn:disabled {
+  opacity: 0.42 !important;
+  cursor: not-allowed !important;
+  filter: grayscale(0.4);
+  pointer-events: auto;
+}

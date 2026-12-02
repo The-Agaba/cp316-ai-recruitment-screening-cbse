@@ -131,6 +131,9 @@ export default function ResumeReviewPage() {
     try {
       const res = await applicationsApi.updateStatus(application.id, targetStatus);
       setApplication(res.application);
+      setApplications((prev) =>
+        prev.map((item) => (item.id === res.application.id ? res.application : item))
+      );
       setStatusFeedback(
         `${res.application.candidateName} updated to ${res.application.status}.`
       );
@@ -218,22 +221,30 @@ export default function ResumeReviewPage() {
               <span>Download PDF</span>
             </Button>
             <Button
-              variant="success"
+              variant={application.status === 'SHORTLISTED' ? 'secondary' : 'success'}
               size="sm"
               disabled={busy || application.status === 'SHORTLISTED'}
+              aria-disabled={busy || application.status === 'SHORTLISTED'}
               onClick={() => setConfirmTarget('SHORTLISTED')}
-              className="d-inline-flex align-items-center gap-1"
+              className="ts-decision-btn d-inline-flex align-items-center gap-1"
             >
-              <Check size={14} /> Shortlist
+              <Check size={14} /> {application.status === 'SHORTLISTED' ? 'Shortlisted' : 'Shortlist'}
             </Button>
             <Button
-              variant="outline-danger"
+              variant={
+                application.status === 'REJECTED'
+                  ? 'secondary'
+                  : application.status === 'SHORTLISTED'
+                    ? 'danger'
+                    : 'outline-danger'
+              }
               size="sm"
               disabled={busy || application.status === 'REJECTED'}
+              aria-disabled={busy || application.status === 'REJECTED'}
               onClick={() => setConfirmTarget('REJECTED')}
-              className="d-inline-flex align-items-center gap-1"
+              className="ts-decision-btn d-inline-flex align-items-center gap-1"
             >
-              <X size={14} /> Reject
+              <X size={14} /> {application.status === 'REJECTED' ? 'Rejected' : 'Reject'}
             </Button>
           </div>
         </Card.Body>

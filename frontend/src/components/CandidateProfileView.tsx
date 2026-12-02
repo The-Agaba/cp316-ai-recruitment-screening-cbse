@@ -523,19 +523,27 @@ export default function CandidateProfileView({
         {canModerate && onStatusChange && (
           <div className="d-grid gap-2">
             <Button
-              variant="success"
+              variant={application.status === 'SHORTLISTED' ? 'secondary' : 'success'}
               disabled={busy || application.status === 'SHORTLISTED'}
+              aria-disabled={busy || application.status === 'SHORTLISTED'}
               onClick={() => onStatusChange(application, 'SHORTLISTED')}
-              className="d-inline-flex align-items-center justify-content-center gap-1"
+              className="ts-decision-btn d-inline-flex align-items-center justify-content-center gap-1"
             >
               <Check size={16} />
               {application.status === 'SHORTLISTED' ? 'Already Shortlisted' : 'Shortlist Candidate'}
             </Button>
             <Button
-              variant="outline-danger"
+              variant={
+                application.status === 'REJECTED'
+                  ? 'secondary'
+                  : application.status === 'SHORTLISTED'
+                    ? 'danger'
+                    : 'outline-danger'
+              }
               disabled={busy || application.status === 'REJECTED'}
+              aria-disabled={busy || application.status === 'REJECTED'}
               onClick={() => onStatusChange(application, 'REJECTED')}
-              className="d-inline-flex align-items-center justify-content-center gap-1"
+              className="ts-decision-btn d-inline-flex align-items-center justify-content-center gap-1"
             >
               <X size={16} />
               {application.status === 'REJECTED' ? 'Already Rejected' : 'Reject Candidate'}
