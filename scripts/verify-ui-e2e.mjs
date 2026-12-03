@@ -266,12 +266,19 @@ async function main() {
 
   // Review Uploaded Resumes -> Full Resume Reader
   await evalJs(cdp, `Array.from(document.querySelectorAll('button')).find(x => /Review Uploaded Resumes/i.test(x.innerText))?.click()`);
-  await sleep(700);
+  for (let i = 0; i < 25; i++) {
+    await sleep(200);
+    if (await evalJs(cdp, `Boolean(Array.from(document.querySelectorAll('.modal button')).find(b => /Open Resume to Review/i.test(b.innerText) && !b.disabled))`)) break;
+  }
   await assertCleanView(cdp, 'review-resumes-modal@1440px');
   await shot(cdp, '02f_review_resumes_modal.png');
 
   await evalJs(cdp, `Array.from(document.querySelectorAll('.modal button')).find(b => /Open Resume to Review/i.test(b.innerText))?.click()`);
-  await sleep(1200);
+  for (let i = 0; i < 25; i++) {
+    await sleep(200);
+    if (await evalJs(cdp, `location.pathname.startsWith('/resumes/') && Boolean(document.querySelector('.ts-main iframe, .ts-main pre'))`)) break;
+  }
+  await sleep(400);
   const resumeStickyCheck = await evalJs(cdp, `(() => {
     const se = document.scrollingElement || document.documentElement;
     window.scrollTo({ top: se.scrollHeight, behavior: 'instant' });

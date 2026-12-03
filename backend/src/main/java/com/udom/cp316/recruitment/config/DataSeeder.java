@@ -153,6 +153,32 @@ public class DataSeeder implements CommandLineRunner {
                                 2,
                                 "Google Associate Android Developer, Scrum Master");
 
+                ensureJob(
+                                jobsByTitle,
+                                "Finance, Tax & Audit Officer",
+                                "Finance & Operations",
+                                "Dodoma / Hybrid",
+                                "Prepare statutory IFRS financial statements, lead internal audits, oversee budgeting, and manage tax compliance.",
+                                "IFRS, Accounting, Auditing, Budgeting, Financial Modeling",
+                                "Excel, Power BI, Risk Management, Compliance",
+                                3.0,
+                                "Bachelor's Degree",
+                                2,
+                                "CPA, ACCA");
+
+                ensureJob(
+                                jobsByTitle,
+                                "HR & People Operations Partner",
+                                "People & Administration",
+                                "Dar es Salaam / Hybrid",
+                                "Lead end-to-end talent acquisition, workforce planning, employee relations, and HR policy compliance.",
+                                "HR Management, Recruitment, Compliance, Communication, Project Management",
+                                "Risk Management, Excel, Data Analysis, Agile",
+                                3.0,
+                                "Bachelor's Degree",
+                                2,
+                                "SHRM-CP, PHR");
+
                 // Seed varied candidate accounts so the 5-row scrollable combobox has realistic
                 // depth
                 seedUserIfMissing("Alice Mwita", "alice.mwita@example.com", "Candidate123!", UserRole.CANDIDATE);
@@ -461,7 +487,47 @@ public class DataSeeder implements CommandLineRunner {
                                                                 "IT Support Technician, Regional Office (2023 - Present)",
                                                                 "- Provided hardware support, user account setup, and office network cable checks.",
                                                                 "EDUCATION",
-                                                                "Bachelor of Science in Information Technology")));
+                                                                "Bachelor of Science in Information Technology")),
+                                new SeedApplicationSpec(
+                                                "Finance, Tax & Audit Officer",
+                                                "Fatuma Rashid",
+                                                "fatuma.rashid@example.com",
+                                                "fatuma_finance_audit_cv.pdf",
+                                                "CANDIDATE",
+                                                ApplicationStatus.SHORTLISTED,
+                                                "FATUMA RASHID - FINANCE & AUDIT OFFICER",
+                                                List.of(
+                                                                "Email: fatuma.rashid@example.com | Location: Dodoma, Tanzania",
+                                                                "Summary: Chartered accountant with 4 years of experience in statutory auditing, IFRS financial reporting, and budgeting.",
+                                                                "CORE COMPETENCIES",
+                                                                "Finance & Accounting: IFRS, Accounting, Auditing, Budgeting, Financial Modeling, Excel, Power BI",
+                                                                "EXPERIENCE",
+                                                                "Audit Associate, Dodoma Fiscal Advisory (2022 - Present)",
+                                                                "- Audited statutory financial statements under IFRS and prepared annual Budgeting forecasts.",
+                                                                "- Built Excel and Power BI variance dashboards to strengthen Risk Management and Compliance.",
+                                                                "EDUCATION & CERTIFICATIONS",
+                                                                "Bachelor of Commerce (B.Com) in Accounting, University of Dodoma",
+                                                                "Certifications: CPA, ACCA")),
+                                new SeedApplicationSpec(
+                                                "HR & People Operations Partner",
+                                                "Kelvin Nkomo",
+                                                "kelvin.nkomo@example.com",
+                                                "kelvin_hr_partner_cv.pdf",
+                                                "CANDIDATE",
+                                                ApplicationStatus.SCREENED,
+                                                "KELVIN NKOMO - HR & PEOPLE OPERATIONS PARTNER",
+                                                List.of(
+                                                                "Email: kelvin.nkomo@example.com | Location: Dar es Salaam, Tanzania",
+                                                                "Summary: People operations specialist with 4 years of experience managing recruitment pipelines, HR compliance, and employee onboarding.",
+                                                                "CORE COMPETENCIES",
+                                                                "Operations: HR Management, Recruitment, Compliance, Communication, Project Management, Excel",
+                                                                "EXPERIENCE",
+                                                                "People Operations Specialist, Serengeti Logistics Group (2022 - Present)",
+                                                                "- Coordinated full-cycle Recruitment and managed HR Management compliance audits across 4 regional hubs.",
+                                                                "- Facilitated cross-team Communication workshops and trained managers on Risk Management and Data Analysis.",
+                                                                "EDUCATION & CERTIFICATIONS",
+                                                                "Bachelor of Arts (B.A) in Human Resource Management",
+                                                                "Certifications: SHRM-CP")));
 
                 Map<String, Integer> presetQuizCorrect = Map.of(
                                 "alice_senior_java_dev.pdf", 5,

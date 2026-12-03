@@ -127,4 +127,43 @@ class CandidateRankingEngineUnitTest {
         assertThat(realRank.skillsScore()).isGreaterThan(stuffedRank.skillsScore());
         assertThat(stuffedRank.explanation()).contains("HIGH risk");
     }
+
+    @Test
+    @DisplayName("TC-22: Job-aware OpenNLP skill extractor dynamically matches non-tech profession skills and certifications")
+    void dynamicExtractionSupportsNonProgrammingProfessions() {
+        OpenNlpSkillExtractorAdapter nlp = new OpenNlpSkillExtractorAdapter();
+        JobCriteria nursingCriteria = new JobCriteria(
+                99L,
+                "Clinical Nursing & Ward Lead",
+                List.of("Clinical Triage", "Patient Care", "Infection Control", "EHR Documentation"),
+                List.of("Emergency Care", "Communication"),
+                3.0,
+                "Bachelor's Degree",
+                2,
+                List.of("Registered Nurse", "BLS")
+        );
+
+        String nurseResume = """
+                GRACE MUSHI - CLINICAL NURSING OFFICER
+                5 years of experience in hospital ward management and acute patient care.
+                EXPERIENCE
+                - Treated acute patients, supervised Clinical Triage workflows, and administered Emergency Care protocols.
+                - Coordinated strict Infection Control audits and documented daily EHR Documentation records.
+                - Trained junior nurses on clear Communication and compassionate Patient Care.
+                EDUCATION & CERTIFICATIONS
+                Bachelor of Science in Nursing
+                Licenses: Registered Nurse, BLS Certified
+                """;
+
+        ExtractedCandidateSignals signals = nlp.extractSignals(nurseResume, nursingCriteria);
+        assertThat(signals.skills()).contains("Clinical Triage", "Patient Care", "Infection Control", "EHR Documentation");
+        assertThat(signals.certifications()).contains("Registered Nurse", "BLS");
+        assertThat(signals.evidenceBackedSkills()).contains("Clinical Triage", "Infection Control", "EHR Documentation");
+        assertThat(signals.keywordStuffingRisk()).isEqualTo("LOW");
+
+        RankingResult result = engine.rankCandidate(nursingCriteria, signals);
+        assertThat(result.skillsScore()).isEqualTo(50.0);
+        assertThat(result.totalScore()).isGreaterThan(90.0);
+        assertThat(result.recommendation()).isEqualTo("SHORTLIST");
+    }
 }

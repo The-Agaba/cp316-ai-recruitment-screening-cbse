@@ -222,6 +222,7 @@ footer {
 .ts-shell {
   min-height: 100vh;
   display: flex;
+  padding-left: 72px;
   background: var(--surface-bg);
   color: var(--text-primary);
 }
@@ -236,9 +237,10 @@ footer {
   align-items: center;
   padding: 1rem 0.5rem;
   gap: 0.75rem;
-  position: sticky;
+  position: fixed;
   top: 0;
-  align-self: flex-start;
+  left: 0;
+  bottom: 0;
   height: 100vh;
   height: 100dvh;
   z-index: 1020;
@@ -360,6 +362,7 @@ footer {
 
   .ts-shell {
     flex-direction: column;
+    padding-left: 0;
   }
 
   .ts-mobile-header {

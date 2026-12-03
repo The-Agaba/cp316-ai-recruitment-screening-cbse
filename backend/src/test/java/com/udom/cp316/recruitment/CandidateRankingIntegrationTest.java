@@ -160,4 +160,56 @@ class CandidateRankingIntegrationTest {
         assertThat(gradedJson.get("totalQuestions").asInt()).isEqualTo(5);
         assertThat(gradedJson.get("application").get("quizScore").isNull()).isFalse();
     }
+
+    @Test
+    @DisplayName("TC-23: End-to-end resume screening supports arbitrary non-programming jobs using dynamic skill criteria")
+    void screensNonProgrammingJobDynamicallyEndToEnd() throws Exception {
+        String jobBody = objectMapper.writeValueAsString(Map.of(
+                "title", "Senior Financial & Tax Auditor",
+                "department", "Finance & Operations",
+                "location", "Dodoma",
+                "description", "Lead statutory audits, tax compliance reviews, and IFRS reporting.",
+                "requiredSkills", "IFRS, Tax Compliance, Financial Modeling, Auditing, Budgeting",
+                "preferredSkills", "Excel, Risk Management",
+                "minExperienceYears", 3.0,
+                "requiredEducation", "Bachelor's Degree",
+                "requiredEducationTier", 2,
+                "preferredCertifications", "CPA, ACCA"
+        ));
+
+        MvcResult jobRes = mockMvc.perform(post("/api/jobs")
+                        .header("Authorization", "Bearer " + jwt)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(jobBody))
+                .andExpect(status().isCreated())
+                .andReturn();
+
+        long financeJobId = objectMapper.readTree(jobRes.getResponse().getContentAsString()).get("id").asLong();
+
+        byte[] financePdf = ResumeParsingIntegrationTest.createDigitalPdf(List.of(
+                "FATUMA RASHID - SENIOR FINANCIAL AUDITOR",
+                "5 years of experience in statutory auditing and corporate finance.",
+                "EXPERIENCE",
+                "- Audited annual accounts under IFRS, prepared Budgeting packs, and managed Tax Compliance filings.",
+                "- Analyzed forecasts via Financial Modeling and Excel spreadsheets to strengthen Risk Management.",
+                "EDUCATION & CREDENTIALS",
+                "Bachelor of Commerce in Accounting",
+                "Certifications: CPA"
+        ));
+
+        MvcResult screenRes = mockMvc.perform(multipart("/api/applications/screen")
+                        .file(new MockMultipartFile("file", "fatuma_finance_cv.pdf", "application/pdf", financePdf))
+                        .param("jobId", String.valueOf(financeJobId))
+                        .param("candidateName", "Fatuma Rashid")
+                        .param("candidateEmail", "fatuma.audit@example.com")
+                        .header("Authorization", "Bearer " + jwt))
+                .andExpect(status().isCreated())
+                .andReturn();
+
+        JsonNode appJson = objectMapper.readTree(screenRes.getResponse().getContentAsString()).get("application");
+        assertThat(appJson.get("skillsScore").asDouble()).isGreaterThan(45.0);
+        assertThat(appJson.get("matchedSkills").toString()).contains("IFRS", "Tax Compliance", "Auditing", "Budgeting");
+        assertThat(appJson.get("certifications").toString()).contains("CPA");
+        assertThat(appJson.get("recommendation").asText()).isEqualTo("SHORTLIST");
+    }
 }

@@ -760,7 +760,10 @@ export default function DashboardPage({ user, onLogout }: DashboardPageProps) {
                   className="btn-brand"
                   size="sm"
                   onClick={() => {
-                    const targetJob = selectedJobId > 0 ? selectedJobId : (jobs[0]?.id ?? 0);
+                    const targetJob =
+                      selectedJobId > 0
+                        ? selectedJobId
+                        : (jobs.find((j) => applications.some((a) => a.jobId === j.id))?.id ?? jobs[0]?.id ?? 0);
                     setReviewJobId(targetJob);
                     setShowReviewModal(true);
                   }}

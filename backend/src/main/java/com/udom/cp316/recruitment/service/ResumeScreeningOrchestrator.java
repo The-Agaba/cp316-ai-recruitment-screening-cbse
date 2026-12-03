@@ -226,11 +226,12 @@ public class ResumeScreeningOrchestrator {
             throw missingEx;
         }
 
-        // 3. Sequential Step: Apache OpenNLP skill, education, certification, and experience extraction
+        // 3. Sequential Step: Apache OpenNLP skill, education, certification, and experience extraction (dynamic per job)
+        JobCriteria criteria = toJobCriteria(job);
         long tNlp = System.currentTimeMillis();
         ExtractedCandidateSignals signals;
         try {
-            signals = skillExtractor.extractSignals(effectiveText);
+            signals = skillExtractor.extractSignals(effectiveText, criteria);
         } catch (ComponentException ex) {
             trace.add(new ComponentTraceEntry(
                     step,
@@ -264,7 +265,6 @@ public class ResumeScreeningOrchestrator {
         ));
 
         // 4. Hierarchical Step: Original Custom Candidate Ranking Engine
-        JobCriteria criteria = toJobCriteria(job);
         long tRank = System.currentTimeMillis();
         RankingResult ranking = rankingEngine.rankCandidate(criteria, signals);
         long dRank = System.currentTimeMillis() - tRank;

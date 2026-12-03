@@ -2,6 +2,7 @@ package com.udom.cp316.recruitment.component.adapter;
 
 import com.udom.cp316.recruitment.component.api.SkillExtractionComponent;
 import com.udom.cp316.recruitment.component.model.ExtractedCandidateSignals;
+import com.udom.cp316.recruitment.component.model.JobCriteria;
 import com.udom.cp316.recruitment.exception.MissingResumeDataException;
 import opennlp.tools.dictionary.Dictionary;
 import opennlp.tools.namefind.DictionaryNameFinder;
@@ -22,7 +23,8 @@ import java.util.regex.Pattern;
 
 /**
  * CBSE Adapter (Glue Code) wrapping Apache OpenNLP 2.x (SimpleTokenizer + DictionaryNameFinder)
- * behind SkillExtractionComponent, including contextual evidence verification and link extraction.
+ * behind SkillExtractionComponent, supporting multi-domain dictionaries, dynamic job-criteria
+ * term matching across any industry, contextual evidence verification, and link extraction.
  */
 @Component
 public class OpenNlpSkillExtractorAdapter implements SkillExtractionComponent {
@@ -40,11 +42,11 @@ public class OpenNlpSkillExtractorAdapter implements SkillExtractionComponent {
             Pattern.CASE_INSENSITIVE
     );
     private static final Pattern SKILL_LIST_PREFIX = Pattern.compile(
-            "^(?:skills?|technical skills|core stack|technologies|tech stack|tools|stack|frontend(?: & ui)?|backend(?: & ops)?|data(?: & cloud| & ai)?|cloud(?: & engineering)?|systems?|security(?: & systems)?|devops|devsecops|mobile(?: & web)?|languages(?: & frameworks)?|analytics|integration|tooling)\\s*:",
+            "^(?:skills?|technical skills|core skills|core competencies|competencies|areas of expertise|expertise|core stack|technologies|tech stack|tools|tools & software|stack|frontend(?: & ui)?|backend(?: & ops)?|data(?: & cloud| & ai)?|cloud(?: & engineering)?|systems?|security(?: & systems)?|devops|devsecops|mobile(?: & web)?|languages(?: & frameworks)?|analytics|integration|tooling|finance & accounting|clinical skills|operations|management|teaching)\\s*:",
             Pattern.CASE_INSENSITIVE
     );
     private static final Pattern EVIDENCE_VERB_PATTERN = Pattern.compile(
-            "\\b(?:built|designed|developed|led|engineered|implemented|deployed|delivered|managed|automated|maintained|created|architected|configured|migrated|integrated|tested|analyzed|administered|hardened|shipped|worked)\\b",
+            "\\b(?:built|designed|developed|led|engineered|implemented|deployed|delivered|managed|automated|maintained|created|architected|configured|migrated|integrated|tested|analyzed|administered|hardened|shipped|worked|audited|reconciled|prepared|supervised|coordinated|treated|diagnosed|taught|trained|mentored|negotiated|procured|budgeted|forecasted|facilitated|oversaw|inspected|planned|executed|documented)\\b",
             Pattern.CASE_INSENSITIVE
     );
 
@@ -56,7 +58,14 @@ public class OpenNlpSkillExtractorAdapter implements SkillExtractionComponent {
             "docker", "kubernetes", "aws", "azure", "gcp", "terraform", "jenkins",
             "git", "github", "gitlab", "ci/cd", "devops", "linux", "rest", "microservices",
             "junit", "maven", "gradle", "pdfbox", "tesseract", "opennlp", "machine learning",
-            "nlp", "spark", "networking"
+            "nlp", "spark", "networking",
+            // Cross-industry & general professional competencies
+            "project management", "agile", "scrum", "financial modeling", "accounting",
+            "auditing", "budgeting", "ifrs", "excel", "power bi", "data analysis",
+            "crm", "sales", "procurement", "supply chain", "logistics",
+            "hr management", "recruitment", "customer service", "risk management",
+            "compliance", "ui/ux", "figma", "autocad", "clinical care",
+            "curriculum design", "communication"
     );
 
     private static final Map<String, String> SKILL_DISPLAY_NAMES = createSkillDisplayMap();
@@ -67,7 +76,10 @@ public class OpenNlpSkillExtractorAdapter implements SkillExtractionComponent {
             "certified kubernetes administrator", "cka", "ckad", "azure fundamentals", "azure administrator",
             "google cloud certified", "google associate android developer", "tensorflow developer",
             "comptia security+", "comptia network+", "cissp", "ccna", "pmp", "scrum master", "psm", "togaf",
-            "linux foundation certified system administrator"
+            "linux foundation certified system administrator",
+            // General / Business / Healthcare / Operations certifications
+            "cpa", "acca", "cfa", "shrm-cp", "phr", "prince2", "itil",
+            "lean six sigma", "nebosh", "registered nurse"
     );
 
     private final DictionaryNameFinder skillNameFinder;
@@ -80,6 +92,11 @@ public class OpenNlpSkillExtractorAdapter implements SkillExtractionComponent {
 
     @Override
     public ExtractedCandidateSignals extractSignals(String rawText) {
+        return extractSignals(rawText, null);
+    }
+
+    @Override
+    public ExtractedCandidateSignals extractSignals(String rawText, JobCriteria criteria) {
         if (rawText == null || rawText.trim().length() < 20) {
             throw new MissingResumeDataException(
                     "Resume text is empty or too short (< 20 characters) for NLP feature extraction.");
@@ -88,16 +105,12 @@ public class OpenNlpSkillExtractorAdapter implements SkillExtractionComponent {
         String normalized = rawText.replaceAll("\\s+", " ").trim();
         String lower = normalized.toLowerCase(Locale.ROOT);
 
-        Set<String> extractedSkills = extractSkillSet(lower);
+        Map<String, String> dynamicSkills = collectDynamicTerms(criteria == null ? null : criteria.requiredSkills());
+        dynamicSkills.putAll(collectDynamicTerms(criteria == null ? null : criteria.preferredSkills()));
+        Map<String, String> dynamicCerts = collectDynamicTerms(criteria == null ? null : criteria.preferredCertifications());
 
-        String[] allTokens = SimpleTokenizer.INSTANCE.tokenize(lower);
-        Set<String> certifications = new LinkedHashSet<>();
-        Span[] certSpans = certificationNameFinder.find(allTokens);
-        for (Span span : certSpans) {
-            String phrase = joinSpan(allTokens, span);
-            certifications.add(capitalizePhrase(phrase));
-        }
-        certificationNameFinder.clearAdaptiveData();
+        Set<String> extractedSkills = extractSkillSet(lower, dynamicSkills);
+        Set<String> certifications = extractCertificationSet(lower, dynamicCerts);
 
         if (extractedSkills.isEmpty() && lower.length() < 40) {
             throw new MissingResumeDataException(
@@ -108,7 +121,7 @@ public class OpenNlpSkillExtractorAdapter implements SkillExtractionComponent {
         ContextSplit split = splitNarrativeVsSkillList(rawText);
         Set<String> narrativeSkills = split.narrativeText().isBlank()
                 ? Set.of()
-                : extractSkillSet(split.narrativeText().toLowerCase(Locale.ROOT));
+                : extractSkillSet(split.narrativeText().toLowerCase(Locale.ROOT), dynamicSkills);
 
         List<String> evidenceBacked = new ArrayList<>();
         List<String> claimedOnly = new ArrayList<>();
@@ -155,24 +168,99 @@ public class OpenNlpSkillExtractorAdapter implements SkillExtractionComponent {
         );
     }
 
-    private Set<String> extractSkillSet(String lowerText) {
-        String[] tokens = SimpleTokenizer.INSTANCE.tokenize(lowerText);
-        Set<String> skills = new LinkedHashSet<>();
-        Span[] skillSpans = skillNameFinder.find(tokens);
-        for (Span span : skillSpans) {
-            String phrase = joinSpan(tokens, span)
-                    .replace(" / ", "/")
-                    .replace(" . ", ".");
-            skills.add(SKILL_DISPLAY_NAMES.getOrDefault(phrase, capitalizePhrase(phrase)));
+    private Map<String, String> collectDynamicTerms(List<String> terms) {
+        Map<String, String> collected = new LinkedHashMap<>();
+        if (terms == null) {
+            return collected;
         }
-        skillNameFinder.clearAdaptiveData();
-
-        for (String special : List.of("c++", "c#", "node.js", "ci/cd", "spring boot", "spring security", "machine learning")) {
-            if (lowerText.contains(special)) {
-                skills.add(SKILL_DISPLAY_NAMES.getOrDefault(special, capitalizePhrase(special)));
+        for (String term : terms) {
+            if (term != null && !term.isBlank()) {
+                String clean = term.trim();
+                collected.putIfAbsent(clean.toLowerCase(Locale.ROOT), clean);
             }
         }
+        return collected;
+    }
+
+    private Set<String> extractSkillSet(String lowerText, Map<String, String> dynamicSkills) {
+        Set<String> skills = extractDictionaryTerms(
+                lowerText,
+                skillNameFinder,
+                "JOB_SKILL",
+                dynamicSkills,
+                SKILL_DISPLAY_NAMES,
+                List.of("c++", "c#", "node.js", "ci/cd", "spring boot", "spring security", "machine learning", "ui/ux")
+        );
         return skills;
+    }
+
+    private Set<String> extractCertificationSet(String lowerText, Map<String, String> dynamicCerts) {
+        return extractDictionaryTerms(
+                lowerText,
+                certificationNameFinder,
+                "JOB_CERT",
+                dynamicCerts,
+                Map.of(),
+                List.of("comptia security+", "comptia network+", "shrm-cp")
+        );
+    }
+
+    private Set<String> extractDictionaryTerms(
+            String lowerText,
+            DictionaryNameFinder baseFinder,
+            String dynamicType,
+            Map<String, String> dynamicTerms,
+            Map<String, String> displayOverrides,
+            List<String> specialTokens
+    ) {
+        String[] tokens = SimpleTokenizer.INSTANCE.tokenize(lowerText);
+        Set<String> matched = new LinkedHashSet<>();
+
+        synchronized (baseFinder) {
+            for (Span span : baseFinder.find(tokens)) {
+                String phrase = joinSpan(tokens, span)
+                        .replace(" / ", "/")
+                        .replace(" . ", ".");
+                matched.add(displayOverrides.getOrDefault(phrase, capitalizePhrase(phrase)));
+            }
+            baseFinder.clearAdaptiveData();
+        }
+
+        for (String special : specialTokens) {
+            if (containsBoundaryTerm(lowerText, special)) {
+                matched.add(displayOverrides.getOrDefault(special, capitalizePhrase(special)));
+            }
+        }
+
+        if (dynamicTerms != null && !dynamicTerms.isEmpty()) {
+            DictionaryNameFinder dynamicFinder = new DictionaryNameFinder(
+                    buildDictionary(new ArrayList<>(dynamicTerms.keySet())), dynamicType);
+            for (Span span : dynamicFinder.find(tokens)) {
+                String phrase = joinSpan(tokens, span)
+                        .replace(" / ", "/")
+                        .replace(" . ", ".")
+                        .replace(" & ", "&");
+                String label = dynamicTerms.getOrDefault(phrase,
+                        displayOverrides.getOrDefault(phrase, capitalizePhrase(phrase)));
+                matched.add(label);
+            }
+            // Also catch punctuated / slash / ampersand phrases such as "P&L", "B2B", "UI/UX", "Six Sigma"
+            for (Map.Entry<String, String> entry : dynamicTerms.entrySet()) {
+                if (containsBoundaryTerm(lowerText, entry.getKey())) {
+                    String label = displayOverrides.getOrDefault(entry.getKey(), entry.getValue());
+                    matched.add(label);
+                }
+            }
+        }
+        return matched;
+    }
+
+    private boolean containsBoundaryTerm(String lowerText, String lowerTerm) {
+        if (lowerTerm == null || lowerTerm.isBlank()) {
+            return false;
+        }
+        Pattern boundary = Pattern.compile("(?<![a-z0-9])" + Pattern.quote(lowerTerm) + "(?![a-z0-9])");
+        return boundary.matcher(lowerText).find();
     }
 
     private ContextSplit splitNarrativeVsSkillList(String rawText) {
@@ -187,12 +275,16 @@ public class OpenNlpSkillExtractorAdapter implements SkillExtractionComponent {
                 continue;
             }
             String upper = line.toUpperCase(Locale.ROOT);
-            if (upper.equals("TECHNICAL SKILLS") || upper.equals("SKILLS") || upper.equals("CORE SKILLS")) {
+            if (upper.equals("TECHNICAL SKILLS") || upper.equals("SKILLS") || upper.equals("CORE SKILLS")
+                    || upper.equals("CORE COMPETENCIES") || upper.equals("COMPETENCIES")
+                    || upper.equals("KEY SKILLS")) {
                 inSkillsSection = true;
                 continue;
             }
-            if (upper.startsWith("EXPERIENCE") || upper.startsWith("WORK HISTORY") || upper.startsWith("PROJECTS")
-                    || upper.startsWith("RECENT SYSTEM") || upper.startsWith("SUMMARY")
+            if (upper.startsWith("EXPERIENCE") || upper.startsWith("WORK HISTORY")
+                    || upper.startsWith("CLINICAL EXPERIENCE") || upper.startsWith("TEACHING EXPERIENCE")
+                    || upper.startsWith("PROJECTS") || upper.startsWith("RECENT SYSTEM")
+                    || upper.startsWith("SUMMARY") || upper.startsWith("PROFESSIONAL SUMMARY")
                     || upper.startsWith("EDUCATION") || upper.startsWith("CERTIFICATIONS")) {
                 inSkillsSection = false;
             }
@@ -217,7 +309,7 @@ public class OpenNlpSkillExtractorAdapter implements SkillExtractionComponent {
             if (needle.length() < 3 || "rest apis".equals(needle)) {
                 continue;
             }
-            Pattern p = Pattern.compile("\\b" + Pattern.quote(needle) + "\\b", Pattern.CASE_INSENSITIVE);
+            Pattern p = Pattern.compile("(?<![a-z0-9])" + Pattern.quote(needle) + "(?![a-z0-9])", Pattern.CASE_INSENSITIVE);
             Matcher m = p.matcher(lowerText);
             int count = 0;
             while (m.find()) {
@@ -235,7 +327,7 @@ public class OpenNlpSkillExtractorAdapter implements SkillExtractionComponent {
             int maxRepetitions
     ) {
         if (totalSkills == 0) {
-            return new VerificationAssessment("LOW", "No technical skills extracted for context check.");
+            return new VerificationAssessment("LOW", "No domain skills extracted for context check.");
         }
         double backedRatio = (double) backedCount / totalSkills;
         if (maxRepetitions >= 5 || (claimedOnlyCount >= 4 && backedRatio < 0.25)) {
@@ -342,16 +434,20 @@ public class OpenNlpSkillExtractorAdapter implements SkillExtractionComponent {
     }
 
     private EducationMatch detectEducation(String lowerText) {
-        if (containsAny(lowerText, "ph.d", "phd", "doctor of philosophy", "doctorate")) {
+        if (containsAnyBoundary(lowerText, "ph.d", "phd", "doctor of philosophy", "doctorate", "md", "mbbs")) {
             return new EducationMatch("PhD / Doctorate", 4);
         }
-        if (containsAny(lowerText, "m.sc", "msc", "master of science", "master of engineering", "masters", "mba", "m.tech")) {
+        if (containsAnyBoundary(lowerText, "m.sc", "msc", "master of science", "master of engineering",
+                "master of arts", "master of business administration", "m.a", "m.ed", "ll.m", "llm",
+                "masters", "mba", "m.tech")) {
             return new EducationMatch("Master's Degree", 3);
         }
-        if (containsAny(lowerText, "b.sc", "bsc", "bachelor of science", "bachelor of engineering", "bachelor", "b.tech", "b.eng")) {
+        if (containsAnyBoundary(lowerText, "b.sc", "bsc", "bachelor of science", "bachelor of engineering",
+                "bachelor of arts", "bachelor of commerce", "bachelor of education",
+                "b.a", "b.com", "b.ed", "ll.b", "llb", "bachelor", "b.tech", "b.eng")) {
             return new EducationMatch("Bachelor's Degree", 2);
         }
-        if (containsAny(lowerText, "diploma", "associate degree", "higher national diploma", "hnd")) {
+        if (containsAnyBoundary(lowerText, "diploma", "associate degree", "higher national diploma", "hnd")) {
             return new EducationMatch("Diploma / Associate", 1);
         }
         return new EducationMatch("Unspecified", 0);
@@ -370,9 +466,9 @@ public class OpenNlpSkillExtractorAdapter implements SkillExtractionComponent {
         return Math.min(maxYears, 40.0);
     }
 
-    private boolean containsAny(String text, String... needles) {
+    private boolean containsAnyBoundary(String text, String... needles) {
         for (String needle : needles) {
-            if (text.contains(needle)) {
+            if (containsBoundaryTerm(text, needle)) {
                 return true;
             }
         }
@@ -449,6 +545,33 @@ public class OpenNlpSkillExtractorAdapter implements SkillExtractionComponent {
         map.put("networking", "Networking");
         map.put("c++", "C++");
         map.put("c#", "C#");
+        map.put("project management", "Project Management");
+        map.put("agile", "Agile");
+        map.put("scrum", "Scrum");
+        map.put("financial modeling", "Financial Modeling");
+        map.put("accounting", "Accounting");
+        map.put("auditing", "Auditing");
+        map.put("budgeting", "Budgeting");
+        map.put("ifrs", "IFRS");
+        map.put("excel", "Excel");
+        map.put("power bi", "Power BI");
+        map.put("data analysis", "Data Analysis");
+        map.put("crm", "CRM");
+        map.put("sales", "Sales");
+        map.put("procurement", "Procurement");
+        map.put("supply chain", "Supply Chain");
+        map.put("logistics", "Logistics");
+        map.put("hr management", "HR Management");
+        map.put("recruitment", "Recruitment");
+        map.put("customer service", "Customer Service");
+        map.put("risk management", "Risk Management");
+        map.put("compliance", "Compliance");
+        map.put("ui/ux", "UI/UX");
+        map.put("figma", "Figma");
+        map.put("autocad", "AutoCAD");
+        map.put("clinical care", "Clinical Care");
+        map.put("curriculum design", "Curriculum Design");
+        map.put("communication", "Communication");
         return map;
     }
 

@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useEffect, type ReactNode } from 'react';
 import { Badge, Button } from 'react-bootstrap';
 import {
   BookOpen,
@@ -33,6 +33,12 @@ export default function AppShell({ user, pageTitle, onLogout, children }: AppShe
   const isRecruiter = user?.role === 'RECRUITER';
   const isCandidate = user?.role === 'CANDIDATE';
   const isJobsRoute = location.pathname === '/jobs' || location.pathname === '/open-roles';
+
+  useEffect(() => {
+    document.body.classList.remove('modal-open');
+    document.body.style.overflow = '';
+    document.body.style.paddingRight = '';
+  }, [location.pathname]);
 
   const isPathActive = (path: string, tab?: string) => {
     if (!tab && path === '/dashboard') {
