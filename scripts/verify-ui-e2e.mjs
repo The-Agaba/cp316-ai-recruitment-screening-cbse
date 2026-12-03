@@ -114,7 +114,18 @@ async function assertCleanView(cdp, label) {
 
 async function interactiveLogin(cdp, email, password, expectedPrefix) {
   await cdp.send('Page.navigate', { url: `${FRONTEND}/login` });
-  await sleep(900);
+  let inputsReady = false;
+  for (let i = 0; i < 25; i++) {
+    await sleep(200);
+    inputsReady = await evalJs(
+      cdp,
+      `Boolean(document.querySelector('input[type="email"]') && document.querySelector('input[type="password"]'))`
+    );
+    if (inputsReady) break;
+  }
+  if (!inputsReady) {
+    throw new Error(`Login inputs did not render on ${await evalJs(cdp, 'location.href')}`);
+  }
   await evalJs(cdp, `(() => {
     const emailInput = document.querySelector('input[type="email"]');
     const passInput = document.querySelector('input[type="password"]');
@@ -173,7 +184,10 @@ async function main() {
   await shot(cdp, '01c_jobs_public.png');
 
   await evalJs(cdp, `Array.from(document.querySelectorAll('button')).find(b => /Apply Now/i.test(b.innerText))?.click()`);
-  await sleep(800);
+  for (let i = 0; i < 15; i++) {
+    await sleep(200);
+    if ((await evalJs(cdp, `location.pathname`)) === '/login') break;
+  }
   await assertCleanView(cdp, 'login@1440px');
   await shot(cdp, '01_login_dark.png');
 
