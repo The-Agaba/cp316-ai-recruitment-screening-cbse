@@ -1,0 +1,12 @@
+PS C:\Users\colli\Desktop\LECTURES\CP316 - Selected Topics in  SE\project> git remote -v
+origin	https://github.com/The-Agaba/cp316-ai-recruitment-screening-cbse.git (fetch)
+origin	https://github.com/The-Agaba/cp316-ai-recruitment-screening-cbse.git (push)
+
+PS C:\Users\colli\Desktop\LECTURES\CP316 - Selected Topics in  SE\project> git log -n 4 --oneline
+cb4fafb Fix job and candidate card badge clipping across mobile, tablet, and desktop breakpoints
+0b1f333 Update E2E verified browser screenshots across all current components and rebuild PDFs
+1a3e44b Finalize B&W deliverables, fix mobile badge clipping, and add verification scripts
+e070d5b Consolidate submission into Technical Report + Deliverables 2-7 with TOCs, full-page headers, and terminal screenshots
+
+PS C:\Users\colli\Desktop\LECTURES\CP316 - Selected Topics in  SE\project> Get-ChildItem -Name
+backend  deliverables  docs  frontend  sample-resumes  scripts  docker-compose.yml  README.md  render.yaml

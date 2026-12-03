@@ -1,0 +1,13 @@
+PASS[jobs@1440px] url=/jobs vw=1440 clipped=0 errs=0
+PASS[login@1440px] url=/login?mode=login&redirect=/candidate&jobId=6 vw=1440 clipped=0 errs=0
+PASS[dashboard-grid@1440px] url=/dashboard vw=1440 clipped=0 errs=0
+PASS[dashboard-table@1440px] url=/dashboard vw=1440 clipped=0 errs=0
+PASS[review-resumes-modal@1440px] url=/dashboard vw=1440 clipped=0 errs=0
+PASS[full-resume-reader@1440px] url=/resumes/7 vw=1440 clipped=0 errs=0
+PASS[quiz-bank@1440px] url=/dashboard?tab=quiz-bank vw=1440 clipped=0 errs=0
+PASS[job-quiz-configurator@1440px] url=/dashboard?tab=jobs vw=1440 clipped=0 errs=0
+PASS[dashboard-all-jobs@768px] url=/dashboard vw=768 clipped=0 errs=0
+PASS[mobile-dashboard@390px] url=/dashboard vw=390 clipped=0 errs=0
+PASS[mobile-candidate-profile@390px] url=/candidates/7 vw=390 clipped=0 errs=0
+PASS[candidate-portal@1440px] url=/candidate vw=1440 clipped=0 errs=0
+ALL_UI_E2E_CHECKS_PASSED

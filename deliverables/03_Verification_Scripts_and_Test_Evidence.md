@@ -1,6 +1,6 @@
 # Verification Scripts and Test Evidence
 
-> **Readable Markdown Edition** | [Download Official PDF Version](03_Verification_Scripts_and_Test_Evidence.pdf) | [Technical Report (Deliverable 1)](01_Technical_Report.md) | [Project Deliverables (2-7)](02_Consolidated_Deliverables.md) | [Back to Project README](../README.md)
+> **Readable Markdown Edition** | [Download Official PDF Version](03_Verification_Scripts_and_Test_Evidence.pdf) | [Technical Report (Deliverable 1)](01_Technical_Report.md) | [Consolidated Deliverables (PDF)](02_Consolidated_Deliverables.pdf) | [Back to Project README](../README.md)
 
 ---
 
@@ -24,11 +24,11 @@ Verifies the Tesseract `eng.traineddata` model, runs `mvn -f backend/pom.xml com
 
 ---
 
-## 2. Live PostgreSQL & REST API Verification Script (`scripts/verify-live-api.ps1`)
+## 2. Live PostgreSQL, REST API & UI E2E Verification (`scripts/verify-live-api.ps1` + `scripts/verify-ui-e2e.mjs`)
 
-Probes the live Spring Boot server (`127.0.0.1:8080`) backed by PostgreSQL (`recruitdb`), verifies JWT logins for both Recruiter and Candidate accounts, confirms HTTP `403 Forbidden` isolation on `/api/quiz-bank`, validates `12` screened applications and `60` bank questions across `10` categories, and verifies HTTP `200` on `http://localhost:5173`.
+Probes the live Spring Boot server (`127.0.0.1:8080`) backed by PostgreSQL (`recruitdb`), verifies JWT logins for both Recruiter and Candidate accounts, confirms HTTP `403 Forbidden` isolation on `/api/quiz-bank`, validates `12` screened applications and `60` bank questions across `10` categories, confirms HTTP `200` on `http://localhost:5173`, and executes interactive headless Edge CDP UI checks across `390px`, `768px`, and `1440px` viewports (`0` console errors, `0` clipped badges).
 
-![Live PostgreSQL & REST API Verification Terminal Output](assets/term_live_api_verification.png)
+![Live PostgreSQL, REST API & UI E2E Verification Terminal Output](assets/term_live_api_verification.png)
 
 ---
 

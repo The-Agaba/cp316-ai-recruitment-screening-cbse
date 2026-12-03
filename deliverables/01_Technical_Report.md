@@ -1,6 +1,6 @@
 # Technical Report (Deliverable 1)
 
-> **Readable Markdown Edition** | [Download Official PDF Version](01_Technical_Report.pdf) | [Consolidated Deliverables (2-7)](02_Consolidated_Deliverables.md) | [Back to Project README](../README.md)
+> **Readable Markdown Edition** | [Download Official PDF Version](01_Technical_Report.pdf) | [Consolidated Deliverables (PDF)](02_Consolidated_Deliverables.pdf) | [Verification Scripts](03_Verification_Scripts_and_Test_Evidence.md) | [Back to Project README](../README.md)
 
 ---
 
@@ -58,6 +58,19 @@ Infrastructure, document parsing, OCR, NLP tokenization, security, SMTP transpor
 | Spring Security | github.com/spring-projects/spring-security (Maven Central) | Stateless JWT authentication, BCrypt password hashing, RBAC, and CORS | Java 21 / Spring | Apache-2.0 | 6.4.x |
 | Spring Mail | github.com/spring-projects/spring-boot (Maven Central) | Jakarta Mail SMTP MIME transport for HTML candidate notifications | Java 21 / Spring | Apache-2.0 | 3.4.3 |
 | Bootstrap 5 | github.com/twbs/bootstrap (npm) | Responsive layout grid, cards, tables, modals, progress bars, and theming | TypeScript / React | MIT | 5.3.9 |
+
+### Weighted Component Compatibility Valuation (`30% / 25% / 25% / 20%`)
+
+Using CBSE component qualification prioritization, candidates were evaluated on a 1.0 to 5.0 scale using `Weighted Score = 0.30*(Compatibility) + 0.25*(Reusability) + 0.25*(Reliability) + 0.20*(Maintainability)`:
+
+| Selected Component | Compatibility (30%) | Reusability (25%) | Reliability (25%) | Maintainability (20%) | Weighted Score |
+| --- | --- | --- | --- | --- | --- |
+| Apache PDFBox 3.0.3 | 5.0 | 4.8 | 5.0 | 4.8 | 4.91 / 5.00 |
+| Tesseract OCR (Tess4J 5.13.0) | 4.2 | 4.6 | 4.8 | 4.4 | 4.49 / 5.00 |
+| Apache OpenNLP 2.5.1 | 4.9 | 4.7 | 4.7 | 4.6 | 4.74 / 5.00 |
+| Spring Security 6.4.x | 5.0 | 4.9 | 5.0 | 5.0 | 4.98 / 5.00 |
+| Spring Mail 3.4.3 | 5.0 | 5.0 | 4.9 | 4.9 | 4.96 / 5.00 |
+| Bootstrap 5.3.9 | 5.0 | 5.0 | 5.0 | 4.9 | 4.98 / 5.00 |
 
 ---
 

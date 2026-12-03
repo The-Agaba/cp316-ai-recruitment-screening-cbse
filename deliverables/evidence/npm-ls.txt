@@ -1,4 +1,4 @@
-﻿recruitment-screening-frontend@1.0.0 C:\Users\colli\Desktop\LECTURES\CP316 - Selected Topics in  SE\project\frontend
+recruitment-screening-frontend@1.0.0 C:\Users\colli\Desktop\LECTURES\CP316 - Selected Topics in  SE\project\frontend
 +-- @types/react-dom@19.3.0
 +-- @types/react@19.3.3
 +-- @vitejs/plugin-react@4.7.0

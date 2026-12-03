@@ -1,4 +1,4 @@
-﻿[WARNING] Unable to find the root directory. Create a .mvn directory in the root directory or add the root="true" attribute on the root project's model to identify it.
+[WARNING] Unable to find the root directory. Create a .mvn directory in the root directory or add the root="true" attribute on the root project's model to identify it.
 [INFO] Scanning for projects...
 [INFO] Loaded 24707 auto-discovered prefixes for remote repository central (prefixes-central.txt)
 [WARNING] 

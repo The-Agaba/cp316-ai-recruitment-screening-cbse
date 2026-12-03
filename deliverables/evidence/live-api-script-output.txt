@@ -1,4 +1,4 @@
-﻿=== 1. HEALTH & PUBLIC JOBS CHECK ===
+=== 1. HEALTH & PUBLIC JOBS CHECK ===
 Health Status: UP | Public Open Jobs: 6
 === 2. JWT AUTHENTICATION & RBAC ISOLATION ===
 Recruiter JWT OK: recruiter@udom.ac.tz (RECRUITER)

@@ -1,4 +1,4 @@
-﻿GET http://127.0.0.1:8080/api/health -> {"status":"UP"}
+GET http://127.0.0.1:8080/api/health -> {"status":"UP"}
 GET http://127.0.0.1:8080/api/jobs -> HTTP 200 (6 active job postings)
 GET http://127.0.0.1:8080/api/applications -> HTTP 200 (12 screened applications)
 GET http://127.0.0.1:8080/api/quiz-bank -> HTTP 200 (60 questions across 10 categories)
