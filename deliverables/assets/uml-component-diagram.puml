@@ -3,17 +3,19 @@ title AI-Assisted Recruitment Screening System - CBSE Component Diagram (Group 5
 skinparam componentStyle uml2
 
 package "Presentation Layer" {
-  [React + Bootstrap 5 UI\n<<reused: MIT>>] as UI
+  [React 19 + Bootstrap 5.3.9 PWA\n<<reused UI / custom PWA>>] as UI
 }
 
 package "Security & API Layer" {
-  [Spring Security 6 + JWT\n<<reused: Apache-2.0>>] as Security
-  [REST API Controllers\n<<custom>>] as API
+  [Spring Security 6.4 + JJWT 0.12.6\n<<reused: Apache-2.0>>] as Security
+  [REST API Controllers\n<<custom: Auth, Jobs, Applications, QuizBank>>] as API
 }
 
-package "CBSE Composition & Glue Layer" {
-  [ResumeScreeningOrchestrator\n<<custom glue>>] as Orchestrator
+package "CBSE Composition & Domain Layer" {
+  [ResumeScreeningOrchestrator\n<<custom glue: Seq / Hier / Add>>] as Orchestrator
   [CandidateRankingEngine\n<<custom: Group 5>>] as Ranker
+  [SkillAssessmentService\n<<custom: Group 5>>] as QuizService
+  [GithubVerificationService\n<<custom: Group 5>>] as GithubService
 }
 
 package "Reused Processing Components" {
@@ -23,12 +25,13 @@ package "Reused Processing Components" {
   [Spring Mail 3.4.3\n<<reused: Apache-2.0>>] as Mail
 }
 
-package "Persistence & SMTP" {
-  [Spring Data JPA\n(PostgreSQL 16 / H2)] as JPA
-  [GreenMail / SMTP Server] as SMTP
+package "Persistence, SMTP & External APIs" {
+  [Spring Data JPA\n(PostgreSQL 18 / H2)] as JPA
+  [GreenMail / SMTP Relay] as SMTP
+  [GitHub REST API] as GitHub
 }
 
-interface "HTTP/JSON + JWT" as IHttp
+interface "HTTPS/JSON + JWT" as IHttp
 interface "PdfTextExtractorComponent" as IPdf
 interface "OcrEngineComponent" as IOcr
 interface "SkillExtractionComponent" as INlp
@@ -39,6 +42,8 @@ UI --> IHttp
 IHttp - Security
 Security --> API
 API --> Orchestrator
+API --> QuizService
+API --> GithubService
 
 PDFBox - IPdf
 OCR - IOcr
@@ -52,5 +57,7 @@ Orchestrator --> INlp
 Orchestrator --> IRank
 Orchestrator --> IMail
 Orchestrator --> JPA
+QuizService --> JPA
+GithubService --> GitHub
 Mail --> SMTP
 @enduml

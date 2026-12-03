@@ -95,6 +95,8 @@ $$\text{Weighted Score } (S) = (0.30 \times C) + (0.25 \times Ru) + (0.25 \times
 
 ## 3. Component-Based System Design
 
+Following CBSE principles (CP 316 Lecture 2), each component operates as an independent service provider hiding internal state behind explicit `Provides (-o)` interfaces and declaring external dependencies via `Requires ()-` interfaces. Adapter glue inside `ResumeScreeningOrchestrator` combines **Sequential**, **Hierarchical**, and **Additive** composition while resolving Lecture 2 interface incompatibilities (parameter, operation, and operation-incompleteness mismatches) across `PostgreSQL 18 / H2`, `SkillAssessmentService`, and `GithubVerificationService`, alongside Lecture 3 stateless SOSE REST contracts.
+
 ![UML 2.x Component Diagram](assets/uml-component-diagram.png)
 
 ![Component Interaction Sequence Diagram](assets/component-sequence-diagram.png)
@@ -142,13 +144,13 @@ All **24 / 24** automated unit and Spring Boot MockMvc integration tests across 
 
 ## 6. Deployment Portability and Conclusion
 
-TalentScreen runs identically across local development (Vite proxy + PostgreSQL/H2), Docker Compose (`--profile full`), and Render + Vercel cloud hosting (`render.yaml`, `backend/Dockerfile`, `frontend/vercel.json`), with uploaded PDF resumes stored safely in PostgreSQL `bytea` columns across container restarts.
+TalentScreen runs identically across local development (Vite proxy + PostgreSQL 18 / H2), Docker Compose (`--profile full`), and Render + Vercel cloud hosting (`render.yaml`, `backend/Dockerfile`, `frontend/vercel.json`), with uploaded PDF resumes stored safely in PostgreSQL `bytea` columns across container restarts. By encapsulating six permissive open-source components behind explicit `Provides/Requires` interfaces alongside original ranking, proctored assessment, and GitHub verification services, the project achieves rapid delivery through reuse, zero vendor leakage, deterministic verification (`24 / 24` JUnit tests passing), and clean component replaceability.
 
 ---
 
 ## References
 
-1. I. Sommerville, *Software Engineering*, 10th ed. Boston, MA, USA: Pearson, 2016, ch. 16: Component-Based Software Engineering.
+1. I. Sommerville, *Software Engineering*, 10th ed. Boston, MA, USA: Pearson, 2016, ch. 15-18 (Software Reuse, CBSE & Service-Oriented Software Engineering).
 2. C. Szyperski, D. Gruntz, and S. Murer, *Component Software: Beyond Object-Oriented Programming*, 2nd ed. ACM Press / Addison-Wesley, 2002.
 3. Apache Software Foundation, "Apache PDFBox 3.0.3," https://pdfbox.apache.org/
 4. Tesseract OCR Contributors and Q. Nguyen, "Tesseract 5.x & Tess4J 5.13.0," https://github.com/tesseract-ocr/tesseract
