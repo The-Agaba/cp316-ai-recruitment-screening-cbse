@@ -187,27 +187,54 @@ async function main() {
     if (await evalJs(cdp, `Boolean(document.querySelector('.jobs-cards-scroll-region') && document.querySelectorAll('.job-card').length >= 6)`)) break;
   }
   await assertCleanView(cdp, 'jobs@1440px');
-  const jobsScrollCheck = await evalJs(cdp, `(() => {
-    const scroller = document.querySelector('.jobs-cards-scroll-region');
-    if (!scroller) return { ok: false, reason: 'missing .jobs-cards-scroll-region', body: document.body.innerText.slice(0, 250) };
-    scroller.scrollTop = 120;
-    const scrolled = scroller.scrollTop > 0;
-    scroller.scrollTop = 0;
-    const pageLocked = document.documentElement.scrollHeight <= window.innerHeight && document.documentElement.scrollTop === 0;
-    return {
-      ok: pageLocked && scrolled && scroller.scrollHeight > scroller.clientHeight,
-      pageLocked,
-      scrolled,
-      docHeight: document.documentElement.scrollHeight,
-      innerHeight: window.innerHeight,
-      scrollerH: scroller.scrollHeight,
-      scrollerClient: scroller.clientHeight,
-    };
-  })()`);
-  if (!jobsScrollCheck.ok) {
-    throw new Error(`Jobs inner-scroll assertion failed: ${JSON.stringify(jobsScrollCheck)}`);
-  }
+  const inspectJobsLayout = async (label) => {
+    const check = await evalJs(cdp, `(() => {
+      const scroller = document.querySelector('.jobs-cards-scroll-region');
+      if (!scroller) return { ok: false, reason: 'missing .jobs-cards-scroll-region' };
+      const sRect = scroller.getBoundingClientRect();
+      const cards = Array.from(document.querySelectorAll('.job-card'));
+      const firstRowTop = cards[0]?.getBoundingClientRect().top ?? 0;
+      const firstRowCards = cards.filter((c) => Math.abs(c.getBoundingClientRect().top - firstRowTop) < 8);
+      const rowOneVisibleWithoutScroll = firstRowCards.length >= 3 && firstRowCards.every((c) => c.getBoundingClientRect().bottom <= sRect.bottom + 2);
+      const allCardsFitWithoutScroll = cards.every((c) => c.getBoundingClientRect().bottom <= sRect.bottom + 2);
+      const overflows = scroller.scrollHeight > scroller.clientHeight + 2;
+      let scrolled = false;
+      if (overflows) {
+        scroller.scrollTop = 120;
+        scrolled = scroller.scrollTop > 0;
+        scroller.scrollTop = 0;
+      }
+      const pageLocked = document.documentElement.scrollHeight <= window.innerHeight && document.documentElement.scrollTop === 0;
+      const cardsRatio = Number((scroller.clientHeight / window.innerHeight).toFixed(3));
+      return {
+        ok: pageLocked && rowOneVisibleWithoutScroll && cardsRatio >= 0.65 && (allCardsFitWithoutScroll || scrolled),
+        pageLocked,
+        cardsRatio,
+        rowOneCount: firstRowCards.length,
+        totalCards: cards.length,
+        rowOneVisibleWithoutScroll,
+        allCardsFitWithoutScroll,
+        overflows,
+        scrolled,
+        scrollerClient: scroller.clientHeight,
+        scrollerH: scroller.scrollHeight,
+        innerHeight: window.innerHeight,
+      };
+    })()`);
+    if (!check.ok) {
+      throw new Error(`Jobs layout assertion failed (${label}): ${JSON.stringify(check)}`);
+    }
+    console.log(`PASS[${label}] cardsRatio=${check.cardsRatio} row1=${check.rowOneCount}/${check.totalCards} allFit=${check.allCardsFitWithoutScroll} row1Fit=${check.rowOneVisibleWithoutScroll}`);
+  };
+
+  await inspectJobsLayout('jobs-cards@1440x900');
   await shot(cdp, '01c_jobs_public.png');
+
+  await cdp.send('Emulation.setDeviceMetricsOverride', { width: 1280, height: 720, deviceScaleFactor: 1, mobile: false });
+  await sleep(300);
+  await inspectJobsLayout('jobs-cards@1280x720');
+  await cdp.send('Emulation.setDeviceMetricsOverride', { width: 1440, height: 900, deviceScaleFactor: 1, mobile: false });
+  await sleep(200);
 
   await evalJs(cdp, `Array.from(document.querySelectorAll('button')).find(b => /Apply Now/i.test(b.innerText))?.click()`);
   for (let i = 0; i < 15; i++) {

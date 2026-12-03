@@ -817,17 +817,17 @@ export default function DashboardPage({ user, onLogout }: DashboardPageProps) {
                       if (e.key === 'Enter' || e.key === ' ') handleInspectCandidate(app);
                     }}
                   >
-                    <div className="d-flex flex-column flex-xxl-row justify-content-between align-items-stretch align-items-xxl-start gap-2 mb-2">
-                      <div className="d-flex align-items-center gap-2 min-w-0 flex-grow-1">
+                    <div className="d-flex flex-column flex-xxl-row justify-content-between align-items-stretch align-items-xxl-start gap-2 mb-2 min-w-0">
+                      <div className="d-flex align-items-center gap-2 min-w-0 flex-grow-1 overflow-hidden">
                         <div className="avatar-circle flex-shrink-0">{getInitials(app.candidateName)}</div>
-                        <div className="min-w-0 flex-grow-1">
+                        <div className="min-w-0 flex-grow-1 overflow-hidden">
                           <div className="fw-bold text-truncate">
                             #{index + 1} {app.candidateName}
                           </div>
                           <div className="small text-muted text-truncate">{app.candidateEmail}</div>
                         </div>
                       </div>
-                      <div className="d-flex flex-wrap flex-xxl-column align-items-center align-items-xxl-end gap-1 flex-xxl-shrink-0 mw-100">
+                      <div className="d-flex flex-wrap flex-xxl-column align-items-center align-items-xxl-end gap-1 flex-xxl-shrink-0 mw-100 min-w-0">
                         <Badge
                           bg={
                             app.status === 'SHORTLISTED'

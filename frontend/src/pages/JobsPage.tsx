@@ -76,25 +76,27 @@ export default function JobsPage({ user }: JobsPageProps) {
 
   return (
     <div className="jobs-page-locked">
-      {/* Unified Banner (Pinned) */}
+      {/* Compact Hero Banner (Pinned) */}
       <section className="job-hero-banner flex-shrink-0">
-        <div className="d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3">
-          <div>
-            <div className="d-inline-flex align-items-center gap-2 small fw-semibold text-uppercase opacity-75 mb-1">
-              <Sparkles size={14} />
+        <div className="d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-2">
+          <div className="min-w-0">
+            <div className="d-inline-flex align-items-center gap-2 small fw-semibold text-uppercase opacity-75" style={{ fontSize: '0.68rem', letterSpacing: '0.06em' }}>
+              <Sparkles size={12} />
               <span>{APP_SLOGAN}</span>
             </div>
-            <h2 className="fw-bold mb-1">Available Job Positions</h2>
-            <p className="mb-0 small opacity-75" style={{ maxWidth: 620 }}>
-              Explore active roles across our teams. Review required skills and experience criteria, then apply with your PDF resume for automated match evaluation.
-            </p>
+            <div className="d-flex flex-column flex-lg-row align-items-lg-baseline gap-lg-3">
+              <h4 className="fw-bold mb-0">Available Job Positions</h4>
+              <p className="mb-0 small opacity-75" style={{ fontSize: '0.78rem', maxWidth: 640 }}>
+                Explore active roles across teams and apply with your PDF resume for instant match screening.
+              </p>
+            </div>
           </div>
           {!user && (
-            <div className="d-flex gap-2 flex-wrap">
+            <div className="d-flex gap-2 flex-shrink-0">
               <Button
                 variant="light"
                 size="sm"
-                className="fw-semibold"
+                className="fw-semibold py-1 px-2"
                 onClick={() => navigate('/login')}
               >
                 Sign In to Apply
@@ -102,6 +104,7 @@ export default function JobsPage({ user }: JobsPageProps) {
               <Button
                 variant="outline-light"
                 size="sm"
+                className="py-1 px-2"
                 onClick={() => navigate('/login?mode=register')}
               >
                 Register Account
@@ -111,11 +114,11 @@ export default function JobsPage({ user }: JobsPageProps) {
         </div>
       </section>
 
-      {/* Search & Department Filter Toolbar (Pinned) */}
+      {/* Search & Department Filter Toolbar (Pinned Single Line) */}
       <div className="d-flex flex-column flex-md-row align-items-stretch align-items-md-center justify-content-between gap-2 flex-shrink-0">
-        <InputGroup size="sm" style={{ maxWidth: 380 }}>
-          <InputGroup.Text className="criteria-box">
-            <Search size={14} />
+        <InputGroup size="sm" style={{ maxWidth: 270, flexShrink: 0 }}>
+          <InputGroup.Text className="criteria-box py-1">
+            <Search size={13} />
           </InputGroup.Text>
           <Form.Control
             id="jobs-search-input"
@@ -123,6 +126,7 @@ export default function JobsPage({ user }: JobsPageProps) {
             placeholder="Search role, skill, or location..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
+            style={{ fontSize: '0.78rem' }}
           />
         </InputGroup>
 
@@ -140,7 +144,7 @@ export default function JobsPage({ user }: JobsPageProps) {
         </div>
       </div>
 
-      {error && <Alert variant="danger" className="flex-shrink-0 mb-0">{error}</Alert>}
+      {error && <Alert variant="danger" className="flex-shrink-0 mb-0 py-2 small">{error}</Alert>}
 
       <div className="jobs-cards-scroll-region">
         {loading ? (
@@ -153,60 +157,67 @@ export default function JobsPage({ user }: JobsPageProps) {
             No open positions match your current filter.
           </div>
         ) : (
-          <Row className="g-3 m-0">
+          <Row className="g-2 m-0">
             {filteredJobs.map((job) => {
               const reqSkills = job.requiredSkills
                 .split(',')
                 .map((s) => s.trim())
                 .filter(Boolean);
               return (
-                <Col key={job.id} md={6} lg={4} className="px-2">
+                <Col key={job.id} md={6} lg={4} xl={3} className="px-1">
                   <article className="job-card">
-                  <div className="d-flex flex-wrap justify-content-between align-items-center gap-1 mb-2">
-                    <Badge bg="primary-subtle" text="primary-emphasis">
+                  <div className="d-flex flex-wrap justify-content-between align-items-center gap-1 mb-1">
+                    <Badge bg="primary-subtle" text="primary-emphasis" style={{ fontSize: '0.68rem' }}>
                       {job.department}
                     </Badge>
-                    <Badge bg="info" text="dark" className="d-inline-flex align-items-center gap-1">
-                      <MapPin size={11} />
+                    <Badge bg="info" text="dark" className="d-inline-flex align-items-center gap-1" style={{ fontSize: '0.68rem' }}>
+                      <MapPin size={10} />
                       {job.location}
                     </Badge>
                   </div>
-                  <h5 className="fw-bold mb-2">{job.title}</h5>
+                  <h6 className="fw-bold mb-1" style={{ fontSize: '0.96rem', lineHeight: 1.25 }}>{job.title}</h6>
 
-                  <p className="small text-muted mb-3">{job.description}</p>
+                  <p className="text-muted mb-2 job-desc-clamp" style={{ fontSize: '0.76rem', lineHeight: 1.38 }}>
+                    {job.description}
+                  </p>
 
-                  <div className="mb-3">
-                    <div className="small fw-semibold mb-1">Required Skills</div>
+                  <div className="mb-2">
+                    <div className="fw-semibold mb-1" style={{ fontSize: '0.72rem' }}>Required Skills</div>
                     <div className="d-flex flex-wrap gap-1">
-                      {reqSkills.map((skill) => (
-                        <span key={skill} className="skill-chip">
+                      {reqSkills.slice(0, 5).map((skill) => (
+                        <span key={skill} className="skill-chip" style={{ fontSize: '0.65rem', padding: '0.14rem 0.48rem' }}>
                           {skill}
                         </span>
                       ))}
+                      {reqSkills.length > 5 && (
+                        <span className="skill-chip" style={{ fontSize: '0.65rem', padding: '0.14rem 0.48rem' }}>
+                          +{reqSkills.length - 5}
+                        </span>
+                      )}
                     </div>
                   </div>
 
-                  <div className="criteria-box rounded p-2 px-3 small mb-3 mt-auto">
-                    <div className="d-flex align-items-center gap-2 mb-1">
-                      <Briefcase size={13} className="text-primary" />
+                  <div className="criteria-box rounded py-1 px-2 mb-2 mt-auto" style={{ fontSize: '0.74rem' }}>
+                    <div className="d-flex align-items-center gap-2">
+                      <Briefcase size={12} className="text-primary flex-shrink-0" />
                       <span>Min Experience: {job.minExperienceYears} yrs</span>
                     </div>
                     <div className="d-flex align-items-center gap-2">
-                      <GraduationCap size={13} className="text-info" />
-                      <span>Education: {job.requiredEducation}</span>
+                      <GraduationCap size={12} className="text-info flex-shrink-0" />
+                      <span className="text-truncate">Education: {job.requiredEducation}</span>
                     </div>
                   </div>
 
                   <div className="d-flex align-items-center justify-content-between gap-2">
                     <Button
-                      className="btn-brand w-100 d-inline-flex align-items-center justify-content-center gap-2"
+                      className="btn-brand w-100 d-inline-flex align-items-center justify-content-center gap-2 py-1"
                       size="sm"
                       onClick={() => handleApplyClick(job.id)}
                     >
                       <span>
                         {user?.role === 'RECRUITER' ? 'View Pipeline' : 'Apply Now'}
                       </span>
-                      <ArrowRight size={14} />
+                      <ArrowRight size={13} />
                     </Button>
                   </div>
                   </article>
