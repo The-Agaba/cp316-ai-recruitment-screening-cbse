@@ -98,19 +98,22 @@ Components communicate solely through standardized **Provides (`o-`)** and **Req
 #### Public Open Positions Board (`/jobs` & `/open-roles`, Guests Welcome)
 ![Open Positions](docs/screenshots/01c_jobs_public.png)
 
-#### Recruiter Pipeline, Review Uploaded Resumes & Full Resume Reader (`/resumes/:id`)
+#### Recruiter Pipeline, Question Bank, Review Modal & Full Resume Reader (`/resumes/:id`)
 ![Recruiter Pipeline Light](docs/screenshots/02_recruiter_dashboard.png)
 ![Recruiter Pipeline Dark](docs/screenshots/02b_recruiter_dashboard_dark.png)
 ![Recruiter Table View Dark](docs/screenshots/02d_table_view_dark.png)
 ![Candidate Detail Modal](docs/screenshots/02c_candidate_detail_modal.png)
 ![Review Uploaded Resumes Multi-File Modal](docs/screenshots/02f_review_resumes_modal.png)
 ![Dedicated Full Resume Reader](docs/screenshots/02g_full_resume_reader.png)
-![Screen Candidate Resume 5-Row Dropdown](docs/screenshots/02e_screen_resume_dropdown.png)
+![Screen New Resume Form](docs/screenshots/02e_screen_resume_dropdown.png)
+![Assessment Question Bank](docs/screenshots/11_recruiter_question_bank.png)
+![Job Skill Assessment Configurator](docs/screenshots/02i_job_quiz_configurator.png)
 
 #### Candidate Portal, Skill Verification Quiz & Purposive Phone Shell (`390x844`)
 ![Candidate Portal](docs/screenshots/03_candidate_portal.png)
 ![Skill Verification Quiz Modal](docs/screenshots/02h_skill_check_quiz_modal.png)
 ![Mobile Phone View](docs/screenshots/05_mobile_recruiter_app.png)
+![Mobile Candidate Profile Page](docs/screenshots/05c_mobile_candidate_profile.png)
 ![Mobile Workspace Summary](docs/screenshots/05b_mobile_account.png)
 
 </details>
