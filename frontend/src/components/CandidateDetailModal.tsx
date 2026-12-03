@@ -2,6 +2,15 @@ import { Modal } from 'react-bootstrap';
 import CandidateProfileView from './CandidateProfileView';
 import type { CandidateApplication } from '../types';
 
+/**
+ * Only open the popup modal when the desktop viewport can fit the entire
+ * 3-column candidate overview without vertical cutoff or inner scrolling.
+ */
+export function shouldUseCandidatePopup(): boolean {
+  if (typeof window === 'undefined') return false;
+  return window.innerWidth >= 1200 && window.innerHeight >= 820;
+}
+
 interface CandidateDetailModalProps {
   application: CandidateApplication | null;
   show: boolean;
@@ -22,8 +31,13 @@ export default function CandidateDetailModal({
   if (!application) return null;
 
   return (
-    <Modal show={show} onHide={onHide} size="lg" centered fullscreen="sm-down">
-      <Modal.Header closeButton className="border-bottom">
+    <Modal
+      show={show}
+      onHide={onHide}
+      dialogClassName="ts-candidate-modal-xl"
+      centered
+    >
+      <Modal.Header closeButton className="border-bottom py-2 px-3">
         <Modal.Title className="fs-6 fw-semibold d-flex align-items-center gap-2">
           <span>Candidates</span>
           <span className="text-muted">&gt;</span>
@@ -33,11 +47,12 @@ export default function CandidateDetailModal({
         </Modal.Title>
       </Modal.Header>
 
-      <Modal.Body className="p-3 p-md-4">
+      <Modal.Body className="p-3">
         <CandidateProfileView
           application={application}
           canModerate={canModerate}
           busy={busy}
+          compactLayout
           onStatusChange={onStatusChange}
           onBeforeNavigateToResume={onHide}
         />

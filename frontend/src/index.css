@@ -1724,3 +1724,40 @@ html.jobs-viewport-locked body::-webkit-scrollbar {
 [data-theme='dark'] .quiz-timer-pill.quiz-timer-danger {
   color: #fda4af;
 }
+
+/* Wide Zero-Scroll 3-Column Candidate Detail Popup on Large Screens (>= 1200x760) */
+.ts-candidate-modal-xl {
+  max-width: min(1240px, 95vw) !important;
+  margin-top: 0.75rem;
+  margin-bottom: 0.75rem;
+}
+
+.ts-candidate-modal-xl .modal-content {
+  max-height: 94dvh;
+}
+
+.ts-candidate-modal-xl .modal-body {
+  overflow-y: auto;
+}
+
+.ts-profile-compact .detail-banner {
+  min-height: 58px;
+  padding: 0.55rem 0.8rem;
+}
+
+.ts-profile-compact .criteria-box {
+  padding: 0.5rem 0.72rem !important;
+}
+
+.ts-profile-compact .structured-kv-list {
+  gap: 0.22rem;
+}
+
+.ts-profile-compact .structured-kv-row {
+  padding-bottom: 0.18rem;
+}
+
+.ts-profile-compact .structured-kv-handwriting {
+  font-size: 0.82rem;
+  line-height: 1.3;
+}

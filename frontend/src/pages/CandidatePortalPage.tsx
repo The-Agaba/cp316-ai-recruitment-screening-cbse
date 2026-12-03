@@ -15,7 +15,7 @@ import { Briefcase, CheckCircle2, Clock, Eye, FileText, LogOut, MailCheck, PlayC
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import axios from 'axios';
 import { applicationsApi, authApi, jobsApi } from '../api';
-import CandidateDetailModal from '../components/CandidateDetailModal';
+import CandidateDetailModal, { shouldUseCandidatePopup } from '../components/CandidateDetailModal';
 import type {
   AuthUser,
   CandidateApplication,
@@ -60,7 +60,7 @@ export default function CandidatePortalPage({ user, onLogout }: CandidatePortalP
   const [detailApp, setDetailApp] = useState<CandidateApplication | null>(null);
 
   const handleInspectApplication = (app: CandidateApplication) => {
-    if (window.matchMedia('(max-width: 767.98px)').matches) {
+    if (!shouldUseCandidatePopup()) {
       navigate(`/candidates/${app.id}`, { state: { application: app } });
       return;
     }

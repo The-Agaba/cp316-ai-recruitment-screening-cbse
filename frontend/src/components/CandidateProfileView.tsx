@@ -22,6 +22,7 @@ export interface CandidateProfileViewProps {
   application: CandidateApplication;
   canModerate?: boolean;
   busy?: boolean;
+  compactLayout?: boolean;
   onStatusChange?: (app: CandidateApplication, nextStatus: 'SHORTLISTED' | 'REJECTED') => void;
   onBeforeNavigateToResume?: () => void;
 }
@@ -72,6 +73,7 @@ export default function CandidateProfileView({
   application,
   canModerate = false,
   busy = false,
+  compactLayout = false,
   onStatusChange,
   onBeforeNavigateToResume,
 }: CandidateProfileViewProps) {
@@ -116,9 +118,10 @@ export default function CandidateProfileView({
     ];
   }, [application]);
 
-  const hasMultipleRows = previewRows.length > 3;
+  const defaultVisibleLimit = compactLayout ? 2 : 3;
+  const hasMultipleRows = previewRows.length > defaultVisibleLimit;
   const visiblePreviewRows =
-    excerptExpanded || !hasMultipleRows ? previewRows : previewRows.slice(0, 3);
+    excerptExpanded || !hasMultipleRows ? previewRows : previewRows.slice(0, defaultVisibleLimit);
   const canToggleLongSingle =
     !hasMultipleRows && application.resumeExcerpt.length > 160;
 
@@ -154,407 +157,462 @@ export default function CandidateProfileView({
     }
   };
 
-  return (
-    <Row className="g-3">
-      {/* Left Profile & Skills Column */}
-      <Col lg={7}>
-        <div className="detail-banner mb-3">
-          <div className="d-flex align-items-center gap-3 min-w-0 flex-grow-1">
-            <div
-              className="avatar-circle border border-2 border-white flex-shrink-0"
-              style={{ width: 50, height: 50, fontSize: '1rem' }}
-            >
-              {getInitials(application.candidateName)}
-            </div>
-            <div className="min-w-0">
-              <h5 className="mb-0 fw-bold text-white text-truncate">{application.candidateName}</h5>
-              <div className="small text-white-50 text-truncate">{application.candidateEmail}</div>
-            </div>
-          </div>
-          <Badge
-            bg="light"
-            text="dark"
-            className="d-inline-flex align-items-center gap-1 px-2 py-1 flex-shrink-0"
+  const profileOverviewBlock = (
+    <>
+      <div className="detail-banner">
+        <div className="d-flex align-items-center gap-2 gap-md-3 min-w-0 flex-grow-1">
+          <div
+            className="avatar-circle border border-2 border-white flex-shrink-0"
+            style={{ width: compactLayout ? 42 : 50, height: compactLayout ? 42 : 50, fontSize: compactLayout ? '0.9rem' : '1rem' }}
           >
-            <ShieldCheck size={13} className="text-primary" />
-            {formatRecommendationLabel(application.recommendation)}
-          </Badge>
-        </div>
-
-        <div className="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-3">
-          <div className="d-flex align-items-center gap-2">
-            <Briefcase size={15} className="text-primary" />
-            <span className="fw-semibold">{application.jobTitle}</span>
+            {getInitials(application.candidateName)}
           </div>
-          <div className="d-flex align-items-center gap-2 flex-wrap">
-            {application.submissionSource === 'RECRUITER' && (
-              <span className="badge-recruiter-upload">
-                <ShieldAlert size={11} /> Added by Recruiter
-              </span>
-            )}
-            <Badge bg={statusBadgeVariant(application.status)}>{application.status}</Badge>
+          <div className="min-w-0">
+            <h5 className="mb-0 fw-bold text-white text-truncate" style={compactLayout ? { fontSize: '1.02rem' } : undefined}>
+              {application.candidateName}
+            </h5>
+            <div className="small text-white-50 text-truncate">{application.candidateEmail}</div>
           </div>
         </div>
+        <Badge
+          bg="light"
+          text="dark"
+          className="d-inline-flex align-items-center gap-1 px-2 py-1 flex-shrink-0"
+        >
+          <ShieldCheck size={13} className="text-primary" />
+          {formatRecommendationLabel(application.recommendation)}
+        </Badge>
+      </div>
 
-        <div className="mb-3">
-          <div className="small fw-semibold text-muted mb-1">Matched Skills</div>
-          <div className="d-flex flex-wrap gap-1">
-            {application.matchedSkills.length > 0 ? (
-              application.matchedSkills.map((skill) => (
-                <span key={skill} className="skill-chip skill-chip-matched">
-                  {skill}
-                </span>
-              ))
-            ) : (
-              <span className="small text-muted">No required skills matched yet.</span>
-            )}
-          </div>
+      <div className="d-flex align-items-center justify-content-between flex-wrap gap-2">
+        <div className="d-flex align-items-center gap-2 min-w-0">
+          <Briefcase size={15} className="text-primary flex-shrink-0" />
+          <span className="fw-semibold text-truncate">{application.jobTitle}</span>
         </div>
-
-        {application.missingSkills.length > 0 && (
-          <div className="mb-3">
-            <div className="small fw-semibold text-muted mb-1">Missing Skills</div>
-            <div className="d-flex flex-wrap gap-1">
-              {application.missingSkills.map((skill) => (
-                <span key={skill} className="skill-chip skill-chip-missing">
-                  {skill}
-                </span>
-              ))}
-            </div>
-          </div>
-        )}
-
-        {/* Contextual Skill Verification & Keyword-Stuffing Signals */}
-        <div className="criteria-box rounded p-2 px-3 small mb-3">
-          <div className="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-1">
-            <span className="fw-semibold">Skill Authenticity &amp; Context Check</span>
-            <div className="d-flex align-items-center gap-1 flex-wrap">
-              {application.keywordStuffingRisk === 'HIGH' ||
-              application.keywordStuffingRisk === 'MEDIUM' ? (
-                <span
-                  className={
-                    application.keywordStuffingRisk === 'HIGH'
-                      ? 'badge-stuffing-high'
-                      : 'badge-stuffing-medium'
-                  }
-                >
-                  <ShieldAlert size={11} /> Verify Claimed Skills ({application.keywordStuffingRisk})
-                </span>
-              ) : (
-                <span className="badge-quiz-pass">
-                  <ShieldCheck size={11} /> Context Verified
-                </span>
-              )}
-              {application.quizScore != null && (
-                <span className={application.quizScore >= 60 ? 'badge-quiz-pass' : 'badge-quiz-low'}>
-                  Skill Check: {application.quizScore.toFixed(0)}% ({application.quizCorrectCount}/
-                  {application.quizTotalQuestions}
-                  {application.quizDurationSeconds != null
-                    ? ` | ${Math.floor(application.quizDurationSeconds / 60)}m ${application.quizDurationSeconds % 60}s`
-                    : ''}
-                  {application.quizSubmissionReason === 'SCREEN_SWITCH' ? ' | Screen Switch' : ''}
-                  )
-                </span>
-              )}
-            </div>
-          </div>
-
-          {application.verificationNote && (
-            <div className="text-muted mb-2">{application.verificationNote}</div>
-          )}
-
-          {(application.evidenceBackedSkills?.length || 0) > 0 && (
-            <div className="mb-1">
-              <span className="structured-kv-key me-1">Backed by Experience:</span>
-              <span className="text-muted">{application.evidenceBackedSkills?.join(', ')}</span>
-            </div>
-          )}
-
-          {(application.claimedOnlySkills?.length || 0) > 0 && (
-            <div className="mb-1">
-              <span className="structured-kv-key me-1">Listed Without Context:</span>
-              <span className="text-muted">{application.claimedOnlySkills?.join(', ')}</span>
-            </div>
-          )}
-
-          {(application.evidenceLinks?.length || 0) > 0 && (
-            <div className="d-flex align-items-center flex-wrap gap-1 mt-2">
-              {application.evidenceLinks?.map((url) => (
-                <a
-                  key={url}
-                  href={url}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="evidence-link-pill"
-                >
-                  <ExternalLink size={11} />
-                  <span>{url.replace(/^https?:\/\//i, '')}</span>
-                </a>
-              ))}
-              {canModerate &&
-                application.evidenceLinks?.some((u) => u.toLowerCase().includes('github.com/')) && (
-                  <Button
-                    variant="outline-info"
-                    size="sm"
-                    disabled={checkingGithub}
-                    onClick={() => void handleVerifyGithub()}
-                    className="py-0 px-2"
-                    style={{ fontSize: '0.74rem' }}
-                  >
-                    {checkingGithub ? 'Checking GitHub...' : 'Verify GitHub'}
-                  </Button>
-                )}
-            </div>
-          )}
-
-          {githubCheck && (
-            <Alert
-              variant={githubCheck.available ? 'info' : 'warning'}
-              className="py-2 px-2 small mt-2 mb-0"
-            >
-              <div className="fw-semibold">{githubCheck.note}</div>
-              {githubCheck.detectedLanguages.length > 0 && (
-                <div>
-                  <strong>Repo Languages:</strong> {githubCheck.detectedLanguages.join(', ')}
-                </div>
-              )}
-              {githubCheck.verifiedClaimedSkills.length > 0 && (
-                <div>
-                  <strong>Matched Claimed Skills:</strong>{' '}
-                  {githubCheck.verifiedClaimedSkills.join(', ')}
-                </div>
-              )}
-            </Alert>
-          )}
-        </div>
-
-        <Row className="g-2 mb-3">
-          <Col xs={6}>
-            <div className="criteria-box rounded p-2 px-3 small h-100">
-              <div className="text-muted">Education</div>
-              <div className="fw-semibold">{application.highestEducation || 'Not Specified'}</div>
-            </div>
-          </Col>
-          <Col xs={6}>
-            <div className="criteria-box rounded p-2 px-3 small h-100">
-              <div className="text-muted">Experience</div>
-              <div className="fw-semibold">{application.yearsOfExperience} years</div>
-            </div>
-          </Col>
-        </Row>
-
-        <div className="criteria-box rounded p-2 px-3 small mb-3">
-          <div className="fw-semibold d-flex align-items-center gap-1 mb-2">
-            <Award size={14} className="text-primary" />
-            <span>Certifications &amp; Sent Document</span>
-          </div>
-          <div className="structured-kv-row mb-2">
-            <span className="structured-kv-key">Certifications:</span>
-            <span className="structured-kv-val">
-              {application.certifications.length > 0
-                ? application.certifications.join(', ')
-                : 'None detected'}
+        <div className="d-flex align-items-center gap-1 flex-wrap">
+          {application.submissionSource === 'RECRUITER' && (
+            <span className="badge-recruiter-upload">
+              <ShieldAlert size={11} /> Added by Recruiter
             </span>
-          </div>
-          <div className="d-flex align-items-center justify-content-between gap-2 flex-wrap">
-            <div className="d-flex align-items-center gap-2 text-muted min-w-0">
-              <FileText size={14} className="flex-shrink-0 text-primary" />
-              <span className="ts-mono text-truncate">{application.resumeFilename}</span>
-              <span className="flex-shrink-0">({application.pageCount} pg)</span>
-            </div>
-            <div className="d-flex align-items-center gap-2 flex-shrink-0 flex-wrap">
-              {canModerate && (
-                <Button
-                  variant="outline-info"
-                  size="sm"
-                  onClick={() => {
-                    onBeforeNavigateToResume?.();
-                    navigate(`/resumes/${application.id}`);
-                  }}
-                  className="d-inline-flex align-items-center gap-1"
-                >
-                  <ExternalLink size={13} />
-                  <span>Full Page</span>
-                </Button>
-              )}
-              <Button
-                variant="outline-primary"
-                size="sm"
-                disabled={downloadingPdf}
-                onClick={handleDownloadPdf}
-                className="d-inline-flex align-items-center gap-1 flex-shrink-0"
-              >
-                {downloadingPdf ? (
-                  <Spinner animation="border" size="sm" />
-                ) : (
-                  <Download size={13} />
-                )}
-                <span>{downloadingPdf ? 'Downloading...' : 'Download PDF'}</span>
-              </Button>
-            </div>
-          </div>
-          {downloadError && (
-            <Alert variant="warning" className="py-1 px-2 small mt-2 mb-0">
-              {downloadError}
-            </Alert>
+          )}
+          <Badge bg={statusBadgeVariant(application.status)}>{application.status}</Badge>
+        </div>
+      </div>
+    </>
+  );
+
+  const skillsBlock = (
+    <div className="d-flex flex-column gap-2">
+      <div>
+        <div className="small fw-semibold text-muted mb-1">Matched Skills</div>
+        <div className="d-flex flex-wrap gap-1">
+          {application.matchedSkills.length > 0 ? (
+            application.matchedSkills.map((skill) => (
+              <span key={skill} className="skill-chip skill-chip-matched">
+                {skill}
+              </span>
+            ))
+          ) : (
+            <span className="small text-muted">No required skills matched yet.</span>
           )}
         </div>
+      </div>
 
-        {previewRows.length > 0 && (
-          <div className="criteria-box rounded p-3 small">
-            <div className="d-flex align-items-center justify-content-between gap-2 mb-2">
-              <span className="fw-bold">Resume Preview</span>
-              {(hasMultipleRows || canToggleLongSingle) && (
-                <button
-                  type="button"
-                  className="resume-toggle-btn"
-                  aria-expanded={excerptExpanded}
-                  onClick={() => setExcerptExpanded((prev) => !prev)}
-                >
-                  <span>{excerptExpanded ? 'Show less' : 'Show more'}</span>
-                  <ChevronDown
-                    size={14}
-                    className={`resume-chevron ${excerptExpanded ? 'expanded' : ''}`}
-                  />
-                </button>
-              )}
-            </div>
-
-            <div
-              className={
-                canToggleLongSingle && !excerptExpanded
-                  ? 'resume-preview-clamped'
-                  : excerptExpanded
-                    ? 'resume-preview-expanded'
-                    : ''
-              }
-            >
-              <div className="structured-kv-list">
-                {visiblePreviewRows.map((row, idx) => (
-                  <div key={idx} className="structured-kv-row">
-                    {row.key && <span className="structured-kv-key">{row.key}:</span>}
-                    <span className="structured-kv-handwriting">{row.value}</span>
-                  </div>
-                ))}
-              </div>
-            </div>
-          </div>
-        )}
-      </Col>
-
-      {/* Right Score Gauge & Structured Evaluation Summary Column */}
-      <Col lg={5}>
-        <Row className="g-2 mb-3">
-          <Col xs={6}>
-            <div className="criteria-box rounded p-2 px-3 text-center">
-              <div className="fs-5 fw-bold text-primary">
-                {application.skillsScore.toFixed(1)}
-                <span className="fs-6 fw-normal text-muted">/50</span>
-              </div>
-              <div className="small text-muted">Skills Score</div>
-            </div>
-          </Col>
-          <Col xs={6}>
-            <div className="criteria-box rounded p-2 px-3 text-center">
-              <div className="fs-5 fw-bold text-info">
-                {application.experienceScore.toFixed(1)}
-                <span className="fs-6 fw-normal text-muted">/25</span>
-              </div>
-              <div className="small text-muted">Experience</div>
-            </div>
-          </Col>
-        </Row>
-
-        <div className="criteria-box rounded p-3 mb-3">
-          <ScoreGauge score={application.totalScore} label="Overall Match Score" />
-
-          <div className="d-flex flex-column gap-2 mt-2 small">
-            <div>
-              <div className="d-flex justify-content-between mb-1">
-                <span>Skills (50%)</span>
-                <span className="fw-semibold">{application.skillsScore.toFixed(1)} / 50</span>
-              </div>
-              <ProgressBar now={(application.skillsScore / 50) * 100} variant="primary" style={{ height: 6 }} />
-            </div>
-            <div>
-              <div className="d-flex justify-content-between mb-1">
-                <span>Experience (25%)</span>
-                <span className="fw-semibold">{application.experienceScore.toFixed(1)} / 25</span>
-              </div>
-              <ProgressBar now={(application.experienceScore / 25) * 100} variant="info" style={{ height: 6 }} />
-            </div>
-            <div>
-              <div className="d-flex justify-content-between mb-1">
-                <span>Education (15%)</span>
-                <span className="fw-semibold">{application.educationScore.toFixed(1)} / 15</span>
-              </div>
-              <ProgressBar now={(application.educationScore / 15) * 100} variant="success" style={{ height: 6 }} />
-            </div>
-            <div>
-              <div className="d-flex justify-content-between mb-1">
-                <span>Certifications (10%)</span>
-                <span className="fw-semibold">{application.certificationsScore.toFixed(1)} / 10</span>
-              </div>
-              <ProgressBar now={(application.certificationsScore / 10) * 100} variant="warning" style={{ height: 6 }} />
-            </div>
-          </div>
-        </div>
-
-        <div className="criteria-box rounded p-3 small mb-3">
-          <div className="fw-bold mb-2">Evaluation Summary</div>
-          <div className="structured-kv-list mb-2">
-            {summaryRows.map((row) => (
-              <div key={row.key} className="structured-kv-row">
-                <span className="structured-kv-key">{row.key}:</span>
-                <span className="structured-kv-val">{row.value}</span>
-              </div>
+      {application.missingSkills.length > 0 && (
+        <div>
+          <div className="small fw-semibold text-muted mb-1">Missing Skills</div>
+          <div className="d-flex flex-wrap gap-1">
+            {application.missingSkills.map((skill) => (
+              <span key={skill} className="skill-chip skill-chip-missing">
+                {skill}
+              </span>
             ))}
           </div>
-          <div className="d-flex align-items-center justify-content-between flex-wrap gap-2 pt-1">
-            <span className="text-muted" style={{ fontSize: '0.75rem' }}>
-              Advisory match score for recruiter review
+        </div>
+      )}
+    </div>
+  );
+
+  const contextCheckBlock = (
+    <div className="criteria-box rounded p-2 px-3 small">
+      <div className="d-flex justify-content-between align-items-center flex-wrap gap-1 mb-1">
+        <span className="fw-semibold">Skill Authenticity &amp; Context Check</span>
+        <div className="d-flex align-items-center gap-1 flex-wrap">
+          {application.keywordStuffingRisk === 'HIGH' ||
+          application.keywordStuffingRisk === 'MEDIUM' ? (
+            <span
+              className={
+                application.keywordStuffingRisk === 'HIGH'
+                  ? 'badge-stuffing-high'
+                  : 'badge-stuffing-medium'
+              }
+            >
+              <ShieldAlert size={11} /> Verify Claimed Skills ({application.keywordStuffingRisk})
             </span>
-            <Badge
-              bg={application.notificationStatus === 'SENT' ? 'success-subtle' : 'secondary'}
-              text={application.notificationStatus === 'SENT' ? 'success-emphasis' : 'light'}
+          ) : (
+            <span className="badge-quiz-pass">
+              <ShieldCheck size={11} /> Context Verified
+            </span>
+          )}
+          {application.quizScore != null && (
+            <span className={application.quizScore >= 60 ? 'badge-quiz-pass' : 'badge-quiz-low'}>
+              Skill Check: {application.quizScore.toFixed(0)}% ({application.quizCorrectCount}/
+              {application.quizTotalQuestions}
+              {application.quizDurationSeconds != null
+                ? ` | ${Math.floor(application.quizDurationSeconds / 60)}m ${application.quizDurationSeconds % 60}s`
+                : ''}
+              {application.quizSubmissionReason === 'SCREEN_SWITCH' ? ' | Screen Switch' : ''}
+              )
+            </span>
+          )}
+        </div>
+      </div>
+
+      {application.verificationNote && (
+        <div className="text-muted mb-1">{application.verificationNote}</div>
+      )}
+
+      {(application.evidenceBackedSkills?.length || 0) > 0 && (
+        <div className="mb-1">
+          <span className="structured-kv-key me-1">Backed by Experience:</span>
+          <span className="text-muted">{application.evidenceBackedSkills?.join(', ')}</span>
+        </div>
+      )}
+
+      {(application.claimedOnlySkills?.length || 0) > 0 && (
+        <div className="mb-1">
+          <span className="structured-kv-key me-1">Listed Without Context:</span>
+          <span className="text-muted">{application.claimedOnlySkills?.join(', ')}</span>
+        </div>
+      )}
+
+      {(application.evidenceLinks?.length || 0) > 0 && (
+        <div className="d-flex align-items-center flex-wrap gap-1 mt-1">
+          {application.evidenceLinks?.map((url) => (
+            <a
+              key={url}
+              href={url}
+              target="_blank"
+              rel="noreferrer"
+              className="evidence-link-pill"
+            >
+              <ExternalLink size={11} />
+              <span>{url.replace(/^https?:\/\//i, '')}</span>
+            </a>
+          ))}
+          {canModerate &&
+            application.evidenceLinks?.some((u) => u.toLowerCase().includes('github.com/')) && (
+              <Button
+                variant="outline-info"
+                size="sm"
+                disabled={checkingGithub}
+                onClick={() => void handleVerifyGithub()}
+                className="py-0 px-2"
+                style={{ fontSize: '0.74rem' }}
+              >
+                {checkingGithub ? 'Checking GitHub...' : 'Verify GitHub'}
+              </Button>
+            )}
+        </div>
+      )}
+
+      {githubCheck && (
+        <Alert
+          variant={githubCheck.available ? 'info' : 'warning'}
+          className="py-1 px-2 small mt-2 mb-0"
+        >
+          <div className="fw-semibold">{githubCheck.note}</div>
+          {githubCheck.detectedLanguages.length > 0 && (
+            <div>
+              <strong>Repo Languages:</strong> {githubCheck.detectedLanguages.join(', ')}
+            </div>
+          )}
+          {githubCheck.verifiedClaimedSkills.length > 0 && (
+            <div>
+              <strong>Matched Claimed Skills:</strong>{' '}
+              {githubCheck.verifiedClaimedSkills.join(', ')}
+            </div>
+          )}
+        </Alert>
+      )}
+    </div>
+  );
+
+  const educationExpRow = (
+    <Row className="g-2">
+      <Col xs={6}>
+        <div className="criteria-box rounded p-2 px-3 small h-100">
+          <div className="text-muted">Education</div>
+          <div className="fw-semibold">{application.highestEducation || 'Not Specified'}</div>
+        </div>
+      </Col>
+      <Col xs={6}>
+        <div className="criteria-box rounded p-2 px-3 small h-100">
+          <div className="text-muted">Experience</div>
+          <div className="fw-semibold">{application.yearsOfExperience} years</div>
+        </div>
+      </Col>
+    </Row>
+  );
+
+  const certsDocBlock = (
+    <div className="criteria-box rounded p-2 px-3 small">
+      <div className="fw-semibold d-flex align-items-center gap-1 mb-1">
+        <Award size={14} className="text-primary" />
+        <span>Certifications &amp; Sent Document</span>
+      </div>
+      <div className="structured-kv-row mb-2">
+        <span className="structured-kv-key">Certifications:</span>
+        <span className="structured-kv-val">
+          {application.certifications.length > 0
+            ? application.certifications.join(', ')
+            : 'None detected'}
+        </span>
+      </div>
+      <div className="d-flex align-items-center justify-content-between gap-2 flex-wrap">
+        <div className="d-flex align-items-center gap-2 text-muted min-w-0">
+          <FileText size={14} className="flex-shrink-0 text-primary" />
+          <span className="ts-mono text-truncate">{application.resumeFilename}</span>
+          <span className="flex-shrink-0">({application.pageCount} pg)</span>
+        </div>
+        <div className="d-flex align-items-center gap-2 flex-shrink-0 flex-wrap">
+          {canModerate && (
+            <Button
+              variant="outline-info"
+              size="sm"
+              onClick={() => {
+                onBeforeNavigateToResume?.();
+                navigate(`/resumes/${application.id}`);
+              }}
               className="d-inline-flex align-items-center gap-1"
             >
-              <Mail size={11} />
-              {application.notificationStatus}
-            </Badge>
-          </div>
+              <ExternalLink size={13} />
+              <span>Full Page</span>
+            </Button>
+          )}
+          <Button
+            variant="outline-primary"
+            size="sm"
+            disabled={downloadingPdf}
+            onClick={handleDownloadPdf}
+            className="d-inline-flex align-items-center gap-1 flex-shrink-0"
+          >
+            {downloadingPdf ? (
+              <Spinner animation="border" size="sm" />
+            ) : (
+              <Download size={13} />
+            )}
+            <span>{downloadingPdf ? 'Downloading...' : 'Download PDF'}</span>
+          </Button>
         </div>
+      </div>
+      {downloadError && (
+        <Alert variant="warning" className="py-1 px-2 small mt-2 mb-0">
+          {downloadError}
+        </Alert>
+      )}
+    </div>
+  );
 
-        {canModerate && onStatusChange && (
-          <div className="d-grid gap-2">
-            <Button
-              variant={application.status === 'SHORTLISTED' ? 'secondary' : 'success'}
-              disabled={busy || application.status === 'SHORTLISTED'}
-              aria-disabled={busy || application.status === 'SHORTLISTED'}
-              onClick={() => onStatusChange(application, 'SHORTLISTED')}
-              className="ts-decision-btn d-inline-flex align-items-center justify-content-center gap-1"
-            >
-              <Check size={16} />
-              {application.status === 'SHORTLISTED' ? 'Already Shortlisted' : 'Shortlist Candidate'}
-            </Button>
-            <Button
-              variant={
-                application.status === 'REJECTED'
-                  ? 'secondary'
-                  : application.status === 'SHORTLISTED'
-                    ? 'danger'
-                    : 'outline-danger'
-              }
-              disabled={busy || application.status === 'REJECTED'}
-              aria-disabled={busy || application.status === 'REJECTED'}
-              onClick={() => onStatusChange(application, 'REJECTED')}
-              className="ts-decision-btn d-inline-flex align-items-center justify-content-center gap-1"
-            >
-              <X size={16} />
-              {application.status === 'REJECTED' ? 'Already Rejected' : 'Reject Candidate'}
-            </Button>
-          </div>
+  const resumePreviewBlock = previewRows.length > 0 && (
+    <div className="criteria-box rounded p-2 px-3 small">
+      <div className="d-flex align-items-center justify-content-between gap-2 mb-1">
+        <span className="fw-bold">Resume Preview</span>
+        {(hasMultipleRows || canToggleLongSingle) && (
+          <button
+            type="button"
+            className="resume-toggle-btn"
+            aria-expanded={excerptExpanded}
+            onClick={() => setExcerptExpanded((prev) => !prev)}
+          >
+            <span>{excerptExpanded ? 'Show less' : 'Show more'}</span>
+            <ChevronDown
+              size={14}
+              className={`resume-chevron ${excerptExpanded ? 'expanded' : ''}`}
+            />
+          </button>
         )}
+      </div>
+
+      <div
+        className={
+          canToggleLongSingle && !excerptExpanded
+            ? 'resume-preview-clamped'
+            : excerptExpanded
+              ? 'resume-preview-expanded'
+              : ''
+        }
+      >
+        <div className="structured-kv-list">
+          {visiblePreviewRows.map((row, idx) => (
+            <div key={idx} className="structured-kv-row">
+              {row.key && <span className="structured-kv-key">{row.key}:</span>}
+              <span className="structured-kv-handwriting">{row.value}</span>
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+
+  const scoreTilesRow = (
+    <Row className="g-2">
+      <Col xs={6}>
+        <div className="criteria-box rounded p-2 px-3 text-center">
+          <div className="fs-5 fw-bold text-primary">
+            {application.skillsScore.toFixed(1)}
+            <span className="fs-6 fw-normal text-muted">/50</span>
+          </div>
+          <div className="small text-muted">Skills Score</div>
+        </div>
+      </Col>
+      <Col xs={6}>
+        <div className="criteria-box rounded p-2 px-3 text-center">
+          <div className="fs-5 fw-bold text-info">
+            {application.experienceScore.toFixed(1)}
+            <span className="fs-6 fw-normal text-muted">/25</span>
+          </div>
+          <div className="small text-muted">Experience</div>
+        </div>
+      </Col>
+    </Row>
+  );
+
+  const gaugeCard = (
+    <div className="criteria-box rounded p-2 px-3">
+      <ScoreGauge score={application.totalScore} label="Overall Match Score" />
+
+      <div className="d-flex flex-column gap-1 mt-1 small">
+        <div>
+          <div className="d-flex justify-content-between mb-1">
+            <span>Skills (50%)</span>
+            <span className="fw-semibold">{application.skillsScore.toFixed(1)} / 50</span>
+          </div>
+          <ProgressBar now={(application.skillsScore / 50) * 100} variant="primary" style={{ height: 5 }} />
+        </div>
+        <div>
+          <div className="d-flex justify-content-between mb-1">
+            <span>Experience (25%)</span>
+            <span className="fw-semibold">{application.experienceScore.toFixed(1)} / 25</span>
+          </div>
+          <ProgressBar now={(application.experienceScore / 25) * 100} variant="info" style={{ height: 5 }} />
+        </div>
+        <div>
+          <div className="d-flex justify-content-between mb-1">
+            <span>Education (15%)</span>
+            <span className="fw-semibold">{application.educationScore.toFixed(1)} / 15</span>
+          </div>
+          <ProgressBar now={(application.educationScore / 15) * 100} variant="success" style={{ height: 5 }} />
+        </div>
+        <div>
+          <div className="d-flex justify-content-between mb-1">
+            <span>Certifications (10%)</span>
+            <span className="fw-semibold">{application.certificationsScore.toFixed(1)} / 10</span>
+          </div>
+          <ProgressBar now={(application.certificationsScore / 10) * 100} variant="warning" style={{ height: 5 }} />
+        </div>
+      </div>
+    </div>
+  );
+
+  const evaluationSummaryCard = (
+    <div className="criteria-box rounded p-2 px-3 small">
+      <div className="fw-bold mb-1">Evaluation Summary</div>
+      <div className="structured-kv-list mb-2">
+        {summaryRows.map((row) => (
+          <div key={row.key} className="structured-kv-row">
+            <span className="structured-kv-key">{row.key}:</span>
+            <span className="structured-kv-val">{row.value}</span>
+          </div>
+        ))}
+      </div>
+      <div className="d-flex align-items-center justify-content-between flex-wrap gap-2 pt-1">
+        <span className="text-muted" style={{ fontSize: '0.74rem' }}>
+          Advisory match score for recruiter review
+        </span>
+        <Badge
+          bg={application.notificationStatus === 'SENT' ? 'success-subtle' : 'secondary'}
+          text={application.notificationStatus === 'SENT' ? 'success-emphasis' : 'light'}
+          className="d-inline-flex align-items-center gap-1"
+        >
+          <Mail size={11} />
+          {application.notificationStatus}
+        </Badge>
+      </div>
+    </div>
+  );
+
+  const decisionButtonsRow = canModerate && onStatusChange && (
+    <div className={compactLayout ? 'd-flex gap-2' : 'd-grid gap-2'}>
+      <Button
+        variant={application.status === 'SHORTLISTED' ? 'secondary' : 'success'}
+        disabled={busy || application.status === 'SHORTLISTED'}
+        aria-disabled={busy || application.status === 'SHORTLISTED'}
+        onClick={() => onStatusChange(application, 'SHORTLISTED')}
+        size={compactLayout ? 'sm' : undefined}
+        className="ts-decision-btn flex-grow-1 d-inline-flex align-items-center justify-content-center gap-1"
+      >
+        <Check size={15} />
+        {application.status === 'SHORTLISTED' ? 'Shortlisted' : 'Shortlist Candidate'}
+      </Button>
+      <Button
+        variant={
+          application.status === 'REJECTED'
+            ? 'secondary'
+            : application.status === 'SHORTLISTED'
+              ? 'danger'
+              : 'outline-danger'
+        }
+        disabled={busy || application.status === 'REJECTED'}
+        aria-disabled={busy || application.status === 'REJECTED'}
+        onClick={() => onStatusChange(application, 'REJECTED')}
+        size={compactLayout ? 'sm' : undefined}
+        className="ts-decision-btn flex-grow-1 d-inline-flex align-items-center justify-content-center gap-1"
+      >
+        <X size={15} />
+        {application.status === 'REJECTED' ? 'Rejected' : 'Reject Candidate'}
+      </Button>
+    </div>
+  );
+
+  if (compactLayout) {
+    return (
+      <Row className="g-2 ts-profile-compact">
+        <Col xl={4} className="d-flex flex-column gap-2">
+          {profileOverviewBlock}
+          {skillsBlock}
+          {contextCheckBlock}
+        </Col>
+        <Col xl={4} className="d-flex flex-column gap-2">
+          {educationExpRow}
+          {certsDocBlock}
+          {resumePreviewBlock}
+        </Col>
+        <Col xl={4} className="d-flex flex-column gap-2">
+          {scoreTilesRow}
+          {gaugeCard}
+          {evaluationSummaryCard}
+          {decisionButtonsRow}
+        </Col>
+      </Row>
+    );
+  }
+
+  return (
+    <Row className="g-3">
+      <Col lg={7} className="d-flex flex-column gap-3">
+        {profileOverviewBlock}
+        {skillsBlock}
+        {contextCheckBlock}
+        {educationExpRow}
+        {certsDocBlock}
+        {resumePreviewBlock}
+      </Col>
+      <Col lg={5} className="d-flex flex-column gap-3">
+        {scoreTilesRow}
+        {gaugeCard}
+        {evaluationSummaryCard}
+        {decisionButtonsRow}
       </Col>
     </Row>
   );

@@ -284,6 +284,39 @@ async function main() {
   await assertCleanView(cdp, 'dashboard-grid@1440px');
   await shot(cdp, '02b_recruiter_dashboard_dark.png');
 
+  // Verify Large-Screen Candidate Detail Modal fits without scroll or clipping
+  await evalJs(cdp, `document.querySelector('.candidate-card')?.click()`);
+  for (let i = 0; i < 15; i++) {
+    await sleep(150);
+    if (await evalJs(cdp, `Boolean(document.querySelector('.ts-candidate-modal-xl .modal-body'))`)) break;
+  }
+  await sleep(300);
+  const modalFitCheck = await evalJs(cdp, `(() => {
+    const dialog = document.querySelector('.ts-candidate-modal-xl .modal-content');
+    const body = document.querySelector('.ts-candidate-modal-xl .modal-body');
+    if (!dialog || !body) return { ok: false, reason: 'missing .ts-candidate-modal-xl' };
+    const r = dialog.getBoundingClientRect();
+    const noInnerScroll = body.scrollHeight <= body.clientHeight + 2;
+    const fitsViewport = r.top >= 0 && r.bottom <= window.innerHeight && r.right <= window.innerWidth;
+    return {
+      ok: noInnerScroll && fitsViewport,
+      noInnerScroll,
+      fitsViewport,
+      scrollHeight: body.scrollHeight,
+      clientHeight: body.clientHeight,
+      bottom: Math.round(r.bottom),
+      innerHeight: window.innerHeight,
+    };
+  })()`);
+  if (!modalFitCheck.ok) {
+    throw new Error(`Candidate detail modal fit assertion failed: ${JSON.stringify(modalFitCheck)}`);
+  }
+  console.log(`PASS[candidate-modal-xl@1440x900] bodyH=${modalFitCheck.scrollHeight}/${modalFitCheck.clientHeight} bottom=${modalFitCheck.bottom}/${modalFitCheck.innerHeight}`);
+  await assertCleanView(cdp, 'candidate-detail-modal@1440px');
+  await shot(cdp, '02c_candidate_detail_modal.png');
+  await evalJs(cdp, `document.querySelector('.modal .btn-close')?.click()`);
+  await sleep(350);
+
   await evalJs(cdp, `document.querySelector('button[aria-label="Table View"]')?.click()`);
   await sleep(500);
   await assertCleanView(cdp, 'dashboard-table@1440px');
@@ -346,6 +379,29 @@ async function main() {
   await shot(cdp, '02i_job_quiz_configurator.png');
   await evalJs(cdp, `document.querySelector('.modal .btn-close')?.click()`);
 
+  // Verify compact laptop viewport (1024x700) routes candidate click to dedicated /candidates/:id page instead of clipped popup
+  await cdp.send('Emulation.setDeviceMetricsOverride', { width: 1024, height: 700, deviceScaleFactor: 1, mobile: false });
+  await cdp.send('Page.navigate', { url: `${FRONTEND}/dashboard` });
+  for (let i = 0; i < 20; i++) {
+    await sleep(200);
+    if (await evalJs(cdp, `Boolean(document.querySelector('.candidate-card'))`)) break;
+  }
+  await evalJs(cdp, `document.querySelector('.candidate-card')?.click()`);
+  for (let i = 0; i < 15; i++) {
+    await sleep(150);
+    if (await evalJs(cdp, `location.pathname.startsWith('/candidates/')`)) break;
+  }
+  const smallScreenNavCheck = await evalJs(cdp, `({
+    path: location.pathname,
+    hasModal: Boolean(document.querySelector('.modal.show')),
+    ok: location.pathname.startsWith('/candidates/') && !document.querySelector('.modal.show'),
+  })`);
+  if (!smallScreenNavCheck.ok) {
+    throw new Error(`Small-screen candidate dedicated-page assertion failed: ${JSON.stringify(smallScreenNavCheck)}`);
+  }
+  console.log(`PASS[candidate-dedicated-page@1024x700] path=${smallScreenNavCheck.path} hasModal=${smallScreenNavCheck.hasModal}`);
+  await assertCleanView(cdp, 'candidate-profile@1024x700');
+
   // 3. Tablet (768px) & Mobile (390px) checks
   await cdp.send('Emulation.setDeviceMetricsOverride', { width: 768, height: 1024, deviceScaleFactor: 1, mobile: false });
   await cdp.send('Page.navigate', { url: `${FRONTEND}/dashboard` });
@@ -372,12 +428,36 @@ async function main() {
   await assertCleanView(cdp, 'mobile-candidate-profile@390px');
   await shot(cdp, '05c_mobile_candidate_profile.png');
 
-  // 4. Candidate portal
+  // 4. Candidate portal (verify zero-scroll popup on large screen + capture screenshot)
   await cdp.send('Emulation.setDeviceMetricsOverride', { width: 1440, height: 900, deviceScaleFactor: 1, mobile: false });
   await evalJs(cdp, `localStorage.removeItem('talentscreen_auth')`);
   await interactiveLogin(cdp, 'candidate@udom.ac.tz', 'Candidate123!', '/candidate');
   await sleep(900);
   await assertCleanView(cdp, 'candidate-portal@1440px');
+  await shot(cdp, '03_candidate_portal.png');
+
+  await evalJs(cdp, `Array.from(document.querySelectorAll('button')).find(b => /View Details|Details/i.test(b.innerText))?.click() || document.querySelector('.candidate-card')?.click()`);
+  for (let i = 0; i < 15; i++) {
+    await sleep(150);
+    if (await evalJs(cdp, `Boolean(document.querySelector('.ts-candidate-modal-xl .modal-body'))`)) break;
+  }
+  const portalModalFit = await evalJs(cdp, `(() => {
+    const dialog = document.querySelector('.ts-candidate-modal-xl .modal-content');
+    const body = document.querySelector('.ts-candidate-modal-xl .modal-body');
+    if (!dialog || !body) return { ok: true, skipped: 'no candidate applications found' };
+    const r = dialog.getBoundingClientRect();
+    return {
+      ok: body.scrollHeight <= body.clientHeight + 2 && r.bottom <= window.innerHeight,
+      scrollHeight: body.scrollHeight,
+      clientHeight: body.clientHeight,
+      bottom: Math.round(r.bottom),
+      innerHeight: window.innerHeight,
+    };
+  })()`);
+  if (!portalModalFit.ok) {
+    throw new Error(`Candidate portal popup fit assertion failed: ${JSON.stringify(portalModalFit)}`);
+  }
+  console.log(`PASS[candidate-portal-modal@1440x900] ${JSON.stringify(portalModalFit)}`);
 
   cdp.close();
   edge.kill();

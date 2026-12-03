@@ -34,7 +34,7 @@ import {
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import axios from 'axios';
 import { applicationsApi, jobsApi } from '../api';
-import CandidateDetailModal from '../components/CandidateDetailModal';
+import CandidateDetailModal, { shouldUseCandidatePopup } from '../components/CandidateDetailModal';
 import JobQuizConfigModal from '../components/JobQuizConfigModal';
 import QuestionBankPanel from '../components/QuestionBankPanel';
 import type { AuthUser, CandidateApplication, JobCandidateReviewOption, JobPosting } from '../types';
@@ -84,7 +84,7 @@ export default function DashboardPage({ user, onLogout }: DashboardPageProps) {
   const [detailApp, setDetailApp] = useState<CandidateApplication | null>(null);
 
   const handleInspectCandidate = (app: CandidateApplication) => {
-    if (window.matchMedia('(max-width: 767.98px)').matches) {
+    if (!shouldUseCandidatePopup()) {
       navigate(`/candidates/${app.id}`, { state: { application: app } });
       return;
     }
