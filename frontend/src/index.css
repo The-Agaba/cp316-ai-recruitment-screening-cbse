@@ -42,6 +42,8 @@
   --pill-bg: #ffffff;
   --pill-text: #0f172a;
   --pill-border: #cbd5e1;
+  --ts-scroll-thumb: rgba(29, 99, 220, 0.36);
+  --ts-scroll-thumb-hover: rgba(29, 99, 220, 0.68);
 }
 
 [data-theme='dark'] {
@@ -89,12 +91,50 @@
   --pill-bg: #ffffff;
   --pill-text: #0f172a;
   --pill-border: transparent;
+  --ts-scroll-thumb: rgba(96, 165, 250, 0.4);
+  --ts-scroll-thumb-hover: rgba(45, 212, 191, 0.68);
 }
 
 html,
 body {
   max-width: 100%;
   overflow-x: clip;
+}
+
+/* Unified Custom Arrowless Scrollbars Across All Scrollable Surfaces */
+*::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+*::-webkit-scrollbar-button {
+  display: none;
+  width: 0;
+  height: 0;
+}
+
+*::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+*::-webkit-scrollbar-thumb {
+  background: var(--ts-scroll-thumb);
+  border-radius: 999px;
+}
+
+*::-webkit-scrollbar-thumb:hover {
+  background: var(--ts-scroll-thumb-hover);
+}
+
+*::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
+@supports (-moz-appearance: none) {
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--ts-scroll-thumb) transparent;
+  }
 }
 
 body {
@@ -649,8 +689,13 @@ footer {
 .resume-preview-expanded {
   max-height: 260px;
   overflow-y: auto;
+  padding-right: 0.4rem;
   line-height: 1.55;
   white-space: pre-wrap;
+}
+
+.ts-profile-compact .resume-preview-expanded {
+  max-height: 185px;
 }
 
 .resume-toggle-btn {
@@ -854,12 +899,14 @@ html.jobs-viewport-locked,
 html.jobs-viewport-locked body {
   height: 100%;
   overflow: hidden !important;
-  scrollbar-width: none;
+  scrollbar-width: none !important;
 }
 
 html.jobs-viewport-locked::-webkit-scrollbar,
 html.jobs-viewport-locked body::-webkit-scrollbar {
-  display: none;
+  display: none !important;
+  width: 0 !important;
+  height: 0 !important;
 }
 
 .ts-shell.ts-shell-locked {
@@ -906,12 +953,14 @@ html.jobs-viewport-locked body::-webkit-scrollbar {
 .jobs-page-locked .filter-pill-row {
   flex-wrap: nowrap;
   overflow-x: auto;
-  scrollbar-width: none;
+  scrollbar-width: none !important;
   padding-bottom: 1px;
 }
 
 .jobs-page-locked .filter-pill-row::-webkit-scrollbar {
-  display: none;
+  display: none !important;
+  width: 0 !important;
+  height: 0 !important;
 }
 
 .jobs-page-locked .filter-pill-btn {
@@ -927,37 +976,6 @@ html.jobs-viewport-locked body::-webkit-scrollbar {
   overflow-y: auto;
   overflow-x: hidden;
   padding: 2px 6px 8px 0;
-  scrollbar-width: thin;
-  scrollbar-color: rgba(29, 99, 220, 0.45) transparent;
-}
-
-.jobs-cards-scroll-region::-webkit-scrollbar {
-  width: 6px;
-}
-
-.jobs-cards-scroll-region::-webkit-scrollbar-track {
-  background: transparent;
-}
-
-.jobs-cards-scroll-region::-webkit-scrollbar-thumb {
-  background: rgba(29, 99, 220, 0.38);
-  border-radius: 999px;
-}
-
-.jobs-cards-scroll-region::-webkit-scrollbar-thumb:hover {
-  background: rgba(29, 99, 220, 0.68);
-}
-
-[data-theme='dark'] .jobs-cards-scroll-region {
-  scrollbar-color: rgba(96, 165, 250, 0.48) transparent;
-}
-
-[data-theme='dark'] .jobs-cards-scroll-region::-webkit-scrollbar-thumb {
-  background: rgba(96, 165, 250, 0.38);
-}
-
-[data-theme='dark'] .jobs-cards-scroll-region::-webkit-scrollbar-thumb:hover {
-  background: rgba(45, 212, 191, 0.65);
 }
 
 @media (max-width: 767.98px) {

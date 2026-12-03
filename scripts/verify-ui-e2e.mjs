@@ -314,6 +314,23 @@ async function main() {
   console.log(`PASS[candidate-modal-xl@1440x900] bodyH=${modalFitCheck.scrollHeight}/${modalFitCheck.clientHeight} bottom=${modalFitCheck.bottom}/${modalFitCheck.innerHeight}`);
   await assertCleanView(cdp, 'candidate-detail-modal@1440px');
   await shot(cdp, '02c_candidate_detail_modal.png');
+  await evalJs(cdp, `document.querySelector('.ts-candidate-modal-xl .resume-toggle-btn')?.click()`);
+  await sleep(250);
+  const customScrollbarCheck = await evalJs(cdp, `(() => {
+    const exp = document.querySelector('.ts-candidate-modal-xl .resume-preview-expanded');
+    if (!exp) return { ok: true, skipped: 'no expandable preview rows on top candidate' };
+    const sbWidth = exp.offsetWidth - exp.clientWidth - (parseFloat(getComputedStyle(exp).borderLeftWidth) + parseFloat(getComputedStyle(exp).borderRightWidth));
+    return {
+      ok: sbWidth <= 8,
+      sbWidth,
+      scrollH: exp.scrollHeight,
+      clientH: exp.clientHeight,
+    };
+  })()`);
+  if (!customScrollbarCheck.ok) {
+    throw new Error(`Custom scrollbar width assertion failed on resume-preview-expanded: ${JSON.stringify(customScrollbarCheck)}`);
+  }
+  console.log(`PASS[custom-scrollbar@resume-preview] ${JSON.stringify(customScrollbarCheck)}`);
   await evalJs(cdp, `document.querySelector('.modal .btn-close')?.click()`);
   await sleep(350);
 
