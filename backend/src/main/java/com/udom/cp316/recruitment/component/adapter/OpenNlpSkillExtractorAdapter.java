@@ -45,6 +45,30 @@ public class OpenNlpSkillExtractorAdapter implements SkillExtractionComponent {
             "^(?:skills?|technical skills|core skills|core competencies|competencies|areas of expertise|expertise|core stack|technologies|tech stack|tools|tools & software|stack|frontend(?: & ui)?|backend(?: & ops)?|data(?: & cloud| & ai)?|cloud(?: & engineering)?|systems?|security(?: & systems)?|devops|devsecops|mobile(?: & web)?|languages(?: & frameworks)?|analytics|integration|tooling|finance & accounting|clinical skills|operations|management|teaching)\\s*:",
             Pattern.CASE_INSENSITIVE
     );
+    private static final Pattern CERT_SECTION_HEADER = Pattern.compile(
+            "^(?:CERTIFICATIONS?|CERTIFICATES?|LICENSES?(?:\\s*&\\s*CERTIFICATIONS?)?|CERTIFICATIONS?\\s*&\\s*(?:AWARDS|HONORS|LICENSES)|AWARDS?(?:\\s*&\\s*(?:HONORS|CERTIFICATES))?|HONORS?\\s*&\\s*AWARDS?|ACHIEVEMENTS?|CREDENTIALS?)\\s*:?$",
+            Pattern.CASE_INSENSITIVE
+    );
+    private static final Pattern CERT_LINE_PREFIX = Pattern.compile(
+            "^(?:certifications?|certificates?|certificate\\s+info|licenses?|awards?|honors?|achievements?)\\s*:\\s*(.+)$",
+            Pattern.CASE_INSENSITIVE
+    );
+    private static final Pattern CERT_TITLE_KEYWORD = Pattern.compile(
+            "\\b(?:certificate|certification|certified|award|distinction|merit|fellowship|diploma\\s+of\\s+completion|recognition|appreciation|excellence|achievement|badge|credential)\\b",
+            Pattern.CASE_INSENSITIVE
+    );
+    private static final Pattern CERT_GENERIC_HEADING = Pattern.compile(
+            "^(?:certificate|official\\s+certification|certificate\\s+of\\s+(?:achievement|completion|excellence|appreciation|participation|recognition|merit|honor|honour)|award\\s+certificate)$",
+            Pattern.CASE_INSENSITIVE
+    );
+    private static final Pattern CERT_NOISE_LINE = Pattern.compile(
+            "^(?:this\\s+is\\s+to\\s+certify(?:\\s+that)?|is\\s+hereby\\s+(?:awarded|presented|granted)|proudly\\s+presented\\s+to|presented\\s+to|awarded\\s+to|conferred\\s+upon|has\\s+successfully\\s+(?:completed|earned|passed)|successfully\\s+completed|signed|authorized\\s+signature|registrar|vice\\s+chancellor|dean(?:\\s+of\\s+[a-z\\s]+)?|director|principal|date\\s*:.*|issued\\s*(?:on|date)?\\s*:.*|valid\\s*(?:until|thru)?\\s*:.*|credential\\s*(?:id|no)\\s*:.*|certificate\\s*(?:id|no)\\s*:.*|verify\\s+at\\s*:.*)$",
+            Pattern.CASE_INSENSITIVE
+    );
+    private static final Pattern CERT_SUBJECT_LEADIN = Pattern.compile(
+            "^(?:for\\s+outstanding\\s+performance\\s+in|for\\s+excellence\\s+in|for\\s+completing|for\\s+successfully\\s+completing|in\\s+recognition\\s+of|awarded\\s+for|granted\\s+for|in\\s+the\\s+field\\s+of)\\s+",
+            Pattern.CASE_INSENSITIVE
+    );
     private static final Pattern EVIDENCE_VERB_PATTERN = Pattern.compile(
             "\\b(?:built|designed|developed|led|engineered|implemented|deployed|delivered|managed|automated|maintained|created|architected|configured|migrated|integrated|tested|analyzed|administered|hardened|shipped|worked|audited|reconciled|prepared|supervised|coordinated|treated|diagnosed|taught|trained|mentored|negotiated|procured|budgeted|forecasted|facilitated|oversaw|inspected|planned|executed|documented)\\b",
             Pattern.CASE_INSENSITIVE
@@ -110,7 +134,9 @@ public class OpenNlpSkillExtractorAdapter implements SkillExtractionComponent {
         Map<String, String> dynamicCerts = collectDynamicTerms(criteria == null ? null : criteria.preferredCertifications());
 
         Set<String> extractedSkills = extractSkillSet(lower, dynamicSkills);
-        Set<String> certifications = extractCertificationSet(lower, dynamicCerts);
+        Set<String> dictionaryCerts = extractCertificationSet(lower, dynamicCerts);
+        List<String> generalCertSummaries = extractGeneralCertificateSummaries(rawText);
+        Set<String> certifications = mergeCertifications(dictionaryCerts, generalCertSummaries);
 
         if (extractedSkills.isEmpty() && lower.length() < 40) {
             throw new MissingResumeDataException(
@@ -146,6 +172,7 @@ public class OpenNlpSkillExtractorAdapter implements SkillExtractionComponent {
                 extractedSkills,
                 education.label(),
                 certifications,
+                generalCertSummaries,
                 yearsExp,
                 evidenceBacked,
                 claimedOnly,
@@ -364,11 +391,193 @@ public class OpenNlpSkillExtractorAdapter implements SkillExtractionComponent {
         return new ArrayList<>(links);
     }
 
+    private Set<String> mergeCertifications(Set<String> dictionaryCerts, List<String> generalCertSummaries) {
+        Set<String> merged = new LinkedHashSet<>(dictionaryCerts);
+        for (String summary : generalCertSummaries) {
+            if (!isDuplicateOfExisting(summary, merged)) {
+                merged.add(summary);
+            }
+        }
+        return merged;
+    }
+
+    private boolean isDuplicateOfExisting(String candidate, Set<String> existing) {
+        String candLower = candidate.toLowerCase(Locale.ROOT).trim();
+        String normalizedCand = candLower.replaceAll("^(?:certificate\\s+of\\s+[a-z]+\\s*:\\s*)", "").trim();
+        for (String item : existing) {
+            String itemLower = item.toLowerCase(Locale.ROOT).trim();
+            if (itemLower.equals(candLower) || itemLower.equals(normalizedCand)) {
+                return true;
+            }
+            if (normalizedCand.length() >= 8 && (itemLower.contains(normalizedCand) || normalizedCand.contains(itemLower))) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private List<String> extractGeneralCertificateSummaries(String rawText) {
+        if (rawText == null || rawText.isBlank()) {
+            return List.of();
+        }
+        String[] lines = rawText.replace("\r", "").split("\n");
+        Set<String> summaries = new LinkedHashSet<>();
+        boolean inCertSection = false;
+        boolean inOcrBlock = false;
+        String pendingCertHeading = null;
+
+        for (String rawLine : lines) {
+            String line = rawLine.replaceAll("\\s+", " ").trim();
+            if (line.isEmpty()) {
+                continue;
+            }
+            if (line.contains("--- OCR EXTRACTED TEXT")) {
+                inOcrBlock = true;
+                inCertSection = false;
+                pendingCertHeading = null;
+                continue;
+            }
+            String upper = line.toUpperCase(Locale.ROOT);
+            if (!inOcrBlock && (upper.startsWith("EXPERIENCE") || upper.startsWith("WORK HISTORY")
+                    || upper.startsWith("SKILLS") || upper.startsWith("TECHNICAL SKILLS")
+                    || upper.startsWith("PROJECTS") || upper.startsWith("SUMMARY")
+                    || upper.startsWith("EDUCATION") && !upper.contains("CERTIF"))) {
+                inCertSection = false;
+                pendingCertHeading = null;
+            }
+            if (CERT_SECTION_HEADER.matcher(line).matches()) {
+                inCertSection = true;
+                pendingCertHeading = null;
+                continue;
+            }
+
+            Matcher prefixMatcher = CERT_LINE_PREFIX.matcher(line);
+            if (prefixMatcher.matches()) {
+                String payload = prefixMatcher.group(1).trim();
+                if (!payload.isEmpty() && !payload.equalsIgnoreCase("none") && !payload.equalsIgnoreCase("none detected")) {
+                    addCleanedCertificateItems(payload, summaries);
+                }
+                pendingCertHeading = null;
+                continue;
+            }
+
+            if (CERT_NOISE_LINE.matcher(line).matches()) {
+                continue;
+            }
+
+            if (inOcrBlock || inCertSection || CERT_TITLE_KEYWORD.matcher(line).find()) {
+                String cleanLine = trimPrefixBullet(line);
+                if (cleanLine.length() < 4 || cleanLine.length() > 140) {
+                    continue;
+                }
+                // Detect explicit "Cert Title: Distinction/Focus"
+                int colonIdx = cleanLine.indexOf(':');
+                if (colonIdx > 3 && colonIdx < 55 && CERT_TITLE_KEYWORD.matcher(cleanLine.substring(0, colonIdx)).find()) {
+                    summaries.add(formatCertificateLabel(cleanLine));
+                    pendingCertHeading = null;
+                    continue;
+                }
+                // Handle OCR heading + next detail line pairing (e.g., "Leadership Certificate" + "Best in leadership")
+                if (CERT_GENERIC_HEADING.matcher(cleanLine).matches()) {
+                    if (pendingCertHeading == null) {
+                        pendingCertHeading = formatCertificateLabel(cleanLine);
+                    }
+                    continue;
+                }
+                boolean looksLikeHeading = CERT_TITLE_KEYWORD.matcher(cleanLine).find()
+                        && cleanLine.split("\\s+").length <= 5
+                        && !cleanLine.endsWith(".");
+                if (pendingCertHeading != null) {
+                    String subject = cleanCertificateSubject(cleanLine);
+                    if (!subject.isEmpty()) {
+                        String paired = pendingCertHeading + ": " + subject;
+                        summaries.add(paired.length() > 95 ? trimAtWordBoundary(paired, 95) : paired);
+                        pendingCertHeading = null;
+                        continue;
+                    }
+                }
+                if (looksLikeHeading) {
+                    pendingCertHeading = formatCertificateLabel(cleanLine);
+                } else if (CERT_TITLE_KEYWORD.matcher(cleanLine).find() || inCertSection) {
+                    addCleanedCertificateItems(cleanLine, summaries);
+                    pendingCertHeading = null;
+                }
+            }
+        }
+        if (pendingCertHeading != null && !CERT_GENERIC_HEADING.matcher(pendingCertHeading).matches()) {
+            summaries.add(pendingCertHeading);
+        }
+        return new ArrayList<>(summaries);
+    }
+
+    private void addCleanedCertificateItems(String rawSegment, Set<String> target) {
+        if (rawSegment.contains(":") && CERT_TITLE_KEYWORD.matcher(rawSegment.substring(0, rawSegment.indexOf(':'))).find()) {
+            String formatted = formatCertificateLabel(rawSegment);
+            if (!formatted.isEmpty()) {
+                target.add(formatted);
+            }
+            return;
+        }
+        for (String part : rawSegment.split("[,;|]+")) {
+            String clean = trimPrefixBullet(part);
+            if (clean.length() >= 3 && !CERT_NOISE_LINE.matcher(clean).matches()
+                    && !clean.equalsIgnoreCase("none") && !clean.equalsIgnoreCase("none detected")) {
+                target.add(formatCertificateLabel(clean));
+            }
+        }
+    }
+
+    private String cleanCertificateSubject(String rawLine) {
+        String stripped = trimPrefixBullet(rawLine);
+        stripped = CERT_SUBJECT_LEADIN.matcher(stripped).replaceFirst("").trim();
+        if (stripped.isEmpty()) {
+            return "";
+        }
+        return formatCertificateLabel(stripped);
+    }
+
+    private String trimPrefixBullet(String input) {
+        return input.replaceFirst("^[\\-*\\u2022]+\\s*", "").replaceAll("\\s+", " ").trim();
+    }
+
+    private String formatCertificateLabel(String text) {
+        if (text == null || text.isBlank()) {
+            return "";
+        }
+        String compact = text.replaceAll("\\s+", " ").trim();
+        // Convert ALL CAPS OCR headings cleanly to readable Title Case while preserving short acronyms (AWS, CPA, etc.)
+        boolean mostlyUpper = compact.equals(compact.toUpperCase(Locale.ROOT)) && compact.length() > 5;
+        if (!mostlyUpper) {
+            return compact.length() > 95 ? trimAtWordBoundary(compact, 95) : compact;
+        }
+        String[] words = compact.split(" ");
+        StringBuilder sb = new StringBuilder();
+        for (int i = 0; i < words.length; i++) {
+            if (i > 0) sb.append(' ');
+            String w = words[i];
+            String cleanAlpha = w.replaceAll("[^A-Z]", "");
+            if (cleanAlpha.length() >= 2 && cleanAlpha.length() <= 4
+                    && (cleanAlpha.equals("AWS") || cleanAlpha.equals("CPA") || cleanAlpha.equals("ACCA")
+                    || cleanAlpha.equals("CFA") || cleanAlpha.equals("PMP") || cleanAlpha.equals("CKA")
+                    || cleanAlpha.equals("CKAD") || cleanAlpha.equals("ITIL") || cleanAlpha.equals("BLS")
+                    || cleanAlpha.equals("UDOM") || cleanAlpha.equals("CCNA") || cleanAlpha.equals("SQL"))) {
+                sb.append(w);
+            } else if (w.length() > 1) {
+                sb.append(Character.toUpperCase(w.charAt(0))).append(w.substring(1).toLowerCase(Locale.ROOT));
+            } else {
+                sb.append(w);
+            }
+        }
+        String formatted = sb.toString();
+        return formatted.length() > 95 ? trimAtWordBoundary(formatted, 95) : formatted;
+    }
+
     private String buildStructuredPreview(
             String normalized,
             Set<String> skills,
             String educationLabel,
             Set<String> certifications,
+            List<String> generalCertSummaries,
             double yearsExp,
             List<String> backed,
             List<String> claimedOnly,
@@ -378,6 +587,13 @@ public class OpenNlpSkillExtractorAdapter implements SkillExtractionComponent {
         StringBuilder sb = new StringBuilder();
         String skillsText = skills.isEmpty() ? "Not specified" : String.join(", ", skills);
         String certsText = certifications.isEmpty() ? "None detected" : String.join(", ", certifications);
+        Set<String> certSummaryItems = new LinkedHashSet<>(generalCertSummaries);
+        for (String cert : certifications) {
+            if (!isDuplicateOfExisting(cert, certSummaryItems)) {
+                certSummaryItems.add(cert);
+            }
+        }
+        String certInfoText = certSummaryItems.isEmpty() ? "None detected" : String.join(" | ", certSummaryItems);
         String expText = yearsExp > 0 ? String.format(Locale.ROOT, "%.1f years detected", yearsExp) : "Entry level";
 
         String headline = normalized.length() > 110
@@ -393,6 +609,7 @@ public class OpenNlpSkillExtractorAdapter implements SkillExtractionComponent {
         sb.append("Experience: ").append(expText).append('\n');
         sb.append("Education: ").append(educationLabel).append('\n');
         sb.append("Certifications: ").append(certsText).append('\n');
+        sb.append("Certificate Info: ").append(certInfoText).append('\n');
         if (!links.isEmpty()) {
             sb.append("Evidence Links: ").append(String.join(", ", links)).append('\n');
         }

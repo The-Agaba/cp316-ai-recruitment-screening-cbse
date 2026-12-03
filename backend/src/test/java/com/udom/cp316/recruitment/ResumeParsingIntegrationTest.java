@@ -187,8 +187,176 @@ class ResumeParsingIntegrationTest {
         assertThat(skills.stream().filter(s -> s.equals("CI/CD")).count()).isEqualTo(1L);
     }
 
+    @Test
+    @DisplayName("TC-21: Hybrid multi-page PDF (written CV + scanned certificate pages) merges PDFBox and Tesseract OCR")
+    void hybridMultiPagePdfExtractsBothWrittenCvAndScannedCertificate() throws Exception {
+        byte[] hybridPdf = createHybridWrittenAndScannedPdf(
+                List.of(
+                        "GRACE KWEKA - BACKEND ENGINEER",
+                        "5 years of experience developing microservices in Java and Spring Boot.",
+                        "Skills: Java, Spring Boot, PostgreSQL, Docker, REST APIs",
+                        "Education: Bachelor of Science in Computer Science"
+                ),
+                List.of(
+                        "CERTIFICATE OF ACHIEVEMENT",
+                        "AWS CERTIFIED SOLUTIONS ARCHITECT",
+                        "Awarded for cloud infrastructure, Kubernetes and Terraform expertise"
+                ),
+                false
+        );
+
+        MockMultipartFile file = new MockMultipartFile(
+                "file", "grace_hybrid_cv_and_cert.pdf", "application/pdf", hybridPdf);
+
+        MvcResult result = mockMvc.perform(multipart("/api/applications/screen")
+                        .file(file)
+                        .param("jobId", String.valueOf(javaJobId))
+                        .param("candidateName", "Grace Kweka")
+                        .param("candidateEmail", "grace.hybrid@example.com")
+                        .header("Authorization", "Bearer " + jwt))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.application.extractionMethod").value("HYBRID_PDFBOX_OCR"))
+                .andExpect(jsonPath("$.application.pageCount").value(2))
+                .andReturn();
+
+        JsonNode root = objectMapper.readTree(result.getResponse().getContentAsString());
+        JsonNode appNode = root.get("application");
+        assertThat(appNode.get("extractedSkills").toString()).contains("Java", "Spring Boot");
+        assertThat(appNode.get("certifications").toString().toUpperCase()).contains("AWS CERTIFIED");
+        assertThat(appNode.get("fullResumeText").asText()).contains("GRACE KWEKA", "OCR EXTRACTED TEXT");
+    }
+
+    @Test
+    @DisplayName("TC-22: Single-page written CV with inline scanned certificate image extracts both digital and OCR content")
+    void hybridSinglePageWithInlineCertificateScanExtractsBoth() throws Exception {
+        byte[] inlineHybridPdf = createHybridWrittenAndScannedPdf(
+                List.of(
+                        "PETER NDOMBA - SOFTWARE ENGINEER",
+                        "4 years of experience building Java and Spring Boot APIs.",
+                        "Skills: Java, Spring Boot, PostgreSQL, Git",
+                        "Education: Bachelor of Science"
+                ),
+                List.of(
+                        "OFFICIAL CERTIFICATION",
+                        "ORACLE CERTIFIED PROFESSIONAL"
+                ),
+                true
+        );
+
+        MockMultipartFile file = new MockMultipartFile(
+                "file", "peter_inline_cert.pdf", "application/pdf", inlineHybridPdf);
+
+        MvcResult result = mockMvc.perform(multipart("/api/applications/screen")
+                        .file(file)
+                        .param("jobId", String.valueOf(javaJobId))
+                        .param("candidateName", "Peter Ndomba")
+                        .param("candidateEmail", "peter.inline@example.com")
+                        .header("Authorization", "Bearer " + jwt))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.application.extractionMethod").value("HYBRID_PDFBOX_OCR"))
+                .andExpect(jsonPath("$.application.pageCount").value(1))
+                .andReturn();
+
+        JsonNode appNode = objectMapper.readTree(result.getResponse().getContentAsString()).get("application");
+        assertThat(appNode.get("extractedSkills").toString()).contains("Java", "PostgreSQL");
+        assertThat(appNode.get("certifications").toString().toUpperCase()).contains("ORACLE CERTIFIED");
+    }
+
+    @Test
+    @DisplayName("TC-24: Scanned leadership certificate yields concise Certificate Info summary and small ranking weight")
+    void scannedLeadershipCertificateSummarizedAndAwardedMinorWeight() throws Exception {
+        byte[] hybridPdf = createHybridWrittenAndScannedPdf(
+                List.of(
+                        "COLLIN AGABA - BACKEND DEVELOPER",
+                        "4 years of experience developing Java and Spring Boot services.",
+                        "Skills: Java, Spring Boot, PostgreSQL, Docker",
+                        "Education: Bachelor of Science in Computer Science"
+                ),
+                List.of(
+                        "LEADERSHIP CERTIFICATE",
+                        "Best in leadership"
+                ),
+                false
+        );
+
+        MockMultipartFile file = new MockMultipartFile(
+                "file", "collin_leadership_hybrid.pdf", "application/pdf", hybridPdf);
+
+        MvcResult result = mockMvc.perform(multipart("/api/applications/screen")
+                        .file(file)
+                        .param("jobId", String.valueOf(javaJobId))
+                        .param("candidateName", "Collin Agaba")
+                        .param("candidateEmail", "collin.leadership@example.com")
+                        .header("Authorization", "Bearer " + jwt))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.application.extractionMethod").value("HYBRID_PDFBOX_OCR"))
+                .andReturn();
+
+        JsonNode appNode = objectMapper.readTree(result.getResponse().getContentAsString()).get("application");
+        assertThat(appNode.get("certifications").toString()).contains("Leadership Certificate: Best in leadership");
+        assertThat(appNode.get("resumeExcerpt").asText())
+                .contains("Certificate Info: Leadership Certificate: Best in leadership")
+                .contains("Highlights:");
+        assertThat(appNode.get("certificationsScore").asDouble()).isBetween(1.0, 3.5);
+    }
+
     static byte[] createDigitalPdf(List<String> lines) throws Exception {
         return createMultiPageDigitalPdf(List.of(lines));
+    }
+
+    static byte[] createHybridWrittenAndScannedPdf(
+            List<String> digitalLines,
+            List<String> scannedImageLines,
+            boolean inlineOnSamePage
+    ) throws Exception {
+        BufferedImage scanImg = renderTextImage(scannedImageLines);
+        try (PDDocument doc = new PDDocument(); ByteArrayOutputStream out = new ByteArrayOutputStream()) {
+            PDType1Font font = new PDType1Font(Standard14Fonts.FontName.HELVETICA);
+            PDPage firstPage = new PDPage(PDRectangle.LETTER);
+            doc.addPage(firstPage);
+            try (PDPageContentStream cs = new PDPageContentStream(doc, firstPage)) {
+                cs.beginText();
+                cs.setFont(font, 12);
+                cs.setLeading(18f);
+                cs.newLineAtOffset(50, 720);
+                for (String line : digitalLines) {
+                    cs.showText(line);
+                    cs.newLine();
+                }
+                cs.endText();
+                if (inlineOnSamePage) {
+                    PDImageXObject inlineObj = LosslessFactory.createFromImage(doc, scanImg);
+                    cs.drawImage(inlineObj, 30, 80, 520, 320);
+                }
+            }
+            if (!inlineOnSamePage) {
+                PDPage scanPage = new PDPage(PDRectangle.LETTER);
+                doc.addPage(scanPage);
+                PDImageXObject pageObj = LosslessFactory.createFromImage(doc, scanImg);
+                try (PDPageContentStream cs2 = new PDPageContentStream(doc, scanPage)) {
+                    cs2.drawImage(pageObj, 20, 220, 560, 400);
+                }
+            }
+            doc.save(out);
+            return out.toByteArray();
+        }
+    }
+
+    private static BufferedImage renderTextImage(List<String> lines) {
+        BufferedImage img = new BufferedImage(1400, 1000, BufferedImage.TYPE_INT_RGB);
+        Graphics2D g = img.createGraphics();
+        g.setColor(Color.WHITE);
+        g.fillRect(0, 0, 1400, 1000);
+        g.setColor(Color.BLACK);
+        g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
+        g.setFont(new Font("SansSerif", Font.BOLD, 34));
+        int y = 120;
+        for (String line : lines) {
+            g.drawString(line, 80, y);
+            y += 70;
+        }
+        g.dispose();
+        return img;
     }
 
     static byte[] createMultiPageDigitalPdf(List<List<String>> pagesLines) throws Exception {

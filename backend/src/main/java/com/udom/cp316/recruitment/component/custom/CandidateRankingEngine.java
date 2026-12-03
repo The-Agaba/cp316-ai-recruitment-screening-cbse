@@ -183,16 +183,24 @@ public class CandidateRankingEngine implements CandidateRankingComponent {
         }
         Set<String> candidateLower = candidateCerts.stream()
                 .filter(c -> c != null && !c.isBlank())
-                .map(c -> c.toLowerCase(Locale.ROOT))
-                .collect(Collectors.toSet());
-        long matched = cleanPreferred.stream()
-                .filter(req -> candidateLower.stream().anyMatch(c -> c.contains(req.toLowerCase(Locale.ROOT))
-                        || req.toLowerCase(Locale.ROOT).contains(c)))
+                .map(c -> c.toLowerCase(Locale.ROOT).trim())
+                .collect(Collectors.toCollection(LinkedHashSet::new));
+        long matchedPreferred = cleanPreferred.stream()
+                .filter(req -> candidateLower.stream().anyMatch(c ->
+                        c.contains(req.toLowerCase(Locale.ROOT)) || req.toLowerCase(Locale.ROOT).contains(c)))
                 .count();
-        if (matched > 0) {
-            return Math.min(CERTIFICATIONS_WEIGHT, 5.0 + ((double) matched / cleanPreferred.size()) * 5.0);
+        long otherCerts = candidateLower.stream()
+                .filter(c -> cleanPreferred.stream().noneMatch(req ->
+                        c.contains(req.toLowerCase(Locale.ROOT)) || req.toLowerCase(Locale.ROOT).contains(c)))
+                .count();
+
+        if (matchedPreferred > 0) {
+            double primaryScore = 5.0 + ((double) matchedPreferred / cleanPreferred.size()) * 5.0;
+            double otherBonus = Math.min(2.0, otherCerts * 1.0);
+            return Math.min(CERTIFICATIONS_WEIGHT, primaryScore + otherBonus);
         }
-        return 4.0;
+        // Unlisted / general certificates still receive small credit compared to job-required certs
+        return Math.min(3.5, otherCerts * 1.5);
     }
 
     private boolean matchesSkill(Set<String> candidateSkillsLower, String target) {

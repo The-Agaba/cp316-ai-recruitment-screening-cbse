@@ -106,6 +106,7 @@ public class ResumeScreeningOrchestrator {
         long d1 = System.currentTimeMillis() - t1;
 
         String effectiveText = pdfResult.extractedText();
+        boolean hasSubstantiveDigital = pdfResult.hasSubstantiveDigitalText();
         String extractionMethod = "PDFBOX_TEXT";
 
         trace.add(new ComponentTraceEntry(
@@ -118,22 +119,22 @@ public class ResumeScreeningOrchestrator {
                 String.format("%d page(s), %d embedded chars", pdfResult.pageCount(), effectiveText.length()),
                 d1,
                 "SUCCESS",
-                String.format("Parsed %d page(s); OCR fallback required: %s",
-                        pdfResult.pageCount(), pdfResult.requiresOcrFallback())
+                String.format("Parsed %d page(s); scanned pages=%s, hybrid image pages=%s",
+                        pdfResult.pageCount(), pdfResult.ocrPageNumbers(), pdfResult.hybridImagePageNumbers())
         ));
 
-        // 2. Conditional Step: Render pages & invoke Tesseract OCR (Tess4J) or record SKIPPED
-        if (pdfResult.requiresOcrFallback()) {
+        // 2. Conditional Step: Targeted Tesseract OCR for scanned pages AND inline certificate scans
+        if (pdfResult.hasTargetedOcrWork()) {
             long tRender = System.currentTimeMillis();
             List<BufferedImage> renderedImages;
             try {
-                renderedImages = pdfExtractor.renderPagesAsImages(pdfBytes);
+                renderedImages = pdfExtractor.extractImagesForOcr(pdfBytes, pdfResult);
             } catch (ComponentException ex) {
                 trace.add(new ComponentTraceEntry(
                         step,
                         "Apache PDFBox 3.0.3",
                         "REUSED",
-                        "PdfTextExtractorComponent.renderPagesAsImages()",
+                        "PdfTextExtractorComponent.extractImagesForOcr()",
                         "Sequential",
                         String.format("%s (%d page(s))", safeFile, pdfResult.pageCount()),
                         "Exception: " + ex.getErrorCode(),
@@ -145,53 +146,115 @@ public class ResumeScreeningOrchestrator {
                 throw ex;
             }
             long dRender = System.currentTimeMillis() - tRender;
-            trace.add(new ComponentTraceEntry(
-                    step++,
-                    "Apache PDFBox 3.0.3",
-                    "REUSED",
-                    "PdfTextExtractorComponent.renderPagesAsImages()",
-                    "Sequential",
-                    String.format("%s (%d page(s))", safeFile, pdfResult.pageCount()),
-                    String.format("%d RGB image(s) @ 220 DPI", renderedImages.size()),
-                    dRender,
-                    "SUCCESS",
-                    String.format("Rendered %d scanned page image(s) at 220 DPI for OCR", renderedImages.size())
-            ));
-
-            long tOcr = System.currentTimeMillis();
-            try {
-                effectiveText = ocrEngine.extractTextFromImages(renderedImages, safeFile);
-            } catch (ComponentException ex) {
+            if (renderedImages.isEmpty() && hasSubstantiveDigital) {
                 trace.add(new ComponentTraceEntry(
-                        step,
+                        step++,
                         "Tesseract OCR (Tess4J 5.13.0)",
                         "REUSED",
                         "OcrEngineComponent.extractTextFromImages()",
                         "Sequential",
-                        String.format("%d rasterized image(s)", renderedImages.size()),
-                        "Exception: " + ex.getErrorCode(),
-                        System.currentTimeMillis() - tOcr,
-                        "FAILED",
-                        ex.getMessage()
+                        "Conditional check (no substantive raster scans found)",
+                        "Skipped (digital text layer used)",
+                        dRender,
+                        "SKIPPED",
+                        "No readable raster images required OCR; digital PDFBox text retained."
                 ));
-                ex.setComponentTrace(trace);
-                throw ex;
-            }
-            long dOcr = System.currentTimeMillis() - tOcr;
-            extractionMethod = "TESSERACT_OCR";
+            } else {
+                trace.add(new ComponentTraceEntry(
+                        step++,
+                        "Apache PDFBox 3.0.3",
+                        "REUSED",
+                        "PdfTextExtractorComponent.extractImagesForOcr()",
+                        "Sequential",
+                        String.format("%s (%d page(s))", safeFile, pdfResult.pageCount()),
+                        String.format("%d image(s) queued for OCR", renderedImages.size()),
+                        dRender,
+                        "SUCCESS",
+                        String.format("Prepared %d scanned page / inline image(s) for OCR", renderedImages.size())
+                ));
 
-            trace.add(new ComponentTraceEntry(
-                    step++,
-                    "Tesseract OCR (Tess4J 5.13.0)",
-                    "REUSED",
-                    "OcrEngineComponent.extractTextFromImages()",
-                    "Sequential",
-                    String.format("%d rasterized image(s)", renderedImages.size()),
-                    String.format("%d OCR characters", effectiveText.length()),
-                    dOcr,
-                    "SUCCESS",
-                    String.format("Recovered %d chars from scanned PDF via Tesseract OCR", effectiveText.length())
-            ));
+                long tOcr = System.currentTimeMillis();
+                try {
+                    String ocrText = ocrEngine.extractTextFromImages(renderedImages, safeFile);
+                    long dOcr = System.currentTimeMillis() - tOcr;
+                    if (!hasSubstantiveDigital) {
+                        effectiveText = ocrText;
+                        extractionMethod = "TESSERACT_OCR";
+                        trace.add(new ComponentTraceEntry(
+                                step++,
+                                "Tesseract OCR (Tess4J 5.13.0)",
+                                "REUSED",
+                                "OcrEngineComponent.extractTextFromImages()",
+                                "Sequential",
+                                String.format("%d rasterized image(s)", renderedImages.size()),
+                                String.format("%d OCR characters", effectiveText.length()),
+                                dOcr,
+                                "SUCCESS",
+                                String.format("Recovered %d chars from scanned PDF via Tesseract OCR", effectiveText.length())
+                        ));
+                    } else if (ocrText != null && !ocrText.isBlank()) {
+                        effectiveText = effectiveText + System.lineSeparator() + System.lineSeparator()
+                                + "--- OCR EXTRACTED TEXT FROM SCANNED PAGES & IMAGES ---" + System.lineSeparator()
+                                + ocrText;
+                        extractionMethod = "HYBRID_PDFBOX_OCR";
+                        trace.add(new ComponentTraceEntry(
+                                step++,
+                                "Tesseract OCR (Tess4J 5.13.0)",
+                                "REUSED",
+                                "OcrEngineComponent.extractTextFromImages()",
+                                "Sequential",
+                                String.format("%d hybrid scan/image(s)", renderedImages.size()),
+                                String.format("+%d OCR chars merged with written CV", ocrText.length()),
+                                dOcr,
+                                "SUCCESS",
+                                String.format("Merged %d OCR chars from scanned pages/images into written PDF text", ocrText.length())
+                        ));
+                    } else {
+                        trace.add(new ComponentTraceEntry(
+                                step++,
+                                "Tesseract OCR (Tess4J 5.13.0)",
+                                "REUSED",
+                                "OcrEngineComponent.extractTextFromImages()",
+                                "Sequential",
+                                String.format("%d decorative/empty image(s)", renderedImages.size()),
+                                "0 additional OCR characters",
+                                dOcr,
+                                "SUCCESS",
+                                "Embedded graphics yielded no text; retained digital PDFBox text."
+                        ));
+                    }
+                } catch (ComponentException ex) {
+                    long dOcr = System.currentTimeMillis() - tOcr;
+                    if (!hasSubstantiveDigital) {
+                        trace.add(new ComponentTraceEntry(
+                                step,
+                                "Tesseract OCR (Tess4J 5.13.0)",
+                                "REUSED",
+                                "OcrEngineComponent.extractTextFromImages()",
+                                "Sequential",
+                                String.format("%d rasterized image(s)", renderedImages.size()),
+                                "Exception: " + ex.getErrorCode(),
+                                dOcr,
+                                "FAILED",
+                                ex.getMessage()
+                        ));
+                        ex.setComponentTrace(trace);
+                        throw ex;
+                    }
+                    trace.add(new ComponentTraceEntry(
+                            step++,
+                            "Tesseract OCR (Tess4J 5.13.0)",
+                            "REUSED",
+                            "OcrEngineComponent.extractTextFromImages()",
+                            "Sequential",
+                            String.format("%d auxiliary image(s)", renderedImages.size()),
+                            "Degraded: " + ex.getErrorCode(),
+                            dOcr,
+                            "DEGRADED_FAILURE",
+                            "OCR failed on auxiliary image; continued screening with written PDFBox text: " + ex.getMessage()
+                    ));
+                }
+            }
         } else {
             trace.add(new ComponentTraceEntry(
                     step++,
@@ -199,8 +262,8 @@ public class ResumeScreeningOrchestrator {
                     "REUSED",
                     "OcrEngineComponent.extractTextFromImages()",
                     "Sequential",
-                    "Conditional check (embedded text >= 30 chars)",
-                    "Skipped (digital text layer present)",
+                    "Conditional check (all pages >= 30 digital chars, no scan images)",
+                    "Skipped (pure digital text layer)",
                     0,
                     "SKIPPED",
                     "Digital text extracted directly by Apache PDFBox; OCR fallback not needed."

@@ -8,18 +8,18 @@ PASS[sticky-scroll@dashboard] sy=1525 sbTop=0 sbBottom=900 tbTop=0
 PASS[dashboard-grid@1440px] url=/dashboard vw=1440 clipped=0 errs=0
 PASS[candidate-modal-xl@1440x900] bodyH=729/729 bottom=820/900
 PASS[candidate-detail-modal@1440px] url=/dashboard vw=1440 clipped=0 errs=0
-PASS[custom-scrollbar@resume-preview] {"ok":true,"sbWidth":6,"scrollH":499,"clientH":185}
+PASS[custom-scrollbar@resume-preview] {"ok":true,"sbWidth":6,"scrollH":516,"clientH":185}
 PASS[dashboard-table@1440px] url=/dashboard vw=1440 clipped=0 errs=0
 PASS[review-resumes-modal@1440px] url=/dashboard vw=1440 clipped=0 errs=0
 PASS[sticky-scroll@resume-reader] sy=248 sbTop=0 sbBottom=900 tbTop=0
 PASS[full-resume-reader@1440px] url=/resumes/14 vw=1440 clipped=0 errs=0
 PASS[quiz-bank@1440px] url=/dashboard?tab=quiz-bank vw=1440 clipped=0 errs=0
 PASS[job-quiz-configurator@1440px] url=/dashboard?tab=jobs vw=1440 clipped=0 errs=0
-PASS[candidate-dedicated-page@1024x700] path=/candidates/14 hasModal=false
-PASS[candidate-profile@1024x700] url=/candidates/14 vw=1024 clipped=0 errs=0
+PASS[candidate-dedicated-page@1024x700] path=/candidates/7 hasModal=false
+PASS[candidate-profile@1024x700] url=/candidates/7 vw=1024 clipped=0 errs=0
 PASS[dashboard-all-jobs@768px] url=/dashboard vw=768 clipped=0 errs=0
 PASS[mobile-dashboard@390px] url=/dashboard vw=390 clipped=0 errs=0
 PASS[mobile-candidate-profile@390px] url=/candidates/14 vw=390 clipped=0 errs=0
 PASS[candidate-portal@1440px] url=/candidate vw=1440 clipped=0 errs=0
-PASS[candidate-portal-modal@1440x900] {"ok":true,"scrollHeight":690,"clientHeight":690,"bottom":778,"innerHeight":900}
+PASS[candidate-portal-modal@1440x900] {"ok":true,"scrollHeight":690,"clientHeight":690,"bottom":782,"innerHeight":900}
 ALL_UI_E2E_CHECKS_PASSED

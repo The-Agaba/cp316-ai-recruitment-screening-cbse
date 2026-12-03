@@ -118,6 +118,14 @@ export default function CandidateProfileView({
     ];
   }, [application]);
 
+  const certInfoSummary = useMemo(() => {
+    const row = previewRows.find((r) => r.key?.toLowerCase() === 'certificate info');
+    if (row && row.value && row.value.toLowerCase() !== 'none detected') {
+      return row.value;
+    }
+    return application.certifications.length > 0 ? application.certifications.join(' | ') : '';
+  }, [previewRows, application.certifications]);
+
   const defaultVisibleLimit = compactLayout ? 2 : 3;
   const hasMultipleRows = previewRows.length > defaultVisibleLimit;
   const visiblePreviewRows =
@@ -361,7 +369,7 @@ export default function CandidateProfileView({
         <Award size={14} className="text-primary" />
         <span>Certifications &amp; Sent Document</span>
       </div>
-      <div className="structured-kv-row mb-2">
+      <div className={`structured-kv-row ${certInfoSummary ? 'mb-1' : 'mb-2'}`}>
         <span className="structured-kv-key">Certifications:</span>
         <span className="structured-kv-val">
           {application.certifications.length > 0
@@ -369,6 +377,12 @@ export default function CandidateProfileView({
             : 'None detected'}
         </span>
       </div>
+      {certInfoSummary && (
+        <div className="structured-kv-row mb-2">
+          <span className="structured-kv-key">Certificate Info:</span>
+          <span className="structured-kv-val">{certInfoSummary}</span>
+        </div>
+      )}
       <div className="d-flex align-items-center justify-content-between gap-2 flex-wrap">
         <div className="d-flex align-items-center gap-2 text-muted min-w-0">
           <FileText size={14} className="flex-shrink-0 text-primary" />

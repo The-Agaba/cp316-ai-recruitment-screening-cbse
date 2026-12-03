@@ -13,4 +13,8 @@ public interface PdfTextExtractorComponent {
     PdfExtractionResult extractText(byte[] pdfBytes, String filename);
 
     List<BufferedImage> renderPagesAsImages(byte[] pdfBytes);
+
+    default List<BufferedImage> extractImagesForOcr(byte[] pdfBytes, PdfExtractionResult extraction) {
+        return renderPagesAsImages(pdfBytes);
+    }
 }

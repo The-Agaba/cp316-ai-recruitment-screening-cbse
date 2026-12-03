@@ -166,4 +166,53 @@ class CandidateRankingEngineUnitTest {
         assertThat(result.totalScore()).isGreaterThan(90.0);
         assertThat(result.recommendation()).isEqualTo("SHORTLIST");
     }
+
+    @Test
+    @DisplayName("TC-23: OpenNLP extracts structured Certificate Info summaries and ranking awards small bonus for unlisted certificates")
+    void generalCertificateSummaryExtractedAndAwardedMinorWeight() {
+        OpenNlpSkillExtractorAdapter nlp = new OpenNlpSkillExtractorAdapter();
+        JobCriteria javaCriteria = new JobCriteria(
+                1L,
+                "Senior Java & Spring Boot Engineer",
+                List.of("Java", "Spring Boot", "PostgreSQL"),
+                List.of("Docker"),
+                3.0,
+                "Bachelor's Degree",
+                2,
+                List.of("AWS Certified", "Oracle Certified")
+        );
+
+        String resumeWithOtherCert = """
+                COLLIN AGABA - SOFTWARE ENGINEER
+                4 years of experience building Java and Spring Boot services backed by PostgreSQL and Docker.
+                EXPERIENCE
+                - Built scalable Java, Spring Boot, PostgreSQL, and Docker APIs.
+                EDUCATION
+                Bachelor of Science in Software Engineering
+                CERTIFICATIONS & AWARDS
+                Leadership Certificate: Best in leadership
+                """;
+
+        ExtractedCandidateSignals otherCertSignals = nlp.extractSignals(resumeWithOtherCert, javaCriteria);
+        assertThat(otherCertSignals.certifications()).contains("Leadership Certificate: Best in leadership");
+        assertThat(otherCertSignals.summaryExcerpt())
+                .contains("Certificate Info: Leadership Certificate: Best in leadership")
+                .contains("Headline:")
+                .contains("Key Skills:")
+                .contains("Highlights:");
+
+        RankingResult otherOnlyRank = engine.rankCandidate(javaCriteria, otherCertSignals);
+        assertThat(otherOnlyRank.certificationsScore()).isBetween(1.0, 3.5);
+
+        ExtractedCandidateSignals partialPlusOtherSignals = new ExtractedCandidateSignals(
+                otherCertSignals.skills(),
+                otherCertSignals.highestEducation(),
+                otherCertSignals.educationTier(),
+                List.of("AWS Certified Solutions Architect", "Leadership Certificate: Best in leadership"),
+                otherCertSignals.yearsOfExperience(),
+                otherCertSignals.summaryExcerpt()
+        );
+        RankingResult partialPlusOtherRank = engine.rankCandidate(javaCriteria, partialPlusOtherSignals);
+        assertThat(partialPlusOtherRank.certificationsScore()).isEqualTo(8.5);
+    }
 }
