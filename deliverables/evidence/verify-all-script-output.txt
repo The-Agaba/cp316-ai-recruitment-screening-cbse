@@ -1,4 +1,4 @@
-=== 1. VERIFY TESSERACT OCR LANGUAGE MODEL ===
+﻿=== 1. VERIFY TESSERACT OCR LANGUAGE MODEL ===
 
 Name             Length
 ----             ------
@@ -54,8 +54,8 @@ eng.traineddata 4113088
 [INFO] -------------------------------------------------------
 [INFO] Running com.udom.cp316.recruitment.AuthIntegrationTest
 [INFO] [stdout] Standard Commons Logging discovery in action with spring-jcl: please remove commons-logging.jar from classpath in order to avoid potential conflicts
-[INFO] [stdout] 10:47:17.928 [main] INFO org.springframework.test.context.support.AnnotationConfigContextLoaderUtils -- Could not detect default configuration classes for test class [com.udom.cp316.recruitment.AuthIntegrationTest]: AuthIntegrationTest does not declare any static, non-private, non-final, nested classes annotated with @Configuration.
-[INFO] [stdout] 10:47:18.061 [main] INFO org.springframework.boot.test.context.SpringBootTestContextBootstrapper -- Found @SpringBootConfiguration com.udom.cp316.recruitment.RecruitmentApplication for test class com.udom.cp316.recruitment.AuthIntegrationTest
+[INFO] [stdout] 16:05:48.137 [main] INFO org.springframework.test.context.support.AnnotationConfigContextLoaderUtils -- Could not detect default configuration classes for test class [com.udom.cp316.recruitment.AuthIntegrationTest]: AuthIntegrationTest does not declare any static, non-private, non-final, nested classes annotated with @Configuration.
+[INFO] [stdout] 16:05:48.398 [main] INFO org.springframework.boot.test.context.SpringBootTestContextBootstrapper -- Found @SpringBootConfiguration com.udom.cp316.recruitment.RecruitmentApplication for test class com.udom.cp316.recruitment.AuthIntegrationTest
 [INFO] [stdout] 
 [INFO] [stdout]   .   ____          _            __ _ _
  /\\ / ___'_ __ _ _(_)_ __  __ _ \ \ \ \
@@ -66,18 +66,18 @@ eng.traineddata 4113088
 
 [INFO] [stdout]  :: Spring Boot ::                (v3.4.3)
 [INFO] [stdout] 
-[INFO] [stdout] 2026-12-03T10:47:18.970+03:00  INFO 33924 --- [           main] c.u.c.recruitment.AuthIntegrationTest    : Starting AuthIntegrationTest using Java 21.0.10 with PID 33924 (started by colli in C:\Users\colli\Desktop\LECTURES\CP316 - Selected Topics in  SE\project\backend)
-[INFO] [stdout] 2026-12-03T10:47:18.973+03:00  INFO 33924 --- [           main] c.u.c.recruitment.AuthIntegrationTest    : The following 1 profile is active: "test"
-[INFO] [stdout] 2026-12-03T10:47:22.882+03:00  INFO 33924 --- [           main] .s.d.r.c.RepositoryConfigurationDelegate : Bootstrapping Spring Data JPA repositories in DEFAULT mode.
-[INFO] [stdout] 2026-12-03T10:47:23.092+03:00  INFO 33924 --- [           main] .s.d.r.c.RepositoryConfigurationDelegate : Finished Spring Data repository scanning in 175 ms. Found 4 JPA repository interfaces.
-[INFO] [stdout] 2026-12-03T10:47:24.554+03:00  INFO 33924 --- [           main] o.hibernate.jpa.internal.util.LogHelper  : HHH000204: Processing PersistenceUnitInfo [name: default]
-[INFO] [stdout] 2026-12-03T10:47:24.741+03:00  INFO 33924 --- [           main] org.hibernate.Version                    : HHH000412: Hibernate ORM core version 6.6.8.Final
-[INFO] [stdout] 2026-12-03T10:47:24.841+03:00  INFO 33924 --- [           main] o.h.c.internal.RegionFactoryInitiator    : HHH000026: Second-level cache disabled
-[INFO] [stdout] 2026-12-03T10:47:25.664+03:00  INFO 33924 --- [           main] o.s.o.j.p.SpringPersistenceUnitInfo      : No LoadTimeWeaver setup: ignoring JPA class transformer
-[INFO] [stdout] 2026-12-03T10:47:25.751+03:00  INFO 33924 --- [           main] com.zaxxer.hikari.HikariDataSource       : HikariPool-1 - Starting...
-[INFO] [stdout] 2026-12-03T10:47:26.196+03:00  INFO 33924 --- [           main] com.zaxxer.hikari.pool.HikariPool        : HikariPool-1 - Added connection conn0: url=jdbc:h2:mem:recruitment_test_db user=SA
-[INFO] [stdout] 2026-12-03T10:47:26.200+03:00  INFO 33924 --- [           main] com.zaxxer.hikari.HikariDataSource       : HikariPool-1 - Start completed.
-[INFO] [stdout] 2026-12-03T10:47:26.339+03:00  INFO 33924 --- [           main] org.hibernate.orm.connections.pooling    : HHH10001005: Database info:
+[INFO] [stdout] 2026-12-03T16:05:49.345+03:00  INFO 35504 --- [           main] c.u.c.recruitment.AuthIntegrationTest    : Starting AuthIntegrationTest using Java 21.0.10 with PID 35504 (started by colli in C:\Users\colli\Desktop\LECTURES\CP316 - Selected Topics in  SE\project\backend)
+[INFO] [stdout] 2026-12-03T16:05:49.347+03:00  INFO 35504 --- [           main] c.u.c.recruitment.AuthIntegrationTest    : The following 1 profile is active: "test"
+[INFO] [stdout] 2026-12-03T16:05:51.548+03:00  INFO 35504 --- [           main] .s.d.r.c.RepositoryConfigurationDelegate : Bootstrapping Spring Data JPA repositories in DEFAULT mode.
+[INFO] [stdout] 2026-12-03T16:05:51.815+03:00  INFO 35504 --- [           main] .s.d.r.c.RepositoryConfigurationDelegate : Finished Spring Data repository scanning in 235 ms. Found 4 JPA repository interfaces.
+[INFO] [stdout] 2026-12-03T16:05:53.305+03:00  INFO 35504 --- [           main] o.hibernate.jpa.internal.util.LogHelper  : HHH000204: Processing PersistenceUnitInfo [name: default]
+[INFO] [stdout] 2026-12-03T16:05:53.507+03:00  INFO 35504 --- [           main] org.hibernate.Version                    : HHH000412: Hibernate ORM core version 6.6.8.Final
+[INFO] [stdout] 2026-12-03T16:05:53.605+03:00  INFO 35504 --- [           main] o.h.c.internal.RegionFactoryInitiator    : HHH000026: Second-level cache disabled
+[INFO] [stdout] 2026-12-03T16:05:54.509+03:00  INFO 35504 --- [           main] o.s.o.j.p.SpringPersistenceUnitInfo      : No LoadTimeWeaver setup: ignoring JPA class transformer
+[INFO] [stdout] 2026-12-03T16:05:54.599+03:00  INFO 35504 --- [           main] com.zaxxer.hikari.HikariDataSource       : HikariPool-1 - Starting...
+[INFO] [stdout] 2026-12-03T16:05:55.269+03:00  INFO 35504 --- [           main] com.zaxxer.hikari.pool.HikariPool        : HikariPool-1 - Added connection conn0: url=jdbc:h2:mem:recruitment_test_db user=SA
+[INFO] [stdout] 2026-12-03T16:05:55.277+03:00  INFO 35504 --- [           main] com.zaxxer.hikari.HikariDataSource       : HikariPool-1 - Start completed.
+[INFO] [stdout] 2026-12-03T16:05:55.699+03:00  INFO 35504 --- [           main] org.hibernate.orm.connections.pooling    : HHH10001005: Database info:
 	Database JDBC URL [Connecting through datasource 'HikariDataSource (HikariPool-1)']
 	Database driver: undefined/unknown
 	Database version: 2.3.232
@@ -85,61 +85,61 @@ eng.traineddata 4113088
 	Isolation level: undefined/unknown
 	Minimum pool size: undefined/unknown
 	Maximum pool size: undefined/unknown
-[INFO] [stdout] 2026-12-03T10:47:28.865+03:00  INFO 33924 --- [           main] o.h.e.t.j.p.i.JtaPlatformInitiator       : HHH000489: No JTA platform available (set 'hibernate.transaction.jta.platform' to enable JTA platform integration)
-[INFO] [stdout] 2026-12-03T10:47:29.012+03:00  INFO 33924 --- [           main] j.LocalContainerEntityManagerFactoryBean : Initialized JPA EntityManagerFactory for persistence unit 'default'
-[INFO] [stdout] 2026-12-03T10:47:30.340+03:00  INFO 33924 --- [           main] o.s.d.j.r.query.QueryEnhancerFactory     : Hibernate is in classpath; If applicable, HQL parser will be used.
-[INFO] [stdout] 2026-12-03T10:47:34.131+03:00  INFO 33924 --- [           main] r$InitializeUserDetailsManagerConfigurer : Global AuthenticationManager configured with UserDetailsService bean with name customUserDetailsService
-[INFO] [stdout] 2026-12-03T10:47:35.972+03:00  INFO 33924 --- [           main] o.s.b.t.m.w.SpringBootMockServletContext : Initializing Spring TestDispatcherServlet ''
-[INFO] [stdout] 2026-12-03T10:47:35.973+03:00  INFO 33924 --- [           main] o.s.t.web.servlet.TestDispatcherServlet  : Initializing Servlet ''
-[INFO] [stdout] 2026-12-03T10:47:35.975+03:00  INFO 33924 --- [           main] o.s.t.web.servlet.TestDispatcherServlet  : Completed initialization in 2 ms
-[INFO] [stdout] 2026-12-03T10:47:36.033+03:00  INFO 33924 --- [           main] c.u.c.recruitment.AuthIntegrationTest    : Started AuthIntegrationTest in 17.7 seconds (process running for 19.047)
+[INFO] [stdout] 2026-12-03T16:05:58.090+03:00  INFO 35504 --- [           main] o.h.e.t.j.p.i.JtaPlatformInitiator       : HHH000489: No JTA platform available (set 'hibernate.transaction.jta.platform' to enable JTA platform integration)
+[INFO] [stdout] 2026-12-03T16:05:58.208+03:00  INFO 35504 --- [           main] j.LocalContainerEntityManagerFactoryBean : Initialized JPA EntityManagerFactory for persistence unit 'default'
+[INFO] [stdout] 2026-12-03T16:05:59.261+03:00  INFO 35504 --- [           main] o.s.d.j.r.query.QueryEnhancerFactory     : Hibernate is in classpath; If applicable, HQL parser will be used.
+[INFO] [stdout] 2026-12-03T16:06:02.463+03:00  INFO 35504 --- [           main] r$InitializeUserDetailsManagerConfigurer : Global AuthenticationManager configured with UserDetailsService bean with name customUserDetailsService
+[INFO] [stdout] 2026-12-03T16:06:04.118+03:00  INFO 35504 --- [           main] o.s.b.t.m.w.SpringBootMockServletContext : Initializing Spring TestDispatcherServlet ''
+[INFO] [stdout] 2026-12-03T16:06:04.119+03:00  INFO 35504 --- [           main] o.s.t.web.servlet.TestDispatcherServlet  : Initializing Servlet ''
+[INFO] [stdout] 2026-12-03T16:06:04.123+03:00  INFO 35504 --- [           main] o.s.t.web.servlet.TestDispatcherServlet  : Completed initialization in 4 ms
+[INFO] [stdout] 2026-12-03T16:06:04.179+03:00  INFO 35504 --- [           main] c.u.c.recruitment.AuthIntegrationTest    : Started AuthIntegrationTest in 15.46 seconds (process running for 17.701)
 [WARNING] [stderr] Mockito is currently self-attaching to enable the inline-mock-maker. This will no longer work in future releases of the JDK. Please add Mockito as an agent to your build what is described in Mockito's documentation: https://javadoc.io/doc/org.mockito/mockito-core/latest/org/mockito/Mockito.html#0.3
 [WARNING] [stderr] Java HotSpot(TM) 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
 [WARNING] [stderr] WARNING: A Java agent has been loaded dynamically (C:\Users\colli\.m2\repository\net\bytebuddy\byte-buddy-agent\1.15.11\byte-buddy-agent-1.15.11.jar)
 [WARNING] [stderr] WARNING: If a serviceability tool is in use, please run with -XX:+EnableDynamicAgentLoading to hide this warning
 [WARNING] [stderr] WARNING: If a serviceability tool is not in use, please run with -Djdk.instrument.traceUsage for more information
 [WARNING] [stderr] WARNING: Dynamic loading of agents will be disallowed by default in a future release
-[INFO] [stdout] 2026-12-03T10:47:39.463+03:00  INFO 33924 --- [/127.0.0.1:3181] c.icegreen.greenmail.user.UserManager    : Created user login verify.me@example.com for address verify.me@example.com with password verify.me@example.com because it didn't exist before.
-[INFO] [stdout] 2026-12-03T10:47:42.254+03:00  INFO 33924 --- [/127.0.0.1:3182] c.icegreen.greenmail.user.UserManager    : Created user login new.candidate@example.com for address new.candidate@example.com with password new.candidate@example.com because it didn't exist before.
-[INFO] Tests run: 6, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 24.54 s -- in com.udom.cp316.recruitment.AuthIntegrationTest
+[INFO] [stdout] 2026-12-03T16:06:07.315+03:00  INFO 35504 --- [127.0.0.1:36116] c.icegreen.greenmail.user.UserManager    : Created user login verify.me@example.com for address verify.me@example.com with password verify.me@example.com because it didn't exist before.
+[INFO] [stdout] 2026-12-03T16:06:09.859+03:00  INFO 35504 --- [127.0.0.1:43049] c.icegreen.greenmail.user.UserManager    : Created user login new.candidate@example.com for address new.candidate@example.com with password new.candidate@example.com because it didn't exist before.
+[INFO] Tests run: 6, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 22.09 s -- in com.udom.cp316.recruitment.AuthIntegrationTest
 [INFO] Running com.udom.cp316.recruitment.CandidateRankingEngineUnitTest
-[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.122 s -- in com.udom.cp316.recruitment.CandidateRankingEngineUnitTest
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.086 s -- in com.udom.cp316.recruitment.CandidateRankingEngineUnitTest
 [INFO] Running com.udom.cp316.recruitment.CandidateRankingIntegrationTest
-[INFO] [stdout] 2026-12-03T10:47:42.411+03:00  INFO 33924 --- [           main] t.c.s.AnnotationConfigContextLoaderUtils : Could not detect default configuration classes for test class [com.udom.cp316.recruitment.CandidateRankingIntegrationTest]: CandidateRankingIntegrationTest does not declare any static, non-private, non-final, nested classes annotated with @Configuration.
-[INFO] [stdout] 2026-12-03T10:47:42.421+03:00  INFO 33924 --- [           main] .b.t.c.SpringBootTestContextBootstrapper : Found @SpringBootConfiguration com.udom.cp316.recruitment.RecruitmentApplication for test class com.udom.cp316.recruitment.CandidateRankingIntegrationTest
-[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.036 s -- in com.udom.cp316.recruitment.CandidateRankingIntegrationTest
+[INFO] [stdout] 2026-12-03T16:06:09.975+03:00  INFO 35504 --- [           main] t.c.s.AnnotationConfigContextLoaderUtils : Could not detect default configuration classes for test class [com.udom.cp316.recruitment.CandidateRankingIntegrationTest]: CandidateRankingIntegrationTest does not declare any static, non-private, non-final, nested classes annotated with @Configuration.
+[INFO] [stdout] 2026-12-03T16:06:09.984+03:00  INFO 35504 --- [           main] .b.t.c.SpringBootTestContextBootstrapper : Found @SpringBootConfiguration com.udom.cp316.recruitment.RecruitmentApplication for test class com.udom.cp316.recruitment.CandidateRankingIntegrationTest
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.924 s -- in com.udom.cp316.recruitment.CandidateRankingIntegrationTest
 [INFO] Running com.udom.cp316.recruitment.EmailNotificationIntegrationTest
-[INFO] [stdout] 2026-12-03T10:47:43.453+03:00  INFO 33924 --- [           main] t.c.s.AnnotationConfigContextLoaderUtils : Could not detect default configuration classes for test class [com.udom.cp316.recruitment.EmailNotificationIntegrationTest]: EmailNotificationIntegrationTest does not declare any static, non-private, non-final, nested classes annotated with @Configuration.
-[INFO] [stdout] 2026-12-03T10:47:43.462+03:00  INFO 33924 --- [           main] .b.t.c.SpringBootTestContextBootstrapper : Found @SpringBootConfiguration com.udom.cp316.recruitment.RecruitmentApplication for test class com.udom.cp316.recruitment.EmailNotificationIntegrationTest
-[INFO] [stdout] 2026-12-03T10:47:43.827+03:00  INFO 33924 --- [127.0.0.1:54268] c.icegreen.greenmail.user.UserManager    : Created user login grace.neema@example.com for address grace.neema@example.com with password grace.neema@example.com because it didn't exist before.
-[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.429 s -- in com.udom.cp316.recruitment.EmailNotificationIntegrationTest
+[INFO] [stdout] 2026-12-03T16:06:10.902+03:00  INFO 35504 --- [           main] t.c.s.AnnotationConfigContextLoaderUtils : Could not detect default configuration classes for test class [com.udom.cp316.recruitment.EmailNotificationIntegrationTest]: EmailNotificationIntegrationTest does not declare any static, non-private, non-final, nested classes annotated with @Configuration.
+[INFO] [stdout] 2026-12-03T16:06:10.924+03:00  INFO 35504 --- [           main] .b.t.c.SpringBootTestContextBootstrapper : Found @SpringBootConfiguration com.udom.cp316.recruitment.RecruitmentApplication for test class com.udom.cp316.recruitment.EmailNotificationIntegrationTest
+[INFO] [stdout] 2026-12-03T16:06:11.155+03:00  INFO 35504 --- [127.0.0.1:55629] c.icegreen.greenmail.user.UserManager    : Created user login grace.neema@example.com for address grace.neema@example.com with password grace.neema@example.com because it didn't exist before.
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.306 s -- in com.udom.cp316.recruitment.EmailNotificationIntegrationTest
 [INFO] Running com.udom.cp316.recruitment.ExceptionHandlingIntegrationTest
-[INFO] [stdout] 2026-12-03T10:47:43.889+03:00  INFO 33924 --- [           main] t.c.s.AnnotationConfigContextLoaderUtils : Could not detect default configuration classes for test class [com.udom.cp316.recruitment.ExceptionHandlingIntegrationTest]: ExceptionHandlingIntegrationTest does not declare any static, non-private, non-final, nested classes annotated with @Configuration.
-[INFO] [stdout] 2026-12-03T10:47:43.896+03:00  INFO 33924 --- [           main] .b.t.c.SpringBootTestContextBootstrapper : Found @SpringBootConfiguration com.udom.cp316.recruitment.RecruitmentApplication for test class com.udom.cp316.recruitment.ExceptionHandlingIntegrationTest
-[INFO] Tests run: 5, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 2.239 s -- in com.udom.cp316.recruitment.ExceptionHandlingIntegrationTest
+[INFO] [stdout] 2026-12-03T16:06:11.212+03:00  INFO 35504 --- [           main] t.c.s.AnnotationConfigContextLoaderUtils : Could not detect default configuration classes for test class [com.udom.cp316.recruitment.ExceptionHandlingIntegrationTest]: ExceptionHandlingIntegrationTest does not declare any static, non-private, non-final, nested classes annotated with @Configuration.
+[INFO] [stdout] 2026-12-03T16:06:11.218+03:00  INFO 35504 --- [           main] .b.t.c.SpringBootTestContextBootstrapper : Found @SpringBootConfiguration com.udom.cp316.recruitment.RecruitmentApplication for test class com.udom.cp316.recruitment.ExceptionHandlingIntegrationTest
+[INFO] Tests run: 5, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.948 s -- in com.udom.cp316.recruitment.ExceptionHandlingIntegrationTest
 [INFO] Running com.udom.cp316.recruitment.JobManagementIntegrationTest
-[INFO] [stdout] 2026-12-03T10:47:46.132+03:00  INFO 33924 --- [           main] t.c.s.AnnotationConfigContextLoaderUtils : Could not detect default configuration classes for test class [com.udom.cp316.recruitment.JobManagementIntegrationTest]: JobManagementIntegrationTest does not declare any static, non-private, non-final, nested classes annotated with @Configuration.
-[INFO] [stdout] 2026-12-03T10:47:46.137+03:00  INFO 33924 --- [           main] .b.t.c.SpringBootTestContextBootstrapper : Found @SpringBootConfiguration com.udom.cp316.recruitment.RecruitmentApplication for test class com.udom.cp316.recruitment.JobManagementIntegrationTest
-[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.284 s -- in com.udom.cp316.recruitment.JobManagementIntegrationTest
+[INFO] [stdout] 2026-12-03T16:06:13.162+03:00  INFO 35504 --- [           main] t.c.s.AnnotationConfigContextLoaderUtils : Could not detect default configuration classes for test class [com.udom.cp316.recruitment.JobManagementIntegrationTest]: JobManagementIntegrationTest does not declare any static, non-private, non-final, nested classes annotated with @Configuration.
+[INFO] [stdout] 2026-12-03T16:06:13.168+03:00  INFO 35504 --- [           main] .b.t.c.SpringBootTestContextBootstrapper : Found @SpringBootConfiguration com.udom.cp316.recruitment.RecruitmentApplication for test class com.udom.cp316.recruitment.JobManagementIntegrationTest
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.283 s -- in com.udom.cp316.recruitment.JobManagementIntegrationTest
 [INFO] Running com.udom.cp316.recruitment.QuizBankAndAssessmentIntegrationTest
-[INFO] [stdout] 2026-12-03T10:47:46.417+03:00  INFO 33924 --- [           main] t.c.s.AnnotationConfigContextLoaderUtils : Could not detect default configuration classes for test class [com.udom.cp316.recruitment.QuizBankAndAssessmentIntegrationTest]: QuizBankAndAssessmentIntegrationTest does not declare any static, non-private, non-final, nested classes annotated with @Configuration.
-[INFO] [stdout] 2026-12-03T10:47:46.422+03:00  INFO 33924 --- [           main] .b.t.c.SpringBootTestContextBootstrapper : Found @SpringBootConfiguration com.udom.cp316.recruitment.RecruitmentApplication for test class com.udom.cp316.recruitment.QuizBankAndAssessmentIntegrationTest
-[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.709 s -- in com.udom.cp316.recruitment.QuizBankAndAssessmentIntegrationTest
+[INFO] [stdout] 2026-12-03T16:06:13.447+03:00  INFO 35504 --- [           main] t.c.s.AnnotationConfigContextLoaderUtils : Could not detect default configuration classes for test class [com.udom.cp316.recruitment.QuizBankAndAssessmentIntegrationTest]: QuizBankAndAssessmentIntegrationTest does not declare any static, non-private, non-final, nested classes annotated with @Configuration.
+[INFO] [stdout] 2026-12-03T16:06:13.452+03:00  INFO 35504 --- [           main] .b.t.c.SpringBootTestContextBootstrapper : Found @SpringBootConfiguration com.udom.cp316.recruitment.RecruitmentApplication for test class com.udom.cp316.recruitment.QuizBankAndAssessmentIntegrationTest
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.718 s -- in com.udom.cp316.recruitment.QuizBankAndAssessmentIntegrationTest
 [INFO] Running com.udom.cp316.recruitment.ResumeParsingIntegrationTest
-[INFO] [stdout] 2026-12-03T10:47:47.128+03:00  INFO 33924 --- [           main] t.c.s.AnnotationConfigContextLoaderUtils : Could not detect default configuration classes for test class [com.udom.cp316.recruitment.ResumeParsingIntegrationTest]: ResumeParsingIntegrationTest does not declare any static, non-private, non-final, nested classes annotated with @Configuration.
-[INFO] [stdout] 2026-12-03T10:47:47.134+03:00  INFO 33924 --- [           main] .b.t.c.SpringBootTestContextBootstrapper : Found @SpringBootConfiguration com.udom.cp316.recruitment.RecruitmentApplication for test class com.udom.cp316.recruitment.ResumeParsingIntegrationTest
+[INFO] [stdout] 2026-12-03T16:06:14.167+03:00  INFO 35504 --- [           main] t.c.s.AnnotationConfigContextLoaderUtils : Could not detect default configuration classes for test class [com.udom.cp316.recruitment.ResumeParsingIntegrationTest]: ResumeParsingIntegrationTest does not declare any static, non-private, non-final, nested classes annotated with @Configuration.
+[INFO] [stdout] 2026-12-03T16:06:14.172+03:00  INFO 35504 --- [           main] .b.t.c.SpringBootTestContextBootstrapper : Found @SpringBootConfiguration com.udom.cp316.recruitment.RecruitmentApplication for test class com.udom.cp316.recruitment.ResumeParsingIntegrationTest
 [WARNING] [stderr] Estimating resolution as 389
-[INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.751 s -- in com.udom.cp316.recruitment.ResumeParsingIntegrationTest
+[INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.667 s -- in com.udom.cp316.recruitment.ResumeParsingIntegrationTest
 [INFO] 
 [INFO] Results:
 [INFO] 
-[INFO] Tests run: 22, Failures: 0, Errors: 0, Skipped: 0
+[INFO] Tests run: 24, Failures: 0, Errors: 0, Skipped: 0
 [INFO] 
 [INFO] ------------------------------------------------------------------------
 [INFO] BUILD SUCCESS
 [INFO] ------------------------------------------------------------------------
-[INFO] Total time:  35.325 s
-[INFO] Finished at: 2026-12-03T10:47:49+03:00
+[INFO] Total time:  35.489 s
+[INFO] Finished at: 2026-12-03T16:06:16+03:00
 [INFO] ------------------------------------------------------------------------
 === 3. FRONTEND DEPENDENCIES & PRODUCTION BUILD ===
 recruitment-screening-frontend@1.0.0 C:\Users\colli\Desktop\LECTURES\CP316 - Selected Topics in  SE\project\frontend
@@ -165,7 +165,7 @@ transforming...
 [32m✓[39m 1998 modules transformed.
 rendering chunks...
 computing gzip size...
-[2mdist/[22m[32mindex.html                 [39m[1m[2m  1.45 kB[22m[1m[22m[2m │ gzip:   0.61 kB[22m
+[2mdist/[22m[32mindex.html                 [39m[1m[2m  1.45 kB[22m[1m[22m[2m │ gzip:   0.62 kB[22m
 [2mdist/[22m[32massets/p2-t1gcIWEs.jpg     [39m[1m[2m  8.23 kB[22m[1m[22m
 [2mdist/[22m[32massets/p10-D8QLPfdT.jpg    [39m[1m[2m 15.55 kB[22m[1m[22m
 [2mdist/[22m[32massets/p3-kEATLVKU.jpg     [39m[1m[2m 15.84 kB[22m[1m[22m
@@ -177,6 +177,6 @@ computing gzip size...
 [2mdist/[22m[32massets/p4-UcFRpyVA.jpg     [39m[1m[2m 55.38 kB[22m[1m[22m
 [2mdist/[22m[32massets/p9-GN9Vs8MO.jpg     [39m[1m[2m 69.19 kB[22m[1m[22m
 [2mdist/[22m[32massets/p11-CxfAi9MC.jpg    [39m[1m[2m 76.28 kB[22m[1m[22m
-[2mdist/[22m[35massets/index-C6C0shSC.css  [39m[1m[2m259.55 kB[22m[1m[22m[2m │ gzip:  37.32 kB[22m
-[2mdist/[22m[36massets/index-D4wcYXID.js   [39m[1m[33m513.61 kB[39m[22m[2m │ gzip: 153.23 kB[22m
-[32m✓ built in 10.56s[39m
+[2mdist/[22m[35massets/index-_UavkNic.css  [39m[1m[2m262.64 kB[22m[1m[22m[2m │ gzip:  37.95 kB[22m
+[2mdist/[22m[36massets/index-CzGIIDYd.js   [39m[1m[33m515.55 kB[39m[22m[2m │ gzip: 153.89 kB[22m
+[32m✓ built in 9.70s[39m

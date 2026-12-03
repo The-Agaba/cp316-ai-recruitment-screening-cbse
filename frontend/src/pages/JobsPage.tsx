@@ -166,60 +166,60 @@ export default function JobsPage({ user }: JobsPageProps) {
               return (
                 <Col key={job.id} md={6} lg={4} xl={3} className="px-1">
                   <article className="job-card">
-                  <div className="d-flex flex-wrap justify-content-between align-items-center gap-1 mb-1">
-                    <Badge bg="primary-subtle" text="primary-emphasis" style={{ fontSize: '0.68rem' }}>
-                      {job.department}
-                    </Badge>
-                    <Badge bg="info" text="dark" className="d-inline-flex align-items-center gap-1" style={{ fontSize: '0.68rem' }}>
-                      <MapPin size={10} />
-                      {job.location}
-                    </Badge>
-                  </div>
-                  <h6 className="fw-bold mb-1" style={{ fontSize: '0.96rem', lineHeight: 1.25 }}>{job.title}</h6>
+                    <div className="d-flex flex-wrap justify-content-between align-items-center gap-1 mb-1">
+                      <Badge bg="primary-subtle" text="primary-emphasis" style={{ fontSize: '0.68rem' }}>
+                        {job.department}
+                      </Badge>
+                      <Badge bg="info" text="dark" className="d-inline-flex align-items-center gap-1" style={{ fontSize: '0.68rem' }}>
+                        <MapPin size={10} />
+                        {job.location}
+                      </Badge>
+                    </div>
+                    <h6 className="fw-bold mb-1" style={{ fontSize: '0.96rem', lineHeight: 1.25 }}>{job.title}</h6>
 
-                  <p className="text-muted mb-2 job-desc-clamp" style={{ fontSize: '0.76rem', lineHeight: 1.38 }}>
-                    {job.description}
-                  </p>
+                    <p className="text-muted mb-2 job-desc-clamp" style={{ fontSize: '0.76rem', lineHeight: 1.38 }}>
+                      {job.description}
+                    </p>
 
-                  <div className="mb-2">
-                    <div className="fw-semibold mb-1" style={{ fontSize: '0.72rem' }}>Required Skills</div>
-                    <div className="d-flex flex-wrap gap-1">
-                      {reqSkills.slice(0, 5).map((skill) => (
-                        <span key={skill} className="skill-chip" style={{ fontSize: '0.65rem', padding: '0.14rem 0.48rem' }}>
-                          {skill}
+                    <div className="mb-2">
+                      <div className="fw-semibold mb-1" style={{ fontSize: '0.72rem' }}>Required Skills</div>
+                      <div className="d-flex flex-wrap gap-1">
+                        {reqSkills.slice(0, 5).map((skill) => (
+                          <span key={skill} className="skill-chip" style={{ fontSize: '0.65rem', padding: '0.14rem 0.48rem' }}>
+                            {skill}
+                          </span>
+                        ))}
+                        {reqSkills.length > 5 && (
+                          <span className="skill-chip" style={{ fontSize: '0.65rem', padding: '0.14rem 0.48rem' }}>
+                            +{reqSkills.length - 5}
+                          </span>
+                        )}
+                      </div>
+                    </div>
+
+                    <div className="criteria-box rounded py-1 px-2 mb-2 mt-auto" style={{ fontSize: '0.74rem' }}>
+                      <div className="d-flex align-items-center gap-2">
+                        <Briefcase size={12} className="text-primary flex-shrink-0" />
+                        <span>Min Experience: {job.minExperienceYears} yrs</span>
+                      </div>
+                      <div className="d-flex align-items-center gap-2">
+                        <GraduationCap size={12} className="text-info flex-shrink-0" />
+                        <span className="text-truncate">Education: {job.requiredEducation}</span>
+                      </div>
+                    </div>
+
+                    <div className="d-flex align-items-center justify-content-between gap-2">
+                      <Button
+                        className="btn-brand w-100 d-inline-flex align-items-center justify-content-center gap-2 py-1"
+                        size="sm"
+                        onClick={() => handleApplyClick(job.id)}
+                      >
+                        <span>
+                          {user?.role === 'RECRUITER' ? 'View Pipeline' : 'Apply Now'}
                         </span>
-                      ))}
-                      {reqSkills.length > 5 && (
-                        <span className="skill-chip" style={{ fontSize: '0.65rem', padding: '0.14rem 0.48rem' }}>
-                          +{reqSkills.length - 5}
-                        </span>
-                      )}
+                        <ArrowRight size={13} />
+                      </Button>
                     </div>
-                  </div>
-
-                  <div className="criteria-box rounded py-1 px-2 mb-2 mt-auto" style={{ fontSize: '0.74rem' }}>
-                    <div className="d-flex align-items-center gap-2">
-                      <Briefcase size={12} className="text-primary flex-shrink-0" />
-                      <span>Min Experience: {job.minExperienceYears} yrs</span>
-                    </div>
-                    <div className="d-flex align-items-center gap-2">
-                      <GraduationCap size={12} className="text-info flex-shrink-0" />
-                      <span className="text-truncate">Education: {job.requiredEducation}</span>
-                    </div>
-                  </div>
-
-                  <div className="d-flex align-items-center justify-content-between gap-2">
-                    <Button
-                      className="btn-brand w-100 d-inline-flex align-items-center justify-content-center gap-2 py-1"
-                      size="sm"
-                      onClick={() => handleApplyClick(job.id)}
-                    >
-                      <span>
-                        {user?.role === 'RECRUITER' ? 'View Pipeline' : 'Apply Now'}
-                      </span>
-                      <ArrowRight size={13} />
-                    </Button>
-                  </div>
                   </article>
                 </Col>
               );

@@ -1,12 +1,10 @@
-PS C:\Users\colli\Desktop\LECTURES\CP316 - Selected Topics in  SE\project> git remote -v
+﻿PS C:\Users\colli\Desktop\LECTURES\CP316 - Selected Topics in  SE\project> git remote -v
 origin	https://github.com/The-Agaba/cp316-ai-recruitment-screening-cbse.git (fetch)
 origin	https://github.com/The-Agaba/cp316-ai-recruitment-screening-cbse.git (push)
-
 PS C:\Users\colli\Desktop\LECTURES\CP316 - Selected Topics in  SE\project> git log -n 4 --oneline
-e91bffc Eliminate blank pages in Consolidated Deliverables, match VS Code terminal captures, and add verify-ui-e2e script
-cb4fafb Fix job and candidate card badge clipping across mobile, tablet, and desktop breakpoints
-0b1f333 Update E2E verified browser screenshots across all current components and rebuild PDFs
-1a3e44b Finalize B&W deliverables, fix mobile badge clipping, and add verification scripts
-
+4efd329 Apply unified 6px custom arrowless scrollbar across all overflow surfaces
+ec69c8a Arrange 3-column zero-scroll candidate modal on large screens and dedicated page on compact screens
+8e5bd38 Resize /jobs header, filter bar, and 4-column cards so cards fill viewport without scrolling
+0aca862 Support all professions via dynamic job-aware OpenNLP skill matching and fixed desktop rail
 PS C:\Users\colli\Desktop\LECTURES\CP316 - Selected Topics in  SE\project> Get-ChildItem -Name
-backend  deliverables  docs  frontend  sample-resumes  scripts  docker-compose.yml  README.md  render.yaml
+backend  deliverables  docs  frontend  sample-resumes  scripts  TalentPilot-AI-Driven-Recruitment-Platform-DevOps-Pipeline-main  .env.example  .gitignore  docker-compose.yml  README.md  render.yaml  THIRD_PARTY_LICENSES.md  [2026-11-04]-LECTURE 1.pdf  [2026-11-11]-LECTURE 2.pdf  [2026-11-18]-LECTURE 3.pdf  [2026-11-25]-LECTURE 4.pptx

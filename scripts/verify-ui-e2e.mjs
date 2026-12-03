@@ -242,7 +242,31 @@ async function main() {
     if ((await evalJs(cdp, `location.pathname`)) === '/login') break;
   }
   await assertCleanView(cdp, 'login@1440px');
+  const assertLoginFits = async (label) => {
+    const check = await evalJs(cdp, `(() => {
+      const footer = document.querySelector('.login-hero-footer');
+      const fBottom = footer ? Math.round(footer.getBoundingClientRect().bottom) : 0;
+      const docH = document.documentElement.scrollHeight;
+      return {
+        ok: docH <= window.innerHeight && fBottom <= window.innerHeight,
+        docH,
+        fBottom,
+        innerHeight: window.innerHeight,
+      };
+    })()`);
+    if (!check.ok) {
+      throw new Error(`Login viewport-fit assertion failed (${label}): ${JSON.stringify(check)}`);
+    }
+    console.log(`PASS[${label}] docH=${check.docH}/${check.innerHeight} footerBottom=${check.fBottom}/${check.innerHeight}`);
+  };
+  await assertLoginFits('login-fit@1440x900');
   await shot(cdp, '01_login_dark.png');
+
+  await cdp.send('Emulation.setDeviceMetricsOverride', { width: 1280, height: 720, deviceScaleFactor: 1, mobile: false });
+  await sleep(200);
+  await assertLoginFits('login-fit@1280x720');
+  await cdp.send('Emulation.setDeviceMetricsOverride', { width: 1440, height: 900, deviceScaleFactor: 1, mobile: false });
+  await sleep(150);
 
   // 2. Interactive Recruiter login & views
   await interactiveLogin(cdp, 'recruiter@udom.ac.tz', 'Recruiter123!', '/dashboard');

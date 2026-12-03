@@ -32,7 +32,7 @@ Applying the Component-Based Software Engineering (CBSE) methodology in CP 316, 
 | FR-1 | Functional | Role-based authentication, registration, and 24-hour email verification using stateless JWT tokens (RECRUITER and CANDIDATE). |
 | FR-2 | Functional | Public job board browsing (`/jobs`, `/open-roles`) without login; authenticated job posting CRUD and per-job quiz configuration. |
 | FR-3 | Functional | PDF resume ingestion (stored in PostgreSQL `bytea`) with Apache PDFBox text extraction and automatic Tesseract OCR fallback. |
-| FR-4 | Functional | Apache OpenNLP extraction of technical skills, contextual experience corroboration, education tier, certifications, and evidence links. |
+| FR-4 | Functional | Apache OpenNLP multi-domain extraction (built-in + dynamic per-job skills/certs), contextual experience corroboration, education tier, and evidence links. |
 | FR-5 | Functional | Multi-factor candidate scoring (0-100), anti-keyword-stuffing risk flags, ranked leaderboard filtering, and Full Resume Reader. |
 | FR-6 | Functional | PostgreSQL 60-question multi-domain Skill Assessment Bank, per-job quiz pinning, timed randomized candidate quizzes, proctored focus/navigation lock, screen-switch auto-submission (`SCREEN_SWITCH`), and one-attempt lock. |
 | FR-7 | Functional | Live GitHub repository language verification and complementary Shortlist/Reject moderation with app-themed HTML SMTP notifications. |
@@ -106,7 +106,7 @@ $$\text{Weighted Score } (S) = (0.30 \times C) + (0.25 \times Ru) + (0.25 \times
 - **CandidateRankingEngine:** 100-point explainable rubric (Skills 50, Experience 25, Education 15, Certifications 10) with contextual experience-backed (`1.0x`) vs. claimed-only (`0.65x`) anti-keyword-stuffing weighting and `LOW`/`MEDIUM`/`HIGH` verification risk badges.
 - **SkillAssessmentService:** PostgreSQL-backed 60-question multi-domain bank across 10 categories, recruiter custom MCQ builder, per-job quiz pinning, shuffled papers, server-backed countdown timer with auto-submission, frontend proctored focus/navigation lock (`visibilitychange`, `blur`, `pagehide`, `popstate`, `beforeunload`) that blocks page switches and auto-submits immediately on screen/tab switch (`SCREEN_SWITCH`), and `409 Conflict` one-attempt lock.
 - **GithubVerificationService & HTML SMTP:** Verifies extracted GitHub links against public repository languages and sends app-themed HTML notifications for screening, shortlisting, rejection, and email verification.
-- **TalentScreen React 19 PWA:** Public `/jobs` browsing, complementary Shortlist/Reject controls, Full Unsummarized Resume Reader (`/resumes/:id`), and dedicated mobile Candidate Profile pages (`/candidates/:id`) on phone viewports (`< 768px`).
+- **TalentScreen React 19 PWA:** Zero-scroll `/login` and `/jobs` discovery views, complementary Shortlist/Reject controls, 3-column zero-scroll Candidate Detail Modal (`>= 1200x820`) with automatic dedicated Candidate Profile pages (`/candidates/:id`) on smaller screens, Full Unsummarized Resume Reader (`/resumes/:id`), and unified `6px` arrowless custom scrollbars.
 
 ---
 
@@ -136,7 +136,7 @@ Sample JSON response returned by `GlobalExceptionHandler` on invalid PDF upload:
 
 ### 5.2 Automated & Live Verification Summary
 
-All **22 / 22** automated unit and Spring Boot MockMvc integration tests across 8 test classes passed with zero failures and zero errors (`BUILD SUCCESS`), validating digital PDFBox parsing, scanned Tesseract OCR fallback, anti-stuffing ranking, RBAC isolation, SMTP HTML delivery, graceful degradation, job CRUD conflict protection, and the 60-question timed quiz lifecycle. Live verification scripts (`scripts/verify-live-api.ps1` and `scripts/verify-ui-e2e.mjs`) passed `100%` across PostgreSQL REST APIs and 12 desktop/tablet/mobile UI views. Complete test scripts, source excerpts, and terminal screenshots are consolidated in [02_Consolidated_Deliverables.pdf](02_Consolidated_Deliverables.pdf).
+All **24 / 24** automated unit and Spring Boot MockMvc integration tests across 8 test classes passed with zero failures and zero errors (`BUILD SUCCESS`), validating digital PDFBox parsing, scanned Tesseract OCR fallback, dynamic multi-domain NLP skill/cert extraction (`TC-22`, `TC-23`), anti-stuffing ranking, RBAC isolation, SMTP HTML delivery, graceful degradation, job CRUD conflict protection, and the 60-question timed quiz lifecycle. Live verification scripts (`scripts/verify-live-api.ps1` and `scripts/verify-ui-e2e.mjs`) passed `100%` across PostgreSQL REST APIs (`8` jobs, `16` screened applications) and `24` desktop/tablet/mobile UI & scrollbar checks. Complete test scripts, source excerpts, and terminal screenshots are consolidated in [02_Consolidated_Deliverables.pdf](02_Consolidated_Deliverables.pdf).
 
 ---
 
@@ -166,5 +166,5 @@ TalentScreen runs identically across local development (Vite proxy + PostgreSQL/
 ## Appendices
 
 - **Appendix A:** Key System Interface Visuals (see `01_Technical_Report.pdf`)
-- **Appendix B:** Live Maven Surefire (`22 / 22 PASS`) & Frontend Build Terminal Evidence (`assets/term_mvn_test_results.png`, `assets/term_tessdata_and_npm.png`)
+- **Appendix B:** Live Maven Surefire (`24 / 24 PASS`) & Frontend Build Terminal Evidence (`assets/term_mvn_test_results.png`, `assets/term_tessdata_and_npm.png`)
 - **Appendix C:** Complete REST API Endpoint & Security Access Matrix

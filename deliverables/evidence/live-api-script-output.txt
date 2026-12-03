@@ -1,10 +1,10 @@
-=== 1. HEALTH & PUBLIC JOBS CHECK ===
-Health Status: UP | Public Open Jobs: 6
+﻿=== 1. HEALTH & PUBLIC JOBS CHECK ===
+Health Status: UP | Public Open Jobs: 8
 === 2. JWT AUTHENTICATION & RBAC ISOLATION ===
 Recruiter JWT OK: recruiter@udom.ac.tz (RECRUITER)
 Candidate JWT OK: candidate@udom.ac.tz (CANDIDATE)
 Candidate access to /api/quiz-bank blocked cleanly: HTTP 403
 === 3. PIPELINE & 60-QUESTION ASSESSMENT BANK VERIFICATION ===
-Screened Applications: 12 | Assessment Bank: 60 questions across 10 categories
+Screened Applications: 16 | Assessment Bank: 60 questions across 10 categories
 === 4. FRONTEND PWA AVAILABILITY ===
 Frontend HTTP Status: 200
