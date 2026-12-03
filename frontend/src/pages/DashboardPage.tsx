@@ -580,17 +580,15 @@ export default function DashboardPage({ user, onLogout }: DashboardPageProps) {
                 return (
                   <Col key={job.id} md={6} lg={4}>
                     <div className="job-card">
-                      <div className="d-flex justify-content-between align-items-start gap-2 mb-1">
-                        <div>
-                          <Badge bg="primary-subtle" text="primary-emphasis" className="mb-1">
-                            {job.department}
-                          </Badge>
-                          <h6 className="fw-bold mb-0">{job.title}</h6>
-                        </div>
+                      <div className="d-flex flex-wrap justify-content-between align-items-center gap-1 mb-2">
+                        <Badge bg="primary-subtle" text="primary-emphasis">
+                          {job.department}
+                        </Badge>
                         <Badge bg="info" text="dark">
                           {job.location}
                         </Badge>
                       </div>
+                      <h6 className="fw-bold mb-1">{job.title}</h6>
                       <p className="small text-muted mb-2">{job.description}</p>
                       <div className="criteria-box rounded p-2 small mb-2 mt-auto">
                         <div><strong>Required:</strong> {job.requiredSkills}</div>
@@ -816,7 +814,7 @@ export default function DashboardPage({ user, onLogout }: DashboardPageProps) {
                       if (e.key === 'Enter' || e.key === ' ') handleInspectCandidate(app);
                     }}
                   >
-                    <div className="d-flex flex-column flex-sm-row justify-content-between align-items-stretch align-items-sm-start gap-2 mb-2">
+                    <div className="d-flex flex-column flex-xxl-row justify-content-between align-items-stretch align-items-xxl-start gap-2 mb-2">
                       <div className="d-flex align-items-center gap-2 min-w-0 flex-grow-1">
                         <div className="avatar-circle flex-shrink-0">{getInitials(app.candidateName)}</div>
                         <div className="min-w-0 flex-grow-1">
@@ -826,7 +824,7 @@ export default function DashboardPage({ user, onLogout }: DashboardPageProps) {
                           <div className="small text-muted text-truncate">{app.candidateEmail}</div>
                         </div>
                       </div>
-                      <div className="d-flex flex-wrap flex-sm-column align-items-center align-items-sm-end gap-1 flex-sm-shrink-0">
+                      <div className="d-flex flex-wrap flex-xxl-column align-items-center align-items-xxl-end gap-1 flex-xxl-shrink-0 mw-100">
                         <Badge
                           bg={
                             app.status === 'SHORTLISTED'

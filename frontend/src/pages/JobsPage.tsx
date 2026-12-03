@@ -154,18 +154,16 @@ export default function JobsPage({ user }: JobsPageProps) {
             return (
               <Col key={job.id} md={6} lg={4}>
                 <article className="job-card">
-                  <div className="d-flex justify-content-between align-items-start gap-2 mb-2">
-                    <div>
-                      <Badge bg="primary-subtle" text="primary-emphasis" className="mb-1">
-                        {job.department}
-                      </Badge>
-                      <h5 className="fw-bold mb-0">{job.title}</h5>
-                    </div>
+                  <div className="d-flex flex-wrap justify-content-between align-items-center gap-1 mb-2">
+                    <Badge bg="primary-subtle" text="primary-emphasis">
+                      {job.department}
+                    </Badge>
                     <Badge bg="info" text="dark" className="d-inline-flex align-items-center gap-1">
                       <MapPin size={11} />
                       {job.location}
                     </Badge>
                   </div>
+                  <h5 className="fw-bold mb-2">{job.title}</h5>
 
                   <p className="small text-muted mb-3">{job.description}</p>
 
