@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import {
   Alert,
   Badge,
@@ -77,6 +77,16 @@ export default function CandidatePortalPage({ user, onLogout }: CandidatePortalP
   const [quizResult, setQuizResult] = useState<QuizResultResponse | null>(null);
   const [quizLoading, setQuizLoading] = useState(false);
   const [quizRemainingSec, setQuizRemainingSec] = useState<number | null>(null);
+  const [proctorWarning, setProctorWarning] = useState<string | null>(null);
+
+  const quizPaperRef = useRef<QuizPaperResponse | null>(null);
+  const quizAnswersRef = useRef<Record<string, number>>({});
+  const quizSubmittingRef = useRef(false);
+  const quizResultRef = useRef<QuizResultResponse | null>(null);
+
+  quizPaperRef.current = quizPaper;
+  quizAnswersRef.current = quizAnswers;
+  quizResultRef.current = quizResult;
 
   const loadData = useCallback(async () => {
     setLoading(true);
@@ -137,32 +147,44 @@ export default function CandidatePortalPage({ user, onLogout }: CandidatePortalP
     }
   };
 
-  const submitQuizAnswers = useCallback(async () => {
-    if (!quizPaper || quizPaper.completed || quizSubmitting) return;
-    setQuizSubmitting(true);
-    try {
-      const result = await applicationsApi.submitQuiz(quizPaper.applicationId, quizAnswers);
-      setQuizResult(result);
-      setQuizRemainingSec(0);
-      await loadData();
-    } catch (err) {
-      if (axios.isAxiosError(err) && err.response?.data?.message) {
-        setFeedback({ variant: 'warning', text: err.response.data.message });
-      } else {
-        setFeedback({ variant: 'danger', text: 'Failed to submit skill check answers.' });
+  const submitQuizAnswers = useCallback(
+    async (reason: 'MANUAL' | 'TIME_LIMIT' | 'SCREEN_SWITCH' | 'PAGE_SWITCH' = 'MANUAL') => {
+      const currentPaper = quizPaperRef.current;
+      if (!currentPaper || currentPaper.completed || quizResultRef.current || quizSubmittingRef.current) return;
+      quizSubmittingRef.current = true;
+      setQuizSubmitting(true);
+      try {
+        const result = await applicationsApi.submitQuiz(
+          currentPaper.applicationId,
+          quizAnswersRef.current,
+          reason
+        );
+        quizResultRef.current = result;
+        setQuizResult(result);
+        setQuizRemainingSec(0);
+        setProctorWarning(null);
+        await loadData();
+      } catch (err) {
+        if (axios.isAxiosError(err) && err.response?.data?.message) {
+          setFeedback({ variant: 'warning', text: err.response.data.message });
+        } else {
+          setFeedback({ variant: 'danger', text: 'Failed to submit skill check answers.' });
+        }
+      } finally {
+        quizSubmittingRef.current = false;
+        setQuizSubmitting(false);
       }
-    } finally {
-      setQuizSubmitting(false);
-    }
-  }, [quizPaper, quizSubmitting, quizAnswers, loadData]);
+    },
+    [loadData]
+  );
 
   useEffect(() => {
     if (!quizPaper || quizPaper.completed || quizResult || quizRemainingSec === null) {
       return;
     }
     if (quizRemainingSec <= 0) {
-      if (!quizSubmitting) {
-        void submitQuizAnswers();
+      if (!quizSubmittingRef.current) {
+        void submitQuizAnswers('TIME_LIMIT');
       }
       return;
     }
@@ -170,12 +192,105 @@ export default function CandidatePortalPage({ user, onLogout }: CandidatePortalP
       setQuizRemainingSec((prev) => (prev !== null && prev > 0 ? prev - 1 : 0));
     }, 1000);
     return () => window.clearTimeout(timer);
-  }, [quizPaper, quizResult, quizRemainingSec, quizSubmitting, submitQuizAnswers]);
+  }, [quizPaper, quizResult, quizRemainingSec, submitQuizAnswers]);
+
+  const isQuizActive = Boolean(quizPaper && !quizPaper.completed && !quizResult);
+
+  // Enforce strict proctored focus lock: block in-app/history navigation & auto-submit immediately on screen/tab switch
+  useEffect(() => {
+    if (!isQuizActive || !quizPaper) {
+      return;
+    }
+
+    const activeAppId = quizPaper.applicationId;
+    window.history.pushState({ proctoredQuiz: activeAppId }, '', window.location.href);
+
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === 'hidden') {
+        setProctorWarning('Screen/tab switch detected. Assessment submitted automatically.');
+        void submitQuizAnswers('SCREEN_SWITCH');
+      }
+    };
+
+    const handleWindowBlur = () => {
+      window.setTimeout(() => {
+        if (quizResultRef.current || quizSubmittingRef.current || !quizPaperRef.current || quizPaperRef.current.completed) {
+          return;
+        }
+        if (document.hidden || !document.hasFocus()) {
+          setProctorWarning('Window focus switch detected. Assessment submitted automatically.');
+          void submitQuizAnswers('SCREEN_SWITCH');
+        }
+      }, 60);
+    };
+
+    const handleBeforeUnload = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+      e.returnValue = '';
+    };
+
+    const handlePageHide = () => {
+      if (quizResultRef.current || quizSubmittingRef.current) return;
+      const base = ((import.meta.env.VITE_API_BASE_URL as string | undefined) || '/api').replace(/\/$/, '');
+      void fetch(`${base}/applications/${activeAppId}/quiz`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(user.token ? { Authorization: `Bearer ${user.token}` } : {}),
+        },
+        body: JSON.stringify({
+          answers: quizAnswersRef.current,
+          submissionReason: 'SCREEN_SWITCH',
+        }),
+        keepalive: true,
+      });
+    };
+
+    const handlePopState = () => {
+      window.history.pushState({ proctoredQuiz: activeAppId }, '', window.location.href);
+      setProctorWarning(
+        'Page navigation is locked during an active Skill Check. Submit your answers first; switching screens will submit immediately.'
+      );
+    };
+
+    const handleCaptureClick = (e: MouseEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (!target) return;
+      if (target.closest('.quiz-proctor-modal .modal-content')) return;
+      if (target.closest('a, button, [role="button"], .ts-rail-btn, .ts-bottom-tab')) {
+        e.preventDefault();
+        e.stopPropagation();
+        setProctorWarning(
+          'Navigation away from this quiz is blocked while active. Finish here, or switching screens will submit immediately.'
+        );
+      }
+    };
+
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+    window.addEventListener('blur', handleWindowBlur);
+    window.addEventListener('beforeunload', handleBeforeUnload);
+    window.addEventListener('pagehide', handlePageHide);
+    window.addEventListener('popstate', handlePopState);
+    document.addEventListener('click', handleCaptureClick, true);
+
+    return () => {
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+      window.removeEventListener('blur', handleWindowBlur);
+      window.removeEventListener('beforeunload', handleBeforeUnload);
+      window.removeEventListener('pagehide', handlePageHide);
+      window.removeEventListener('popstate', handlePopState);
+      document.removeEventListener('click', handleCaptureClick, true);
+    };
+  }, [isQuizActive, quizPaper, submitQuizAnswers, user.token]);
 
   const openSkillQuiz = async (applicationId: number) => {
+    setDetailApp(null);
     setQuizLoading(true);
     setQuizResult(null);
+    quizResultRef.current = null;
     setQuizAnswers({});
+    quizAnswersRef.current = {};
+    setProctorWarning(null);
     try {
       const paper = await applicationsApi.getQuiz(applicationId);
       setQuizPaper(paper);
@@ -191,7 +306,7 @@ export default function CandidatePortalPage({ user, onLogout }: CandidatePortalP
 
   const handleSubmitQuiz = async (e: FormEvent) => {
     e.preventDefault();
-    await submitQuizAnswers();
+    await submitQuizAnswers('MANUAL');
   };
 
   const handleResendVerification = async () => {
@@ -515,19 +630,29 @@ export default function CandidatePortalPage({ user, onLogout }: CandidatePortalP
         canModerate={false}
       />
 
-      {/* Timed Role-Based Skill Verification Quiz Modal */}
+      {/* Timed Role-Based Skill Verification Quiz Modal (Proctored Focus Lock) */}
       <Modal
         show={quizPaper !== null}
         onHide={() => {
+          if (isQuizActive) {
+            setProctorWarning(
+              'You cannot exit or switch pages while the Skill Verification Check is running. Submit your answers first, or switching screens will auto-submit immediately.'
+            );
+            return;
+          }
           setQuizPaper(null);
           setQuizResult(null);
           setQuizRemainingSec(null);
+          setProctorWarning(null);
         }}
+        backdrop={isQuizActive ? 'static' : true}
+        keyboard={!isQuizActive}
+        className="quiz-proctor-modal"
         size="lg"
         centered
         fullscreen="sm-down"
       >
-        <Modal.Header closeButton>
+        <Modal.Header closeButton={!isQuizActive}>
           <Modal.Title className="fs-6 fw-semibold d-flex align-items-center justify-content-between gap-2 flex-wrap w-100 pe-2">
             <span className="d-flex align-items-center gap-2">
               <CheckCircle2 size={17} className="text-primary" />
@@ -553,14 +678,27 @@ export default function CandidatePortalPage({ user, onLogout }: CandidatePortalP
           <Modal.Body className="p-3 p-md-4">
             {quizResult ? (
               <div className="d-flex flex-column gap-3">
-                <Alert variant={quizResult.quizScore >= 60 ? 'success' : 'warning'} className="mb-0">
+                <Alert
+                  variant={
+                    quizResult.submissionReason === 'SCREEN_SWITCH' ||
+                    quizResult.submissionReason === 'PAGE_SWITCH'
+                      ? 'danger'
+                      : quizResult.quizScore >= 60
+                        ? 'success'
+                        : 'warning'
+                  }
+                  className="mb-0"
+                >
                   <div className="fw-bold">
                     Skill Check Complete: {quizResult.quizScore.toFixed(0)}% ({quizResult.correctCount} /{' '}
                     {quizResult.totalQuestions} correct)
                   </div>
                   <div className="small">
-                    Completed in {formatCountdown(quizResult.durationSeconds)}
-                    {quizResult.timedOut ? ' (auto-submitted at time limit)' : ''}. Your verified Skill Check score is now visible on your recruiter evaluation card.
+                    {quizResult.submissionReason === 'SCREEN_SWITCH' ||
+                    quizResult.submissionReason === 'PAGE_SWITCH'
+                      ? `Auto-submitted immediately in ${formatCountdown(quizResult.durationSeconds)} because focus switched away from the quiz screen. `
+                      : `Completed in ${formatCountdown(quizResult.durationSeconds)}${quizResult.timedOut ? ' (auto-submitted at time limit)' : ''}. `}
+                    Your verified Skill Check score is now visible on your recruiter evaluation card.
                   </div>
                 </Alert>
                 {quizResult.feedback.map((item, idx) => (
@@ -584,11 +722,26 @@ export default function CandidatePortalPage({ user, onLogout }: CandidatePortalP
                   {quizPaper.correctCount ?? 0} / {quizPaper.totalQuestions ?? quizPaper.questions.length} correct)
                 </div>
                 <div className="small">
-                  For assessment integrity, each application allows one completed attempt.
+                  For assessment integrity, each application allows one completed attempt
+                  {quizPaper.submissionReason === 'SCREEN_SWITCH'
+                    ? ' (previous attempt was auto-submitted on screen switch).'
+                    : '.'}
                 </div>
               </Alert>
             ) : (
               <div className="d-flex flex-column gap-3">
+                <Alert variant="warning" className="py-2 px-3 small mb-0 d-flex align-items-start gap-2">
+                  <ShieldAlert size={16} className="flex-shrink-0 mt-1" />
+                  <div>
+                    <strong>Proctored Exam Lock Active:</strong> Do not switch browser tabs, minimize, or move to another page.{' '}
+                    Switching screens submits your test immediately with your current answers and locks this attempt.
+                  </div>
+                </Alert>
+                {proctorWarning && (
+                  <Alert variant="danger" className="py-2 px-3 small mb-0">
+                    {proctorWarning}
+                  </Alert>
+                )}
                 <div className="criteria-box rounded p-2 px-3 small">
                   <div className="d-flex justify-content-between align-items-center mb-1">
                     <span className="text-muted">
@@ -667,16 +820,19 @@ export default function CandidatePortalPage({ user, onLogout }: CandidatePortalP
             )}
           </Modal.Body>
           <Modal.Footer>
-            <Button
-              variant="secondary"
-              onClick={() => {
-                setQuizPaper(null);
-                setQuizResult(null);
-                setQuizRemainingSec(null);
-              }}
-            >
-              Close
-            </Button>
+            {!isQuizActive && (
+              <Button
+                variant="secondary"
+                onClick={() => {
+                  setQuizPaper(null);
+                  setQuizResult(null);
+                  setQuizRemainingSec(null);
+                  setProctorWarning(null);
+                }}
+              >
+                Close
+              </Button>
+            )}
             {!quizResult && !quizPaper?.completed && (
               <Button type="submit" className="btn-brand" disabled={quizSubmitting}>
                 {quizSubmitting ? 'Grading...' : 'Submit Skill Check'}

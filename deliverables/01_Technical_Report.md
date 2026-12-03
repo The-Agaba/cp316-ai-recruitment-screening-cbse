@@ -34,7 +34,7 @@ Applying the Component-Based Software Engineering (CBSE) methodology in CP 316, 
 | FR-3 | Functional | PDF resume ingestion (stored in PostgreSQL `bytea`) with Apache PDFBox text extraction and automatic Tesseract OCR fallback. |
 | FR-4 | Functional | Apache OpenNLP extraction of technical skills, contextual experience corroboration, education tier, certifications, and evidence links. |
 | FR-5 | Functional | Multi-factor candidate scoring (0-100), anti-keyword-stuffing risk flags, ranked leaderboard filtering, and Full Resume Reader. |
-| FR-6 | Functional | PostgreSQL 60-question multi-domain Skill Assessment Bank, per-job quiz pinning, timed randomized candidate quizzes, and one-attempt lock. |
+| FR-6 | Functional | PostgreSQL 60-question multi-domain Skill Assessment Bank, per-job quiz pinning, timed randomized candidate quizzes, proctored focus/navigation lock, screen-switch auto-submission (`SCREEN_SWITCH`), and one-attempt lock. |
 | FR-7 | Functional | Live GitHub repository language verification and complementary Shortlist/Reject moderation with app-themed HTML SMTP notifications. |
 | FR-8 | Functional | Responsive Progressive Web App (PWA) with dedicated mobile Candidate Profile pages (`/candidates/:id`) and offline shell fallback. |
 | NFR-1 | Non-Functional | Modularity & Loose Coupling: All reused backend components sit behind clean Java Provides/Requires adapter interfaces. |
@@ -85,7 +85,7 @@ Using CBSE component qualification prioritization, candidates were evaluated on 
 ## 4. Component Download, Integration, and Implementation
 
 - **CandidateRankingEngine:** 100-point explainable rubric (Skills 50, Experience 25, Education 15, Certifications 10) with contextual experience-backed (`1.0x`) vs. claimed-only (`0.65x`) anti-keyword-stuffing weighting and `LOW`/`MEDIUM`/`HIGH` verification risk badges.
-- **SkillAssessmentService:** PostgreSQL-backed 60-question multi-domain bank across 10 categories, recruiter custom MCQ builder, per-job quiz pinning, shuffled papers, server-backed countdown timer with auto-submission, and `409 Conflict` one-attempt lock.
+- **SkillAssessmentService:** PostgreSQL-backed 60-question multi-domain bank across 10 categories, recruiter custom MCQ builder, per-job quiz pinning, shuffled papers, server-backed countdown timer with auto-submission, frontend proctored focus/navigation lock (`visibilitychange`, `blur`, `pagehide`, `popstate`, `beforeunload`) that blocks page switches and auto-submits immediately on screen/tab switch (`SCREEN_SWITCH`), and `409 Conflict` one-attempt lock.
 - **GithubVerificationService & HTML SMTP:** Verifies extracted GitHub links against public repository languages and sends app-themed HTML notifications for screening, shortlisting, rejection, and email verification.
 - **TalentScreen React 19 PWA:** Public `/jobs` browsing, complementary Shortlist/Reject controls, Full Unsummarized Resume Reader (`/resumes/:id`), and dedicated mobile Candidate Profile pages (`/candidates/:id`) on phone viewports (`< 768px`).
 

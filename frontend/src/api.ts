@@ -193,8 +193,15 @@ export const applicationsApi = {
     const { data } = await api.get<QuizPaperResponse>(`/applications/${id}/quiz`);
     return data;
   },
-  submitQuiz: async (id: number, answers: Record<string, number>): Promise<QuizResultResponse> => {
-    const { data } = await api.post<QuizResultResponse>(`/applications/${id}/quiz`, { answers });
+  submitQuiz: async (
+    id: number,
+    answers: Record<string, number>,
+    submissionReason: 'MANUAL' | 'TIME_LIMIT' | 'SCREEN_SWITCH' | 'PAGE_SWITCH' = 'MANUAL'
+  ): Promise<QuizResultResponse> => {
+    const { data } = await api.post<QuizResultResponse>(`/applications/${id}/quiz`, {
+      answers,
+      submissionReason,
+    });
     return data;
   },
   verifyGithub: async (id: number): Promise<GithubVerificationResponse> => {

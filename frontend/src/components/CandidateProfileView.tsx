@@ -252,6 +252,7 @@ export default function CandidateProfileView({
                   {application.quizDurationSeconds != null
                     ? ` | ${Math.floor(application.quizDurationSeconds / 60)}m ${application.quizDurationSeconds % 60}s`
                     : ''}
+                  {application.quizSubmissionReason === 'SCREEN_SWITCH' ? ' | Screen Switch' : ''}
                   )
                 </span>
               )}

@@ -162,7 +162,8 @@ public class ApplicationController {
                         id,
                         request != null ? request.answers() : null,
                         authentication.getName(),
-                        isRecruiter(authentication)
+                        isRecruiter(authentication),
+                        request != null ? request.submissionReason() : null
                 )
         );
     }

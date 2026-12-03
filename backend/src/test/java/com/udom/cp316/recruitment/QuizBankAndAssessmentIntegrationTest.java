@@ -185,7 +185,7 @@ class QuizBankAndAssessmentIntegrationTest {
         assertThat(reloadJson.get("questions").get(0).get("id").asText())
                 .isEqualTo(paperJson.get("questions").get(0).get("id").asText());
 
-        // 6. Candidate submits quiz once -> graded with duration, second submission locked (409 Conflict)
+        // 6. Candidate submits quiz once -> graded with duration, submissionReason=MANUAL, second submission locked (409 Conflict)
         String submitBody = objectMapper.writeValueAsString(Map.of("answers", submissionMap));
         mockMvc.perform(post("/api/applications/" + appId + "/quiz")
                         .header("Authorization", "Bearer " + candidateJwt)
@@ -193,12 +193,48 @@ class QuizBankAndAssessmentIntegrationTest {
                         .content(submitBody))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.totalQuestions").value(4))
-                .andExpect(jsonPath("$.timedOut").value(false));
+                .andExpect(jsonPath("$.timedOut").value(false))
+                .andExpect(jsonPath("$.submissionReason").value("MANUAL"))
+                .andExpect(jsonPath("$.application.quizSubmissionReason").value("MANUAL"));
 
         mockMvc.perform(post("/api/applications/" + appId + "/quiz")
                         .header("Authorization", "Bearer " + candidateJwt)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(submitBody))
+                .andExpect(status().isConflict());
+
+        // 6b. Second application simulates proctored SCREEN_SWITCH auto-submission audit trail and lock
+        MvcResult switchApplyRes = mockMvc.perform(multipart("/api/applications/screen")
+                        .file(new MockMultipartFile("file", "proctor_candidate.pdf", "application/pdf", pdf))
+                        .param("jobId", String.valueOf(jobId))
+                        .param("candidateName", "Demo Candidate")
+                        .param("candidateEmail", "candidate@udom.ac.tz")
+                        .header("Authorization", "Bearer " + candidateJwt))
+                .andExpect(status().isCreated())
+                .andReturn();
+        long switchAppId = objectMapper.readTree(switchApplyRes.getResponse().getContentAsString())
+                .get("application").get("id").asLong();
+
+        mockMvc.perform(get("/api/applications/" + switchAppId + "/quiz")
+                        .header("Authorization", "Bearer " + candidateJwt))
+                .andExpect(status().isOk());
+
+        String screenSwitchBody = objectMapper.writeValueAsString(Map.of(
+                "answers", Map.of(),
+                "submissionReason", "SCREEN_SWITCH"
+        ));
+        mockMvc.perform(post("/api/applications/" + switchAppId + "/quiz")
+                        .header("Authorization", "Bearer " + candidateJwt)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(screenSwitchBody))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.submissionReason").value("SCREEN_SWITCH"))
+                .andExpect(jsonPath("$.application.quizSubmissionReason").value("SCREEN_SWITCH"));
+
+        mockMvc.perform(post("/api/applications/" + switchAppId + "/quiz")
+                        .header("Authorization", "Bearer " + candidateJwt)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(screenSwitchBody))
                 .andExpect(status().isConflict());
 
         // 7. Recruiter can delete the custom question afterward

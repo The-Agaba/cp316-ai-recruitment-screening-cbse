@@ -426,8 +426,9 @@ Full end-to-end verification was executed in Google Chrome (via Chrome DevTools 
 #### 11. Candidate Portal (`Desktop 1440x900`)
 ![Candidate Portal](screenshots/03_candidate_portal.png)
 
-#### 12. Role-Matched 5-Question Skill Verification Quiz Modal
+#### 12. Proctored Role-Matched Skill Verification Quiz & Screen-Switch Auto-Submit
 ![Skill Verification Quiz Modal](screenshots/02h_skill_check_quiz_modal.png)
+![Proctored Auto-Submit on Screen Switch](screenshots/02j_skill_check_autosubmit_switch.png)
 
 #### 12. Tablet Responsiveness Check (`768x1024`)
 ![Tablet Responsive Layout](screenshots/04_tablet_responsive.png)

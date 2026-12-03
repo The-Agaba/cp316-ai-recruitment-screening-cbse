@@ -68,6 +68,7 @@ export interface CandidateApplication {
   quizTotalQuestions?: number | null;
   quizDurationSeconds?: number | null;
   quizTimedOut?: boolean | null;
+  quizSubmissionReason?: string | null;
   submittedAt: string;
 }
 
@@ -115,6 +116,7 @@ export interface QuizPaperResponse {
   remainingSeconds: number;
   quizDurationSeconds?: number | null;
   timedOut?: boolean | null;
+  submissionReason?: string | null;
   pinnedCount?: number;
   questions: QuizQuestion[];
 }
@@ -132,6 +134,7 @@ export interface QuizResultResponse {
   totalQuestions: number;
   durationSeconds: number;
   timedOut: boolean;
+  submissionReason?: string | null;
   feedback: QuizQuestionFeedback[];
   application: CandidateApplication;
 }

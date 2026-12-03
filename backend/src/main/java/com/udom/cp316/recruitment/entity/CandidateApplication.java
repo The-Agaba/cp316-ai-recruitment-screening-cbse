@@ -141,6 +141,9 @@ public class CandidateApplication {
     @Column(name = "quiz_timed_out")
     private Boolean quizTimedOut;
 
+    @Column(name = "quiz_submission_reason", length = 40)
+    private String quizSubmissionReason;
+
     @Column(nullable = false)
     private Instant submittedAt = Instant.now();
 
@@ -465,6 +468,14 @@ public class CandidateApplication {
 
     public void setQuizTimedOut(Boolean quizTimedOut) {
         this.quizTimedOut = quizTimedOut;
+    }
+
+    public String getQuizSubmissionReason() {
+        return quizSubmissionReason;
+    }
+
+    public void setQuizSubmissionReason(String quizSubmissionReason) {
+        this.quizSubmissionReason = quizSubmissionReason;
     }
 
     public Instant getSubmittedAt() {

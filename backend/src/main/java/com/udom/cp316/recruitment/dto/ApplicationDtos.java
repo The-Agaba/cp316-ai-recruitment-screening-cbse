@@ -63,6 +63,7 @@ public final class ApplicationDtos {
             Integer quizTotalQuestions,
             Integer quizDurationSeconds,
             Boolean quizTimedOut,
+            String quizSubmissionReason,
             String submittedAt
     ) {
         public static ApplicationResponse from(CandidateApplication app) {
@@ -104,6 +105,7 @@ public final class ApplicationDtos {
                     app.getQuizTotalQuestions(),
                     app.getQuizDurationSeconds(),
                     app.getQuizTimedOut(),
+                    app.getQuizSubmissionReason(),
                     app.getSubmittedAt().toString()
             );
         }
@@ -181,13 +183,15 @@ public final class ApplicationDtos {
             int remainingSeconds,
             Integer quizDurationSeconds,
             Boolean timedOut,
+            String submissionReason,
             int pinnedCount,
             List<QuizQuestionDto> questions
     ) {
     }
 
     public record QuizSubmissionRequest(
-            Map<String, Integer> answers
+            Map<String, Integer> answers,
+            String submissionReason
     ) {
     }
 
@@ -205,6 +209,7 @@ public final class ApplicationDtos {
             int totalQuestions,
             int durationSeconds,
             boolean timedOut,
+            String submissionReason,
             List<QuizQuestionFeedback> feedback,
             ApplicationResponse application
     ) {

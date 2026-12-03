@@ -208,6 +208,7 @@ public class SkillAssessmentService {
                 remainingSeconds,
                 app.getQuizDurationSeconds(),
                 app.getQuizTimedOut(),
+                app.getQuizSubmissionReason(),
                 pinnedCount,
                 dtos
         );
@@ -218,6 +219,16 @@ public class SkillAssessmentService {
             Map<String, Integer> answers,
             String requesterEmail,
             boolean isRecruiter
+    ) {
+        return submitQuiz(appId, answers, requesterEmail, isRecruiter, null);
+    }
+
+    public QuizResultResponse submitQuiz(
+            Long appId,
+            Map<String, Integer> answers,
+            String requesterEmail,
+            boolean isRecruiter,
+            String submissionReason
     ) {
         CandidateApplication app = loadAuthorizedApplication(appId, requesterEmail, isRecruiter);
         if (app.getQuizCompletedAt() != null) {
@@ -233,6 +244,18 @@ public class SkillAssessmentService {
                 ? 0
                 : (int) Math.max(0L, Duration.between(app.getQuizStartedAt(), now).getSeconds());
         boolean timedOut = durationSeconds > (timeLimitSeconds + TIMER_GRACE_SECONDS);
+
+        String resolvedReason;
+        String normalizedReason = submissionReason == null ? "" : submissionReason.trim().toUpperCase(Locale.ROOT);
+        if ("SCREEN_SWITCH".equals(normalizedReason)) {
+            resolvedReason = "SCREEN_SWITCH";
+        } else if ("PAGE_SWITCH".equals(normalizedReason)) {
+            resolvedReason = "PAGE_SWITCH";
+        } else if (timedOut || "TIME_LIMIT".equals(normalizedReason)) {
+            resolvedReason = "TIME_LIMIT";
+        } else {
+            resolvedReason = "MANUAL";
+        }
 
         int correctCount = 0;
         List<QuizQuestionFeedback> feedback = new ArrayList<>();
@@ -258,6 +281,7 @@ public class SkillAssessmentService {
         app.setQuizCompletedAt(now);
         app.setQuizDurationSeconds(durationSeconds);
         app.setQuizTimedOut(timedOut);
+        app.setQuizSubmissionReason(resolvedReason);
         CandidateApplication saved = applicationRepository.save(app);
 
         return new QuizResultResponse(
@@ -266,6 +290,7 @@ public class SkillAssessmentService {
                 total,
                 durationSeconds,
                 timedOut,
+                resolvedReason,
                 feedback,
                 ApplicationResponse.from(saved)
         );

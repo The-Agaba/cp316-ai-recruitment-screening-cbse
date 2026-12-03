@@ -1,5 +1,5 @@
 PASS[jobs@1440px] url=/jobs vw=1440 clipped=0 errs=0
-PASS[login@1440px] url=/login?mode=login&redirect=/candidate&jobId=6 vw=1440 clipped=0 errs=0
+PASS[login@1440px] url=/jobs vw=1440 clipped=0 errs=0
 PASS[dashboard-grid@1440px] url=/dashboard vw=1440 clipped=0 errs=0
 PASS[dashboard-table@1440px] url=/dashboard vw=1440 clipped=0 errs=0
 PASS[review-resumes-modal@1440px] url=/dashboard vw=1440 clipped=0 errs=0
