@@ -229,6 +229,31 @@ async function main() {
     }
   })()`);
   await sleep(800);
+  // Verify sticky sidebar & topbar remain pinned when scrolling tall pages (/dashboard grid & /resumes/:id PDF view)
+  const dashStickyCheck = await evalJs(cdp, `(() => {
+    const se = document.scrollingElement || document.documentElement;
+    window.scrollTo({ top: se.scrollHeight, behavior: 'instant' });
+    const sb = document.querySelector('.ts-sidebar')?.getBoundingClientRect();
+    const tb = document.querySelector('.ts-topbar')?.getBoundingClientRect();
+    const sy = Math.round(Math.max(window.scrollY, se.scrollTop));
+    window.scrollTo({ top: 0, behavior: 'instant' });
+    return {
+      scrolled: sy > 80,
+      sy,
+      seTag: se.tagName,
+      dh: document.documentElement.scrollHeight,
+      bh: document.body.scrollHeight,
+      sbTop: sb ? Math.round(sb.top) : null,
+      sbBottom: sb ? Math.round(sb.bottom) : null,
+      tbTop: tb ? Math.round(tb.top) : null,
+      innerHeight: window.innerHeight,
+      ok: Boolean(sy > 80 && sb && tb && Math.round(sb.top) === 0 && Math.round(sb.bottom) >= window.innerHeight - 1 && Math.round(tb.top) === 0),
+    };
+  })()`);
+  if (!dashStickyCheck.ok) {
+    throw new Error(`Sticky sidebar/topbar scroll assertion failed on dashboard: ${JSON.stringify(dashStickyCheck)}`);
+  }
+  console.log(`PASS[sticky-scroll@dashboard] sy=${dashStickyCheck.sy} sbTop=${dashStickyCheck.sbTop} sbBottom=${dashStickyCheck.sbBottom} tbTop=${dashStickyCheck.tbTop}`);
   await assertCleanView(cdp, 'dashboard-grid@1440px');
   await shot(cdp, '02b_recruiter_dashboard_dark.png');
 
@@ -247,6 +272,27 @@ async function main() {
 
   await evalJs(cdp, `Array.from(document.querySelectorAll('.modal button')).find(b => /Open Resume to Review/i.test(b.innerText))?.click()`);
   await sleep(1200);
+  const resumeStickyCheck = await evalJs(cdp, `(() => {
+    const se = document.scrollingElement || document.documentElement;
+    window.scrollTo({ top: se.scrollHeight, behavior: 'instant' });
+    const sb = document.querySelector('.ts-sidebar')?.getBoundingClientRect();
+    const tb = document.querySelector('.ts-topbar')?.getBoundingClientRect();
+    const sy = Math.round(Math.max(window.scrollY, se.scrollTop));
+    window.scrollTo({ top: 0, behavior: 'instant' });
+    return {
+      scrolled: sy > 50,
+      sy,
+      sbTop: sb ? Math.round(sb.top) : null,
+      sbBottom: sb ? Math.round(sb.bottom) : null,
+      tbTop: tb ? Math.round(tb.top) : null,
+      innerHeight: window.innerHeight,
+      ok: Boolean(sy > 50 && sb && tb && Math.round(sb.top) === 0 && Math.round(sb.bottom) >= window.innerHeight - 1 && Math.round(tb.top) === 0),
+    };
+  })()`);
+  if (!resumeStickyCheck.ok) {
+    throw new Error(`Sticky sidebar/topbar scroll assertion failed on /resumes/:id: ${JSON.stringify(resumeStickyCheck)}`);
+  }
+  console.log(`PASS[sticky-scroll@resume-reader] sy=${resumeStickyCheck.sy} sbTop=${resumeStickyCheck.sbTop} sbBottom=${resumeStickyCheck.sbBottom} tbTop=${resumeStickyCheck.tbTop}`);
   await evalJs(cdp, `Array.from(document.querySelectorAll('button')).find(b => /Full Extracted Text/i.test(b.innerText))?.click()`);
   await sleep(400);
   await assertCleanView(cdp, 'full-resume-reader@1440px');
