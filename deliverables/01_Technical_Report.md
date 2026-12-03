@@ -1,6 +1,6 @@
 # Technical Report (Deliverable 1)
 
-> **Readable Markdown Edition** | [Download Official PDF Version](01_Technical_Report.pdf) | [Consolidated Deliverables (PDF)](02_Consolidated_Deliverables.pdf) | [Verification Scripts](03_Verification_Scripts_and_Test_Evidence.md) | [Back to Project README](../README.md)
+> **Readable Markdown Edition** | [Download Official PDF Version](01_Technical_Report.pdf) | [Consolidated Deliverables (PDF)](02_Consolidated_Deliverables.pdf) | [Third-Party Licenses](../THIRD_PARTY_LICENSES.md) | [Back to Project README](../README.md)
 
 ---
 
@@ -37,14 +37,27 @@ Applying the Component-Based Software Engineering (CBSE) methodology in CP 316, 
 | FR-6 | Functional | PostgreSQL 60-question multi-domain Skill Assessment Bank, per-job quiz pinning, timed randomized candidate quizzes, proctored focus/navigation lock, screen-switch auto-submission (`SCREEN_SWITCH`), and one-attempt lock. |
 | FR-7 | Functional | Live GitHub repository language verification and complementary Shortlist/Reject moderation with app-themed HTML SMTP notifications. |
 | FR-8 | Functional | Responsive Progressive Web App (PWA) with dedicated mobile Candidate Profile pages (`/candidates/:id`) and offline shell fallback. |
-| NFR-1 | Non-Functional | Modularity & Loose Coupling: All reused backend components sit behind clean Java Provides/Requires adapter interfaces. |
-| NFR-2 | Non-Functional | Fault Tolerance: Typed `ComponentException` hierarchy with structured JSON attribution and graceful SMTP degradation. |
-| NFR-3 | Non-Functional | Security & License Compliance: BCrypt hashing, stateless JWT RBAC, candidate data isolation, and Apache-2.0 / MIT licenses. |
-| NFR-4 | Non-Functional | Portability: Runs zero-config locally (PostgreSQL or H2), via Docker Compose, and on Render + Vercel cloud infrastructure. |
+| NFR-1 | Non-Functional | Modularity & Loose Coupling: All reused backend components sit behind clean Java Provides/Requires adapter interfaces with zero direct vendor leakage into controllers. |
+| NFR-2 | Non-Functional | Performance & Responsiveness: Digital PDF screening completes in under 3 seconds per resume (`<= 25` pages); REST queries respond under 500 ms; SPA renders cleanly across 390px, 768px, and 1440px viewports. |
+| NFR-3 | Non-Functional | Fault Tolerance: Typed `ComponentException` hierarchy with structured JSON attribution (`timestamp`, `status`, `errorCode`, `component`, `componentTrace`) and graceful SMTP degradation (`DEGRADED_FAILURE`). |
+| NFR-4 | Non-Functional | Security & License Compliance: BCrypt cost-10 hashing, stateless HMAC-SHA JWT RBAC (`401`/`403` isolation), strict per-candidate ownership checks, and permissive Apache-2.0 / MIT / BSD / ISC licenses with zero GPL conflicts. |
+| NFR-5 | Non-Functional | Portability: Runs consistently locally (PostgreSQL or H2 `MODE=PostgreSQL`), via Docker Compose, and on Render + Vercel cloud infrastructure. |
 
 ### 1.3 Major System Components: Reused vs. Newly Developed
 
-Infrastructure, document parsing, OCR, NLP tokenization, security, SMTP transport, and responsive UI primitives are delegated to six reused open-source components: **Apache PDFBox**, **Tesseract OCR (Tess4J)**, **Apache OpenNLP**, **Spring Security**, **Spring Mail**, and **Bootstrap 5**. Original custom components developed by Group 5 implement core domain logic: `CandidateRankingEngine`, `SkillAssessmentService`, `GithubVerificationService`, `ResumeScreeningOrchestrator`, explicit CBSE adapter classes, and the TalentScreen React 19 PWA interface.
+| Component Name | Classification | Source / Origin | Primary Architectural Role |
+| --- | --- | --- | --- |
+| Apache PDFBox `3.0.3` | Reused Component | Apache Software Foundation (Maven Central) | Digital PDF text stripping, `%PDF-` validation, and 220 DPI rasterization |
+| Tesseract OCR (`Tess4J 5.13.0`) | Reused Component | Tesseract / Nguyenq (`eng.traineddata`, Maven Central) | LSTM neural OCR extraction for scanned image-only PDF resumes |
+| Apache OpenNLP `2.5.1` | Reused Component | Apache Software Foundation (Maven Central) | `SimpleTokenizer` and `DictionaryNameFinder` NLP entity extraction |
+| Spring Security `6.4.x` (+ JJWT `0.12.6`) | Reused Component | Broadcom / Spring Team (Maven Central) | Stateless JWT verification, BCrypt hashing, RBAC (`RECRUITER`/`CANDIDATE`), CORS |
+| Spring Mail `3.4.3` | Reused Component | Broadcom / Spring Team (Maven Central) | Jakarta Mail SMTP MIME transport for HTML emails and verification tokens |
+| Bootstrap `5.3.9` (+ React-Bootstrap `2.10.10`) | Reused Component | Bootstrap Authors (npm Registry) | Responsive grid, cards, tables, modals, forms, progress bars, Light/Dark styling |
+| `CandidateRankingEngine` | Newly Developed (Group 5) | Custom Java Component | Deterministic 100-point scoring rubric (`50/25/15/10`) and anti-stuffing risk analysis |
+| `SkillAssessmentService` | Newly Developed (Group 5) | Custom Java + React Component | PostgreSQL 60-question bank, per-job pinning, timer, proctored focus lock & `SCREEN_SWITCH` auto-submit |
+| `GithubVerificationService` | Newly Developed (Group 5) | Custom Java Component | Extracts GitHub profile URLs and cross-checks public repo languages |
+| `ResumeScreeningOrchestrator` & Adapters | Newly Developed Glue Layer | Custom Java Component | Connects Provides/Requires interfaces via Sequential, Hierarchical, and Additive patterns |
+| TalentScreen React 19 PWA | Newly Developed UI | Custom TypeScript / PWA App | Public `/jobs`, Recruiter Dashboard, Full Resume Reader (`/resumes/:id`), Candidate Portal, Mobile Profiles |
 
 ---
 
@@ -93,7 +106,31 @@ Using CBSE component qualification prioritization, candidates were evaluated on 
 
 ## 5. Component Testing and Exception Handling
 
-All **22 / 22** automated unit and Spring Boot MockMvc integration tests across 8 test classes passed with zero failures and zero errors (`BUILD SUCCESS`), validating digital PDFBox parsing, scanned Tesseract OCR fallback, anti-stuffing ranking, RBAC isolation, SMTP HTML delivery, graceful degradation, job CRUD conflict protection, and the 60-question timed quiz lifecycle.
+### 5.1 Exception Handling & Invalid Input Response
+
+All reused component adapters wrap library failures in typed `ComponentException` subclasses handled centrally by `GlobalExceptionHandler`:
+- **Invalid or corrupt PDF upload:** Apache PDFBox throws `InvalidResumeFormatException` -> HTTP `400 Bad Request` (`INVALID_RESUME_FORMAT`).
+- **Unreadable / blank content:** Apache OpenNLP throws `MissingResumeDataException` -> HTTP `422 Unprocessable Entity` (`MISSING_RESUME_DATA`).
+- **SMTP relay unavailable:** Spring Mail logs `EmailDeliveryException` and catches it inside `ResumeScreeningOrchestrator`, persisting the application with `notificationStatus = FAILED` (graceful degradation).
+
+Sample JSON response returned by `GlobalExceptionHandler` on invalid PDF upload:
+
+```json
+{
+  "timestamp": "2026-12-03T07:30:12.418Z",
+  "status": 400,
+  "error": "Bad Request",
+  "errorCode": "INVALID_RESUME_FORMAT",
+  "component": "Apache PDFBox",
+  "message": "Invalid PDF header: uploaded file is not a valid PDF document.",
+  "path": "/api/applications/screen",
+  "componentTrace": ["Apache PDFBox -> FAILED"]
+}
+```
+
+### 5.2 Automated & Live Verification Summary
+
+All **22 / 22** automated unit and Spring Boot MockMvc integration tests across 8 test classes passed with zero failures and zero errors (`BUILD SUCCESS`), validating digital PDFBox parsing, scanned Tesseract OCR fallback, anti-stuffing ranking, RBAC isolation, SMTP HTML delivery, graceful degradation, job CRUD conflict protection, and the 60-question timed quiz lifecycle. Live verification scripts (`scripts/verify-live-api.ps1` and `scripts/verify-ui-e2e.mjs`) passed `100%` across PostgreSQL REST APIs and 12 desktop/tablet/mobile UI views. Complete test scripts, source excerpts, and terminal screenshots are consolidated in [02_Consolidated_Deliverables.pdf](02_Consolidated_Deliverables.pdf).
 
 ---
 

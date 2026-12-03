@@ -221,8 +221,7 @@ Every project report and guide is available both as readable **GitHub Markdown**
 | Complete Project & Audit Guide | [PROJECT_COMPLETE_GUIDE.md](docs/PROJECT_COMPLETE_GUIDE.md) | - |
 | Deployment & Hosting Guide | [DEPLOYMENT_GUIDE.md](docs/DEPLOYMENT_GUIDE.md) | - |
 | Technical Report (Deliverable 1) | [01_Technical_Report.md](deliverables/01_Technical_Report.md) | [Download PDF](deliverables/01_Technical_Report.pdf) |
-| Project Deliverables (Deliverables 2-7) | [02_Consolidated_Deliverables.docx](deliverables/02_Consolidated_Deliverables.docx) | [Download PDF](deliverables/02_Consolidated_Deliverables.pdf) |
-| Verification Scripts & Test Evidence | [03_Verification_Scripts_and_Test_Evidence.md](deliverables/03_Verification_Scripts_and_Test_Evidence.md) | [Download PDF](deliverables/03_Verification_Scripts_and_Test_Evidence.pdf) |
+| Consolidated Deliverables (Deliverables 2-7 & Test Evidence) | [02_Consolidated_Deliverables.docx](deliverables/02_Consolidated_Deliverables.docx) | [Download PDF](deliverables/02_Consolidated_Deliverables.pdf) |
 | Third-Party Licenses Register | [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md) | - |
 
 ---
