@@ -74,16 +74,22 @@ Applying the Component-Based Software Engineering (CBSE) methodology in CP 316, 
 
 ### Weighted Component Compatibility Valuation (`30% / 25% / 25% / 20%`)
 
-Using CBSE component qualification prioritization, candidates were evaluated on a 1.0 to 5.0 scale using `Weighted Score = 0.30*(Compatibility) + 0.25*(Reusability) + 0.25*(Reliability) + 0.20*(Maintainability)`:
+Candidate components from Maven Central and npm were scored on a `1.00` to `5.00` scale across four weighted CBSE criteria summing strictly to `100%` (`1.00`):
+- **Compatibility (`C`, 30% = `0.30`):** Direct compilation and runtime alignment with Java 21, Spring Boot 3.4.3 / Jakarta EE 10, PostgreSQL, and React 19.
+- **Reusability (`Ru`, 25% = `0.25`):** Clean encapsulation behind `Provides`/`Requires` interfaces without vendor leakage.
+- **Reliability (`Rl`, 25% = `0.25`):** Production stability, adoption maturity, and deterministic APIs.
+- **Maintainability (`M`, 20% = `0.20`):** Documentation clarity, release cadence, and permissive licensing.
 
-| Selected Component | Compatibility (30%) | Reusability (25%) | Reliability (25%) | Maintainability (20%) | Weighted Score |
-| --- | --- | --- | --- | --- | --- |
-| Apache PDFBox 3.0.3 | 5.0 | 4.8 | 5.0 | 4.8 | 4.91 / 5.00 |
-| Tesseract OCR (Tess4J 5.13.0) | 4.2 | 4.6 | 4.8 | 4.4 | 4.49 / 5.00 |
-| Apache OpenNLP 2.5.1 | 4.9 | 4.7 | 4.7 | 4.6 | 4.74 / 5.00 |
-| Spring Security 6.4.x | 5.0 | 4.9 | 5.0 | 5.0 | 4.98 / 5.00 |
-| Spring Mail 3.4.3 | 5.0 | 5.0 | 4.9 | 4.9 | 4.96 / 5.00 |
-| Bootstrap 5.3.9 | 5.0 | 5.0 | 5.0 | 4.9 | 4.98 / 5.00 |
+$$\text{Weighted Score } (S) = (0.30 \times C) + (0.25 \times Ru) + (0.25 \times Rl) + (0.20 \times M), \qquad \text{Compatibility Index (\%)} = \left(\frac{S}{5.00}\right) \times 100\%$$
+
+| Selected Component | Raw Scores (`C / Ru / Rl / M`) | Step-by-Step Arithmetic (`0.30C + 0.25Ru + 0.25Rl + 0.20M`) | Final Score & Index |
+| --- | --- | --- | --- |
+| Apache PDFBox `3.0.3` | `5.0 / 4.8 / 5.0 / 4.8` | `1.500 + 1.200 + 1.250 + 0.960` | `4.91 / 5.00 (98.2%)` |
+| Tesseract OCR (`Tess4J 5.13.0`) | `4.2 / 4.6 / 4.8 / 4.4` | `1.260 + 1.150 + 1.200 + 0.880` | `4.49 / 5.00 (89.8%)` |
+| Apache OpenNLP `2.5.1` | `4.9 / 4.7 / 4.7 / 4.6` | `1.470 + 1.175 + 1.175 + 0.920` | `4.74 / 5.00 (94.8%)` |
+| Spring Security `6.4.x` | `5.0 / 4.9 / 5.0 / 5.0` | `1.500 + 1.225 + 1.250 + 1.000 = 4.975` | `4.98 / 5.00 (99.5%)` |
+| Spring Mail `3.4.3` | `5.0 / 5.0 / 4.9 / 4.9` | `1.500 + 1.250 + 1.225 + 0.980 = 4.955` | `4.96 / 5.00 (99.1%)` |
+| Bootstrap `5.3.9` | `5.0 / 5.0 / 5.0 / 4.9` | `1.500 + 1.250 + 1.250 + 0.980` | `4.98 / 5.00 (99.6%)` |
 
 ---
 

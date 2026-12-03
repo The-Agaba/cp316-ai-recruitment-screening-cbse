@@ -176,11 +176,37 @@ async function main() {
   // 1. Desktop 1440x900 public jobs & login
   await cdp.send('Emulation.setDeviceMetricsOverride', { width: 1440, height: 900, deviceScaleFactor: 1, mobile: false });
   await cdp.send('Page.navigate', { url: `${FRONTEND}/jobs` });
-  await sleep(1000);
+  for (let i = 0; i < 20; i++) {
+    await sleep(200);
+    if (await evalJs(cdp, `Boolean(document.body)`)) break;
+  }
   await evalJs(cdp, `localStorage.removeItem('talentscreen_auth'); localStorage.setItem('talentscreen_theme', 'dark'); sessionStorage.setItem('pwa_banner_dismissed', '1');`);
-  await cdp.send('Page.navigate', { url: `${FRONTEND}/jobs` });
-  await sleep(1200);
+  await cdp.send('Page.reload', { ignoreCache: true });
+  for (let i = 0; i < 25; i++) {
+    await sleep(250);
+    if (await evalJs(cdp, `Boolean(document.querySelector('.jobs-cards-scroll-region') && document.querySelectorAll('.job-card').length >= 6)`)) break;
+  }
   await assertCleanView(cdp, 'jobs@1440px');
+  const jobsScrollCheck = await evalJs(cdp, `(() => {
+    const scroller = document.querySelector('.jobs-cards-scroll-region');
+    if (!scroller) return { ok: false, reason: 'missing .jobs-cards-scroll-region', body: document.body.innerText.slice(0, 250) };
+    scroller.scrollTop = 120;
+    const scrolled = scroller.scrollTop > 0;
+    scroller.scrollTop = 0;
+    const pageLocked = document.documentElement.scrollHeight <= window.innerHeight && document.documentElement.scrollTop === 0;
+    return {
+      ok: pageLocked && scrolled && scroller.scrollHeight > scroller.clientHeight,
+      pageLocked,
+      scrolled,
+      docHeight: document.documentElement.scrollHeight,
+      innerHeight: window.innerHeight,
+      scrollerH: scroller.scrollHeight,
+      scrollerClient: scroller.clientHeight,
+    };
+  })()`);
+  if (!jobsScrollCheck.ok) {
+    throw new Error(`Jobs inner-scroll assertion failed: ${JSON.stringify(jobsScrollCheck)}`);
+  }
   await shot(cdp, '01c_jobs_public.png');
 
   await evalJs(cdp, `Array.from(document.querySelectorAll('button')).find(b => /Apply Now/i.test(b.innerText))?.click()`);

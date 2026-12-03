@@ -32,6 +32,7 @@ export default function AppShell({ user, pageTitle, onLogout, children }: AppShe
 
   const isRecruiter = user?.role === 'RECRUITER';
   const isCandidate = user?.role === 'CANDIDATE';
+  const isJobsRoute = location.pathname === '/jobs' || location.pathname === '/open-roles';
 
   const isPathActive = (path: string, tab?: string) => {
     if (!tab && path === '/dashboard') {
@@ -51,7 +52,7 @@ export default function AppShell({ user, pageTitle, onLogout, children }: AppShe
   };
 
   return (
-    <div className="ts-shell">
+    <div className={`ts-shell ${isJobsRoute ? 'ts-shell-locked' : ''}`}>
       {/* Desktop Left Icon Rail */}
       <aside className="ts-sidebar" aria-label="Workspace navigation">
         <Link to={user ? (isRecruiter ? '/dashboard' : '/candidate') : '/login'} title="TalentScreen">
@@ -95,7 +96,7 @@ export default function AppShell({ user, pageTitle, onLogout, children }: AppShe
               </Link>
               <Link
                 to="/jobs"
-                className={`ts-rail-btn ${location.pathname === '/jobs' ? 'active' : ''}`}
+                className={`ts-rail-btn ${isJobsRoute ? 'active' : ''}`}
                 title="Public Job Board"
                 aria-label="Public Job Board"
               >
@@ -124,7 +125,7 @@ export default function AppShell({ user, pageTitle, onLogout, children }: AppShe
               </Link>
               <Link
                 to="/jobs"
-                className={`ts-rail-btn ${location.pathname === '/jobs' ? 'active' : ''}`}
+                className={`ts-rail-btn ${isJobsRoute ? 'active' : ''}`}
                 title="Open Positions"
                 aria-label="Open Positions"
               >
@@ -137,7 +138,7 @@ export default function AppShell({ user, pageTitle, onLogout, children }: AppShe
             <>
               <Link
                 to="/jobs"
-                className={`ts-rail-btn ${location.pathname === '/jobs' ? 'active' : ''}`}
+                className={`ts-rail-btn ${isJobsRoute ? 'active' : ''}`}
                 title="Available Positions"
                 aria-label="Available Positions"
               >

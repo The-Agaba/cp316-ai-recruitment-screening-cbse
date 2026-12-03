@@ -19,6 +19,13 @@ export default function JobsPage({ user }: JobsPageProps) {
   const [selectedDept, setSelectedDept] = useState('ALL');
 
   useEffect(() => {
+    document.documentElement.classList.add('jobs-viewport-locked');
+    return () => {
+      document.documentElement.classList.remove('jobs-viewport-locked');
+    };
+  }, []);
+
+  useEffect(() => {
     let active = true;
     (async () => {
       try {
@@ -68,9 +75,9 @@ export default function JobsPage({ user }: JobsPageProps) {
   };
 
   return (
-    <div className="d-flex flex-column gap-4">
-      {/* Unified Banner */}
-      <section className="job-hero-banner">
+    <div className="jobs-page-locked">
+      {/* Unified Banner (Pinned) */}
+      <section className="job-hero-banner flex-shrink-0">
         <div className="d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3">
           <div>
             <div className="d-inline-flex align-items-center gap-2 small fw-semibold text-uppercase opacity-75 mb-1">
@@ -104,8 +111,8 @@ export default function JobsPage({ user }: JobsPageProps) {
         </div>
       </section>
 
-      {/* Search & Department Filter Toolbar */}
-      <div className="d-flex flex-column flex-md-row align-items-stretch align-items-md-center justify-content-between gap-2">
+      {/* Search & Department Filter Toolbar (Pinned) */}
+      <div className="d-flex flex-column flex-md-row align-items-stretch align-items-md-center justify-content-between gap-2 flex-shrink-0">
         <InputGroup size="sm" style={{ maxWidth: 380 }}>
           <InputGroup.Text className="criteria-box">
             <Search size={14} />
@@ -133,27 +140,28 @@ export default function JobsPage({ user }: JobsPageProps) {
         </div>
       </div>
 
-      {error && <Alert variant="danger">{error}</Alert>}
+      {error && <Alert variant="danger" className="flex-shrink-0 mb-0">{error}</Alert>}
 
-      {loading ? (
-        <div className="text-center py-5 text-muted">
-          <Spinner animation="border" size="sm" className="me-2" />
-          Loading available positions...
-        </div>
-      ) : filteredJobs.length === 0 ? (
-        <div className="criteria-box rounded p-4 text-center text-muted">
-          No open positions match your current filter.
-        </div>
-      ) : (
-        <Row className="g-3">
-          {filteredJobs.map((job) => {
-            const reqSkills = job.requiredSkills
-              .split(',')
-              .map((s) => s.trim())
-              .filter(Boolean);
-            return (
-              <Col key={job.id} md={6} lg={4}>
-                <article className="job-card">
+      <div className="jobs-cards-scroll-region">
+        {loading ? (
+          <div className="text-center py-5 text-muted">
+            <Spinner animation="border" size="sm" className="me-2" />
+            Loading available positions...
+          </div>
+        ) : filteredJobs.length === 0 ? (
+          <div className="criteria-box rounded p-4 text-center text-muted">
+            No open positions match your current filter.
+          </div>
+        ) : (
+          <Row className="g-3 m-0">
+            {filteredJobs.map((job) => {
+              const reqSkills = job.requiredSkills
+                .split(',')
+                .map((s) => s.trim())
+                .filter(Boolean);
+              return (
+                <Col key={job.id} md={6} lg={4} className="px-2">
+                  <article className="job-card">
                   <div className="d-flex flex-wrap justify-content-between align-items-center gap-1 mb-2">
                     <Badge bg="primary-subtle" text="primary-emphasis">
                       {job.department}
@@ -201,12 +209,13 @@ export default function JobsPage({ user }: JobsPageProps) {
                       <ArrowRight size={14} />
                     </Button>
                   </div>
-                </article>
-              </Col>
-            );
-          })}
-        </Row>
-      )}
+                  </article>
+                </Col>
+              );
+            })}
+          </Row>
+        )}
+      </div>
     </div>
   );
 }
