@@ -18,7 +18,7 @@
   <img src="https://img.shields.io/badge/Tesseract%20OCR-5.x%20LSTM-0891B2?style=flat-square" alt="Tesseract OCR 5" />
   <img src="https://img.shields.io/badge/Apache%20PDFBox-3.0.3-1D63DC?style=flat-square" alt="Apache PDFBox 3.0.3" />
   <img src="https://img.shields.io/badge/PWA-Installable-059669?style=flat-square" alt="PWA Ready" />
-  <img src="https://img.shields.io/badge/Tests-21%2F21%20Passing-10B981?style=flat-square" alt="21 of 21 Tests Passing" />
+  <img src="https://img.shields.io/badge/Tests-22%2F22%20Passing-10B981?style=flat-square" alt="22 of 22 Tests Passing" />
   <img src="https://img.shields.io/badge/License-MIT%20%2F%20Apache--2.0-F59E0B?style=flat-square" alt="License" />
 </p>
 
@@ -217,7 +217,8 @@ Every project report and guide is available both as readable **GitHub Markdown**
 | Complete Project & Audit Guide | [PROJECT_COMPLETE_GUIDE.md](docs/PROJECT_COMPLETE_GUIDE.md) | - |
 | Deployment & Hosting Guide | [DEPLOYMENT_GUIDE.md](docs/DEPLOYMENT_GUIDE.md) | - |
 | Technical Report (Deliverable 1) | [01_Technical_Report.md](deliverables/01_Technical_Report.md) | [Download PDF](deliverables/01_Technical_Report.pdf) |
-| Consolidated Project Deliverables (Deliverables 2-7) | [02_Consolidated_Deliverables.md](deliverables/02_Consolidated_Deliverables.md) | [Download PDF](deliverables/02_Consolidated_Deliverables.pdf) |
+| Project Deliverables (Deliverables 2-7) | [02_Consolidated_Deliverables.docx](deliverables/02_Consolidated_Deliverables.docx) | [Download PDF](deliverables/02_Consolidated_Deliverables.pdf) |
+| Verification Scripts & Test Evidence | [03_Verification_Scripts_and_Test_Evidence.md](deliverables/03_Verification_Scripts_and_Test_Evidence.md) | [Download PDF](deliverables/03_Verification_Scripts_and_Test_Evidence.pdf) |
 | Third-Party Licenses Register | [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md) | - |
 
 ---
