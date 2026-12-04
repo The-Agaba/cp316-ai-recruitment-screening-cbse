@@ -67,7 +67,7 @@ Full license disclosures live in [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.
 
 ## CBSE System Architecture & UML Diagrams
 
-Components communicate solely through standardized **Provides (`o-`)** and **Requires (`)-`)** Java interfaces inside `com.udom.cp316.recruitment.component.api` via **Sequential**, **Hierarchical**, and **Additive** composition patterns.
+The backend is structured using **package-by-feature (vertical slicing)** (`auth`, `job`, `screening`, `assessment`, `notification`, `health`, `shared`), where components communicate solely through standardized **Provides (`o-`)** and **Requires (`)-`)** Java interfaces (`screening/component/api` and `notification/EmailNotificationComponent`) via **Sequential**, **Hierarchical**, and **Additive** composition patterns.
 
 ### 1. UML 2.x Component Diagram
 
