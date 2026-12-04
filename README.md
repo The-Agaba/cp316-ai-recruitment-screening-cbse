@@ -39,9 +39,9 @@
 
 ### Core Capabilities
 1. **Authentication & Role Isolation:** Stateless JWT authentication, BCrypt password hashing, and strict `RECRUITER` / `CANDIDATE` separation enforced via **Spring Security 6**. Self-registration is locked to `CANDIDATE`; applicants can only submit and inspect their own records.
-2. **Dual Digital + Neural OCR Resume Ingestion:** **Apache PDFBox 3.0.3** extracts digital text directly across up to 25 pages. When scanned image-only PDFs yield fewer than 30 embedded characters, PDFBox rasterizes up to 5 pages at 220 DPI and delegates sequentially to **Tesseract OCR (Tess4J 5.13.0)**.
-3. **NLP Skill & Contextual Authenticity Verification:** **Apache OpenNLP 2.5.1** (`SimpleTokenizer` + `DictionaryNameFinder`) normalizes resume text, separates **evidence-backed skills** (proven in experience/project descriptions) from **claimed-only buzzwords**, flags keyword-stuffing risk (`HIGH`/`MEDIUM`/`LOW`), and extracts clickable GitHub/LinkedIn portfolio links.
-4. **Transparent Multi-Factor Scoring & Proctored Skill Check Quiz:** Deterministic weighted rubric (`CandidateRankingEngine`: Skills 50% with 1.0x backed vs 0.65x claimed-only weights, Experience 25%, Education 15%, Certifications 10%), paired with a PostgreSQL 60-question **Skill Verification Quiz** enforcing proctored focus lock, navigation blocking, immediate `SCREEN_SWITCH` auto-submission if the candidate leaves the screen, and live **GitHub Language Verification** (`GET /api/applications/{id}/verify-github`).
+2. **Dual Digital + Hybrid Neural OCR Resume Ingestion:** **Apache PDFBox 3.0.3** inspects every PDF page individually (up to 25 pages). Image-only scanned pages (`< 30` embedded chars) are rasterized at 220 DPI and inline certificate scans (`PDImageXObject`, up to 15 OCR images total) are extracted cleanly to **Tesseract OCR (Tess4J 5.13.0)**, merging scanned certificates with written CVs (`HYBRID_PDFBOX_OCR`).
+3. **NLP Skill, Certificate Info & Authenticity Verification:** **Apache OpenNLP 2.5.1** (`SimpleTokenizer` + `DictionaryNameFinder`) normalizes resume text, separates **evidence-backed skills** (proven in experience/project descriptions) from **claimed-only buzzwords**, summarizes general and scanned credentials cleanly in **`Certificate Info:`** (e.g., `Leadership Certificate: Best in leadership`), flags keyword-stuffing risk (`HIGH`/`MEDIUM`/`LOW`), and extracts clickable GitHub/LinkedIn portfolio links.
+4. **Transparent Multi-Factor Scoring & Proctored Skill Check Quiz:** Deterministic weighted rubric (`CandidateRankingEngine`: Skills 50% with 1.0x backed vs 0.65x claimed-only weights, Experience 25%, Education 15%, Certifications 10% where required certs carry primary weight and unlisted general certificates earn minor credit `<= 3.5/10`), paired with a PostgreSQL 60-question **Skill Verification Quiz** enforcing proctored focus lock, navigation blocking, immediate `SCREEN_SWITCH` auto-submission if the candidate leaves the screen, and live **GitHub Language Verification** (`GET /api/applications/{id}/verify-github`).
 5. **Themed HTML Emails & Email Verification:** **Spring Mail** sends responsive TalentScreen-themed HTML emails (`SHORTLISTED`, `SCREENED`, `REJECTED`, and 24h UUID email confirmation links via `/api/auth/verify-email`) with graceful `DEGRADED_FAILURE` fault tolerance.
 6. **Installable PWA, Smart Candidate First Page & Manual Resume Review:** Features public `/jobs` & `/open-roles` browsing (auto-landing first-time candidates on `/jobs` when they have zero applications, or `/candidate` once applied), job-scoped **Review Uploaded Resumes** selector (`Added by Recruiter` provenance tagging -> `/resumes/:id` full PDF/text reader), intact icon-bar **Screen New Resume** upload, `Space Grotesk`/`JetBrains Mono`/`Kalam` typography, Light & Twilight Dark themes with 500ms Aurora toggle, 5-second bottom-right `PwaInstallBanner`, and purposive mobile shell (`< 768px`).
 
@@ -163,8 +163,8 @@ npm --prefix frontend run build
 
 ### 3. Seeded Demo Accounts & Rich Variety Dataset (PostgreSQL `recruitdb`)
 
-- **Seeded Roles:** 6 jobs across 5 departments (`Software Engineering`, `Digital Platforms`, `Infrastructure`, `Data & AI`, `Cybersecurity`).
-- **Seeded Applications:** 12 realistic screened records with real PDF binaries, full extracted text, `SHORTLISTED`/`SCREENED`/`REJECTED` stages, and both `CANDIDATE` and `RECRUITER` (`Added by Recruiter`) submissions (including multiple uploaded CVs under `Alice Mwita` for `Senior Java & Spring Boot Engineer`).
+- **Seeded Roles:** 8 jobs across 7 departments (`Software Engineering`, `Digital Platforms`, `Infrastructure`, `Data & AI`, `Cybersecurity`, `Finance & Operations`, `People & Administration`), plus a 60-question multi-domain assessment bank across 10 categories.
+- **Seeded Applications:** Realistic multi-domain screened records with real PDF binaries (`bytea`), full extracted text, `Certificate Info` summaries, `SHORTLISTED`/`SCREENED`/`REJECTED` stages, and both `CANDIDATE` and `RECRUITER` (`Added by Recruiter`) submissions (including multiple uploaded CVs under `Alice Mwita` for `Senior Java & Spring Boot Engineer`).
 
 | Role | Email | Password |
 |---|---|---|
@@ -177,14 +177,14 @@ Sample resumes for manual digital vs. scanned OCR testing are in [sample-resumes
 
 ## Automated Unit & Integration Tests
 
-Twenty-one automated JUnit 5 tests cover JWT/RBAC isolation, email verification tokens, Job CRUD conflicts (`409`), digital PDFBox extraction, Tesseract OCR scanned fallback, multi-page bounds, OpenNLP compound-skill deduplication, contextual skill authenticity / anti-keyword-stuffing weighting, server-graded 5-question Skill Check quizzes, HTML SMTP delivery via GreenMail, and typed exception handling:
+Twenty-eight automated JUnit 5 tests across 8 vertical feature test suites (`auth`, `job`, `screening`, `assessment`, `notification`, `shared`) cover JWT/RBAC isolation, email verification tokens, Job CRUD conflicts (`409`), digital PDFBox extraction, Tesseract OCR scanned fallback, hybrid written CV + scanned/inline certificate extraction (`HYBRID_PDFBOX_OCR`), `Certificate Info` summarization, unlisted certificate minor credit (`<= 3.5/10`), multi-page bounds, OpenNLP compound-skill deduplication, contextual skill authenticity / anti-keyword-stuffing weighting, 60-question assessment bank + server-graded quizzes, HTML SMTP delivery via GreenMail, and typed exception handling:
 
 ```powershell
 cd backend
 mvn test
 ```
 
-Latest verified result: `Tests run: 21, Failures: 0, Errors: 0, Skipped: 0` (`BUILD SUCCESS`).
+Latest verified result: `Tests run: 28, Failures: 0, Errors: 0, Skipped: 0` (`BUILD SUCCESS`).
 
 ---
 
@@ -200,6 +200,8 @@ Latest verified result: `Tests run: 21, Failures: 0, Errors: 0, Skipped: 0` (`BU
 | `GET /api/auth/me` | Authenticated | Return current authenticated email |
 | `GET /api/jobs`, `GET /api/jobs/{id}` | Public | List active job postings or fetch single role |
 | `POST /api/jobs`, `PUT /api/jobs/{id}`, `DELETE /api/jobs/{id}` | `RECRUITER` | Job lifecycle CRUD (`409 Conflict` when applications exist) |
+| `GET /api/jobs/{id}/quiz-config`, `PUT /api/jobs/{id}/quiz-config` | `RECRUITER` | Configure per-job pinned quiz questions, count, and timer |
+| `GET/POST/PUT/DELETE /api/quiz-bank` | `RECRUITER` | Browse 60+ question bank and manage custom recruiter MCQs |
 | `POST /api/applications/screen` | Authenticated | Upload `.pdf` resume and run CBSE screening + authenticity check |
 | `GET /api/applications` | `RECRUITER` | Search and list ranked candidate applications |
 | `GET /api/applications/review-options?jobId={id}` | `RECRUITER` | List applicants who applied under `jobId` with all uploaded resume documents |

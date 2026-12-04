@@ -29,9 +29,9 @@ From an academic **Component-Based Software Engineering (CBSE)** perspective, th
 
 ### How Our System Solves It (End-to-End Flow)
 1. A recruiter (or candidate) uploads a PDF resume for a specific job posting through the React + Bootstrap web UI.
-2. **Apache PDFBox** validates the `%PDF-` file header and attempts direct digital text extraction.
-3. If PDFBox finds fewer than 30 characters of embedded text (meaning it is a scanned image-only PDF), PDFBox renders up to 5 pages at 220 DPI and hands the images to **Tesseract OCR (via Tess4J)** using the local `eng.traineddata` model. If digital text is already present, Tesseract OCR is cleanly marked `SKIPPED`.
-4. **Apache OpenNLP** tokenizes the text (`SimpleTokenizer`) and extracts technical skills and certifications (`DictionaryNameFinder`), along with education tier and years of experience.
+2. **Apache PDFBox** validates the `%PDF-` file header and inspects every page independently (up to 25 pages).
+3. For any page with `< 30` embedded characters (scanned image-only page), PDFBox renders it at 220 DPI; for any typed page containing embedded bitmap scans (`PDImageXObject`, e.g., inline pasted certificates), PDFBox extracts those scans onto white canvases (up to 15 OCR images total). **Tesseract OCR (via Tess4J)** runs using the local `eng.traineddata` model and merges OCR output with written CV text (`HYBRID_PDFBOX_OCR`). Pure digital pages cleanly mark Tesseract OCR as `SKIPPED`.
+4. **Apache OpenNLP** tokenizes the merged text (`SimpleTokenizer`) and extracts technical skills and certifications (`DictionaryNameFinder`), synthesizes concise **`Certificate Info`** summaries (e.g., `Leadership Certificate: Best in leadership`), and detects education tier and years of experience.
 5. Group 5's original **Candidate Ranking Engine** computes a transparent, deterministic score out of 100 points: **Skills (50%)**, **Experience (25%)**, **Education (15%)**, and **Certifications (10%)**, and produces an advisory recommendation (`SHORTLIST`, `REVIEW`, or `REJECT`) plus a human-readable explanation.
 6. **Spring Data JPA** persists the scored application in a relational database (H2 in PostgreSQL 16 compatibility mode locally, or native PostgreSQL 16 via Docker Compose).
 7. **Spring Mail** sends an SMTP notification email (captured locally by embedded **GreenMail** on port 3025, or routed to an external SMTP server). If SMTP fails, the system degrades gracefully (`DEGRADED_FAILURE`): the candidate's application is still saved and ranked safely.
@@ -109,10 +109,10 @@ A key CP 316 CBSE requirement is demonstrating the three classic composition pat
 ```mermaid
 flowchart LR
     U["Uploaded PDF Bytes"] -->|"PdfTextExtractorComponent.extractText()"| P["Apache PDFBox 3.0.3 (REUSED)"]
-    P -->|"Digital text >= 30 chars (OCR SKIPPED)"| N["Apache OpenNLP 2.5.1 (REUSED)"]
-    P -->|"Text < 30 chars -> renderPagesAsImages()"| O["Tesseract OCR / Tess4J 5.13.0 (REUSED)"]
-    O -->|"OcrEngineComponent.extractTextFromImages()"| N
-    N -->|"SkillExtractionComponent.extractSignals()"| R["CandidateRankingEngine (CUSTOM - Group 5)"]
+    P -->|"All pages >= 30 digital chars, no scan images"| N["Apache OpenNLP 2.5.1 (REUSED)"]
+    P -->|"Scanned page (<30 chars) or inline scan -> extractImagesForOcr()"| O["Tesseract OCR / Tess4J 5.13.0 (REUSED)"]
+    O -->|"Merged OCR + Digital Text"| N
+    N -->|"SkillExtractionComponent.extractSignals() + Certificate Info"| R["CandidateRankingEngine (CUSTOM - Group 5)"]
     J["JobCriteria"] --> R
     R -->|"CandidateRankingComponent.rankCandidate()"| D["Spring Data JPA (REUSED)"]
     D -->|"Persisted CandidateApplication"| M["Spring Mail SMTP (REUSED - Additive)"]
@@ -142,18 +142,18 @@ sequenceDiagram
     alt Invalid / Non-PDF File
         PDF-->>Orch: throws InvalidResumeFormatException (HTTP 400)
         Orch-->>UI: Error JSON + Partial Trace (PDFBox=FAILED)
-    else Scanned Image-Only PDF (< 30 chars)
-        PDF-->>Orch: PdfExtractionResult(requiresOcrFallback=true)
-        Orch->>PDF: renderPagesAsImages(bytes)
-        PDF-->>Orch: List<BufferedImage> (220 DPI, max 5 pages)
+    else Scanned Page or Inline Certificate Scan Detected
+        PDF-->>Orch: PdfExtractionResult(hasTargetedOcrWork=true)
+        Orch->>PDF: extractImagesForOcr(bytes, pdfResult)
+        PDF-->>Orch: List<BufferedImage> (220 DPI + inline scans, max 15 images)
         Orch->>OCR: extractTextFromImages(images, filename)
-        OCR-->>Orch: OCR extracted text
-    else Digital PDF (>= 30 chars)
-        PDF-->>Orch: PdfExtractionResult(requiresOcrFallback=false)
+        OCR-->>Orch: OCR text merged with written CV text (HYBRID_PDFBOX_OCR / TESSERACT_OCR)
+    else Pure Digital PDF
+        PDF-->>Orch: PdfExtractionResult(hasTargetedOcrWork=false)
         Note over Orch,OCR: Record Tesseract OCR trace as SKIPPED (0 ms)
     end
-    Orch->>NLP: extractSignals(effectiveText)
-    NLP-->>Orch: ExtractedCandidateSignals (skills, education, certs, yrs)
+    Orch->>NLP: extractSignals(effectiveText, criteria)
+    NLP-->>Orch: ExtractedCandidateSignals (skills, education, certs, Certificate Info, yrs)
     Orch->>Rank: rankCandidate(jobCriteria, signals)
     Rank-->>Orch: RankingResult (0-100 score, breakdown, recommendation)
     Orch->>DB: save(CandidateApplication)
@@ -252,18 +252,18 @@ erDiagram
 
 ## 3. Reused Components vs. Custom Components (CBSE Inventory)
 
-Every third-party component in this system is a real, verifiable open-source library installed via Maven (`backend/pom.xml`) or npm (`frontend/package.json`), wrapped behind explicit Java interfaces in `com.udom.cp316.recruitment.component.api`.
+Every third-party component in this system is a real, verifiable open-source library installed via Maven (`backend/pom.xml`) or npm (`frontend/package.json`), wrapped behind explicit Java interfaces in `screening/component/api/` and `notification/EmailNotificationComponent`.
 
 | Component | Category | Version | License | Official Repository | Role in System |
 | --- | --- | --- | --- | --- | --- |
-| **Apache PDFBox** | Reused | `3.0.3` | Apache-2.0 | https://github.com/apache/pdfbox | Validates `%PDF-` magic header, extracts text (bounded to 25 pages), and renders scanned pages at 220 DPI (up to 5 pages) for OCR. |
-| **Tesseract OCR (via Tess4J)** | Reused | `5.13.0` (Tesseract 5.x) | Apache-2.0 | https://github.com/tesseract-ocr/tesseract | Performs offline OCR on rasterized PDF images using `backend/tessdata/eng.traineddata` when PDFBox finds `< 30` characters. |
-| **Apache OpenNLP** | Reused | `2.5.1` | Apache-2.0 | https://github.com/apache/opennlp | Tokenizes resume text (`SimpleTokenizer`) and extracts technical skills and certifications (`DictionaryNameFinder`). |
+| **Apache PDFBox** | Reused | `3.0.3` | Apache-2.0 | https://github.com/apache/pdfbox | Validates `%PDF-` magic header, inspects up to 25 pages individually, extracts digital text + inline `PDImageXObject` scans, and renders scanned pages at 220 DPI (up to 15 OCR images). |
+| **Tesseract OCR (via Tess4J)** | Reused | `5.13.0` (Tesseract 5.x) | Apache-2.0 | https://github.com/tesseract-ocr/tesseract | Performs offline OCR on rasterized PDF pages and inline certificate scans using `backend/tessdata/eng.traineddata` (`TESSERACT_OCR` / `HYBRID_PDFBOX_OCR`). |
+| **Apache OpenNLP** | Reused | `2.5.1` | Apache-2.0 | https://github.com/apache/opennlp | Tokenizes resume text (`SimpleTokenizer`), extracts technical/non-tech skills and certifications (`DictionaryNameFinder`), and builds concise `Certificate Info` summaries. |
 | **Spring Security** | Reused | `6.4.x` (Boot `3.4.3`) | Apache-2.0 | https://github.com/spring-projects/spring-security | Stateless JWT authentication (`JJWT 0.12.6`), BCrypt password hashing, CORS configuration, and method-level RBAC (`@PreAuthorize`). |
-| **Spring Mail** | Reused | `3.4.3` | Apache-2.0 | https://github.com/spring-projects/spring-boot | Sends candidate screening, shortlist, and rejection emails via `JavaMailSender` over SMTP (captured locally by GreenMail `2.1.2`). |
-| **Bootstrap 5 & React-Bootstrap** | Reused | `5.3.9` / `2.10.10` | MIT | https://github.com/twbs/bootstrap | Responsive UI layout, cards, tables, modals, badges, alerts, and PWA components for React 19 + TypeScript. |
-| **Candidate Ranking Engine** | **Custom (Group 5)** | `1.0.0` | Academic Project | `backend/.../component/custom/CandidateRankingEngine.java` | Deterministic weighted scoring algorithm (Skills 50%, Experience 25%, Education 15%, Certifications 10%) with explainable output. |
-| **Adapters & Screening Orchestrator** | **Custom (Group 5)** | `1.0.0` | Academic Project | `backend/.../service/ResumeScreeningOrchestrator.java` | Glue code implementing Provides/Requires interfaces, orchestrating Sequential/Hierarchical/Additive composition, and recording live execution traces. |
+| **Spring Mail** | Reused | `3.4.3` | Apache-2.0 | https://github.com/spring-projects/spring-boot | Sends candidate screening, shortlist, rejection, and email verification links via `JavaMailSender` over SMTP (captured locally by GreenMail `2.1.2`). |
+| **Bootstrap 5 & React-Bootstrap** | Reused | `5.3.9` / `2.10.10` | MIT | https://github.com/twbs/bootstrap | Responsive UI layout, cards, tables, modals, badges, alerts, custom scrollbars, and PWA components for React 19 + TypeScript. |
+| **Candidate Ranking Engine** | **Custom (Group 5)** | `1.0.0` | Academic Project | `backend/.../screening/component/custom/CandidateRankingEngine.java` | Deterministic weighted scoring algorithm (Skills 50%, Experience 25%, Education 15%, Certifications 10% with minor credit for unlisted general certs) with explainable output. |
+| **Adapters & Screening Orchestrator** | **Custom (Group 5)** | `1.0.0` | Academic Project | `backend/.../screening/ResumeScreeningOrchestrator.java` | Glue code implementing Provides/Requires interfaces, orchestrating Sequential/Hierarchical/Additive composition, and recording live execution traces. |
 
 ### Why Use Adapters (Glue Code)?
 If you are asked in your presentation why we created `PdfBoxExtractorAdapter`, `TesseractOcrAdapter`, `OpenNlpSkillExtractorAdapter`, and `SpringMailNotificationAdapter` instead of calling PDFBox or Tesseract directly inside the controller:
@@ -274,7 +274,7 @@ If you are asked in your presentation why we created `PdfBoxExtractorAdapter`, `
 
 ## 4. Deep Dive: How the Custom `CandidateRankingEngine` Works
 
-File: `backend/src/main/java/com/udom/cp316/recruitment/component/custom/CandidateRankingEngine.java`
+File: `backend/src/main/java/com/udom/cp316/recruitment/screening/component/custom/CandidateRankingEngine.java`
 
 This is Group 5's original business logic component. It is a **deterministic, rule-based, NLP-assisted recruiter decision-support engine** (not an opaque machine-learning black box), meaning every score is 100% reproducible and explainable to a human recruiter.
 
@@ -302,8 +302,8 @@ This is Group 5's original business logic component. It is a **deterministic, ru
    * If `requiredEduTier == 0` and candidate education is unspecified, awards a neutral `10.0` points.
 4. **Certifications (Max 10.0 points):**
    * If the candidate has no certifications: `0.0` points.
-   * If the job has preferred certifications and the candidate matches one or more: `min(10.0, 5.0 + (matched / totalPreferred) * 5.0)`.
-   * If the candidate holds certifications that do not match preferred ones: `4.0` baseline points.
+   * If the job has preferred certifications and the candidate matches one or more: `min(10.0, 5.0 + (matched / totalPreferred) * 5.0 + min(2.0, otherCerts * 1.0))` (extra unlisted certificates add a small bonus alongside partial matches).
+   * If the candidate holds only general/unlisted certificates not required by the job (e.g., `Leadership Certificate: Best in leadership`): awards small credit `min(3.5, otherCerts * 1.5)`.
    * If no preferred certifications are listed: `min(10.0, candidateCertCount * 5.0)`.
 
 ### 4.2 Recommendation Thresholds
@@ -317,18 +317,15 @@ Every result includes an explicit advisory note: `"Advisory rule-based NLP-assis
 
 ## 5. Complete Codebase Audit (Backend & Frontend)
 
-### 5.1 Backend Structure (`backend/src/main/java/com/udom/cp316/recruitment/`)
-* Organized cleanly by architectural responsibility:
-  * `component/api/` (5 interfaces): `PdfTextExtractorComponent`, `OcrEngineComponent`, `SkillExtractionComponent`, `CandidateRankingComponent`, `EmailNotificationComponent`.
-  * `component/adapter/` (4 adapters): `PdfBoxExtractorAdapter`, `TesseractOcrAdapter`, `OpenNlpSkillExtractorAdapter`, `SpringMailNotificationAdapter`.
-  * `component/custom/` (1 custom engine): `CandidateRankingEngine`.
-  * `component/model/` (5 immutable Java records): `ComponentTraceEntry`, `ExtractedCandidateSignals`, `JobCriteria`, `PdfExtractionResult`, `RankingResult`.
-  * `controller/` (4 REST controllers): `AuthController`, `JobController`, `ApplicationController`, `HealthController`.
-  * `service/` (6 services): `ResumeScreeningOrchestrator`, `ScreeningService`, `SkillAssessmentService`, `GithubVerificationService`, `JobService`, `AuthService`.
-  * `security/` (4 classes): `SecurityConfig`, `JwtTokenProvider`, `JwtAuthenticationFilter`, `CustomUserDetailsService`.
-  * `entity/` & `repository/` (5 entities/enums, 3 JPA repositories): `User`, `UserRole`, `JobPosting`, `CandidateApplication` (including `submissionSource`, `fullResumeText`, and PDF `resumeContent`), `ApplicationStatus`.
-  * `exception/` (7 classes): `ComponentException` base class + 5 specific exceptions + `GlobalExceptionHandler`.
-  * `config/` (2 classes): `DataSeeder` (seeds `recruiter@udom.ac.tz`, `candidate@udom.ac.tz`, 8 additional candidate accounts, 6 job postings across 5 departments, and 12 varied screened applications with real PDFs), `EmbeddedSmtpConfig` (starts local GreenMail SMTP server on port `3025`).
+### 5.1 Backend Structure (`backend/src/main/java/com/udom/cp316/recruitment/` - Vertical Feature Slices)
+* Organized using **package-by-feature (vertical slicing)**:
+  * `auth/` (11 classes): `AuthController`, `AuthService`, `AuthDtos`, `User`, `UserRole`, `UserRepository`, `AuthenticationFailureException`, `CustomUserDetailsService`, `JwtAuthenticationFilter`, `JwtTokenProvider`, `SecurityConfig`.
+  * `job/` (5 classes): `JobController`, `JobService`, `JobDtos`, `JobPosting`, `JobPostingRepository`.
+  * `screening/` (8 core classes + 16 CBSE component classes): `ApplicationController`, `ScreeningService`, `ResumeScreeningOrchestrator`, `GithubVerificationService`, `ApplicationDtos`, `ApplicationStatus`, `CandidateApplication`, `CandidateApplicationRepository`, plus `screening/component/{api,adapter,custom,model,exception}/` encapsulating Apache PDFBox, Tesseract OCR, Apache OpenNLP, and custom `CandidateRankingEngine`.
+  * `assessment/` (6 classes): `QuizBankController`, `SkillAssessmentService`, `QuizBankDtos`, `QuizQuestionEntity`, `QuizQuestionRepository`, `QuizQuestionSeeder` (60-question bank).
+  * `notification/` (4 classes): `EmailNotificationComponent`, `SpringMailNotificationAdapter`, `EmailDeliveryException`, `EmbeddedSmtpConfig` (GreenMail SMTP on port `3025`).
+  * `health/` (1 class): `HealthController` (`/api/health`).
+  * `shared/` (3 classes): `shared/exception/{ComponentException,GlobalExceptionHandler}` and `shared/bootstrap/DataSeeder` (seeds `recruiter@udom.ac.tz`, `candidate@udom.ac.tz`, 8 jobs across 7 departments, and rich multi-domain applications).
 
 ### 5.2 Frontend Structure & PWA Architecture (`frontend/`)
 * **React 19 + TypeScript + Vite 6 + Bootstrap 5.3.9 + React-Bootstrap + Lucide Icons**:
@@ -371,22 +368,23 @@ Every result includes an explicit advisory note: `"Advisory rule-based NLP-assis
 
 ## 6. Verification, Testing & Security Audit Summary
 
-### 6.1 Automated Test Suite (21/21 Passing)
-Located in `backend/src/test/java/com/udom/cp316/recruitment/`:
-1. `AuthIntegrationTest.java`: Login, JWT generation, invalid credentials (`401`), `RECRUITER` self-registration block (`403`), and candidate RBAC isolation (`403`).
-2. `JobManagementIntegrationTest.java`: Job listing, creation, editing, deletion, and HTTP `409 Conflict` guard when applications exist.
-3. `ResumeParsingIntegrationTest.java`: Digital PDF extraction (`PDFBOX_TEXT` with `SKIPPED` OCR) and scanned image-only PDF fallback (`TESSERACT_OCR`).
-4. `CandidateRankingEngineUnitTest.java`: Deterministic weighted scoring math, education tiers, certification bonuses, `NaN`/negative guards, and score clamping.
-5. `CandidateRankingIntegrationTest.java`: End-to-end ranking order (Alice > Carol > Bob) and candidate search/filtering.
-6. `EmailNotificationIntegrationTest.java`: Real SMTP delivery captured by GreenMail on screening and status updates.
-7. `ExceptionHandlingIntegrationTest.java`: Corrupt/non-PDF (`400`), simulated OCR failure (`502` with partial trace), and simulated SMTP failure (`201` with `DEGRADED_FAILURE`).
+### 6.1 Automated Test Suite (28/28 Passing)
+Located in `backend/src/test/java/com/udom/cp316/recruitment/` (mirrored across vertical feature slices):
+1. `auth/AuthIntegrationTest.java` (6 tests): Login, JWT generation, invalid credentials (`401`), email verification tokens, `RECRUITER` self-registration block (`403`), and candidate RBAC isolation (`403`).
+2. `job/JobManagementIntegrationTest.java` (1 test): Job listing, creation, editing, deletion, and HTTP `409 Conflict` guard when applications exist.
+3. `assessment/QuizBankAndAssessmentIntegrationTest.java` (1 test): 60-question seeding across 10 categories, custom CRUD, per-job pinning, timer, `SCREEN_SWITCH` reason, and `409` one-attempt lock.
+4. `screening/ResumeParsingIntegrationTest.java` (7 tests): Digital PDF extraction (`PDFBOX_TEXT`), scanned image-only PDF fallback (`TESSERACT_OCR`), 8-page bounds, compound skill deduplication, multi-page hybrid CV + scanned certificate (`HYBRID_PDFBOX_OCR`), inline embedded certificate scan, and `Certificate Info` summarization.
+5. `screening/CandidateRankingEngineUnitTest.java` (4 tests): Deterministic weighted scoring math, education tiers, certification bonuses, minor weight (`<= 3.5/10`) for unlisted general certs, `NaN`/negative guards, anti-keyword-stuffing checks, and non-tech clinical criteria.
+6. `screening/CandidateRankingIntegrationTest.java` (3 tests): End-to-end ranking order, role Skill Check quiz grading, and non-tech Finance & Tax Auditor pipeline screening.
+7. `notification/EmailNotificationIntegrationTest.java` (1 test): Real SMTP delivery captured by GreenMail on screening and status updates.
+8. `shared/ExceptionHandlingIntegrationTest.java` (5 tests): Corrupt/non-PDF (`400`), blank PDF (`422`), simulated OCR failure (`502` with partial trace), and simulated SMTP failure (`200` `DEGRADED_FAILURE`).
 
 ### 6.2 Security Hardening Verified
 * Passwords hashed with **BCrypt** (`BCryptPasswordEncoder`).
 * Stateless JWT tokens signed via `JJWT 0.12.6`; secrets externalized via environment variables (`APP_JWT_SECRET`, `SPRING_DATASOURCE_PASSWORD`, `SPRING_MAIL_PASSWORD`) with `.env.example` providing safe placeholders only.
-* Strict RBAC: `@EnableMethodSecurity` + `@PreAuthorize("hasRole('RECRUITER')")` protects job mutations, all-candidate listings, status updates, and demo/fault endpoints.
+* Strict RBAC: `@EnableMethodSecurity` + `@PreAuthorize("hasRole('RECRUITER')")` protects job mutations, quiz bank CRUD, all-candidate listings, and status updates.
 * Candidate data isolation: non-recruiter users cannot spoof another email when submitting resumes (`effectiveEmail = authentication.getName()`) and cannot read another candidate's application by ID.
-* Upload safety: 10 MB multipart limit, strict `%PDF-` header check, PDFBox text extraction bounded to 25 pages, and OCR rendering bounded to 5 pages.
+* Upload safety: 10 MB multipart limit, strict `%PDF-` header check, PDFBox text extraction bounded to 25 pages, and OCR image processing bounded to 15 images.
 
 ### 6.3 Live Browser Verification & Cleaned UI Screenshots
 Full end-to-end verification was executed in Google Chrome (via Chrome DevTools MCP) against the cleaned **TalentScreen** UI (`http://localhost:5173`) and Spring Boot backend (`http://127.0.0.1:8080`):
@@ -448,10 +446,10 @@ Full end-to-end verification was executed in Google Chrome (via Chrome DevTools 
 ### Recommended 5-Minute Live Demo Flow
 1. **Sign in as Recruiter (`/login` -> `/dashboard`):** Enter `recruiter@udom.ac.tz` / `Recruiter123!`. Show the clean KPI strip, Job Postings manager, and create/edit a job posting.
 2. **Screen a Digital PDF (`sample-resumes/alice_senior_java_dev.pdf`):** Upload Alice's PDF through the **Screen Candidate Resume** card. Show her high match score (~`92.2/100`, `SHORTLIST`) and expand her row to explain Skills (50%), Experience (25%), Education (15%), and Certifications (10%).
-3. **Screen a Scanned Image-Only PDF (`sample-resumes/carol_scanned_resume.pdf`):** Upload Carol's image-only PDF to demonstrate that `Apache PDFBox` detects `< 30` embedded chars, rasterizes pages at 220 DPI, and delegates cleanly to `Tesseract OCR`.
+3. **Screen a Scanned or Hybrid PDF (`sample-resumes/carol_scanned_resume.pdf`):** Upload Carol's image-only PDF (or a typed CV paired with scanned certificate pages) to demonstrate that `Apache PDFBox` detects `< 30` embedded chars per scanned page or inline `PDImageXObject` scans, extracts images at 220 DPI, and delegates cleanly to `Tesseract OCR`.
 4. **Shortlist & Notify:** Click **Shortlist** on a candidate and confirm to trigger a real SMTP notification via `Spring Mail`.
 5. **Candidate Role Isolation:** Sign out, sign in as Candidate (`candidate@udom.ac.tz`), and verify that `/dashboard` redirects back to `/candidate` and candidate submissions are strictly scoped to their own account.
-6. **Verify CBSE Architecture & Fault Handling:** Show `deliverables/01_Technical_Report.pdf`, the UML Component Diagram (`deliverables/assets/uml-component-diagram.png`), and run `mvn test` (`18/18` passing, including `TC-07` through `TC-10` for PDF/OCR/SMTP exceptions).
+6. **Verify CBSE Architecture & Fault Handling:** Show `deliverables/01_Technical_Report.pdf`, the UML Component Diagram (`deliverables/assets/uml-component-diagram.png`), and run `mvn test` (`28/28` passing across 8 vertical test suites, including `TC-07` through `TC-24`).
 
 ---
 
@@ -467,22 +465,22 @@ Full end-to-end verification was executed in Google Chrome (via Chrome DevTools 
 ## 9. Likely Viva / Presentation Questions & Answers
 
 **Q1: Why is this considered Component-Based Software Engineering (CBSE) and not just a normal web app?**  
-**A:** Every major technical capability (PDF parsing, OCR, NLP tokenization, authentication, email delivery, responsive UI) is fulfilled by an independent, reusable off-the-shelf component wrapped behind explicit Java `Provides`/`Requires` interfaces (`component/api/`). The orchestrator (`ResumeScreeningOrchestrator`) composes these components using Sequential, Hierarchical, and Additive patterns without depending on vendor internals, while Group 5 authored the domain-specific `CandidateRankingEngine`.
+**A:** While packaged cleanly by business feature (`auth`, `job`, `screening`, `assessment`, `notification`, `health`, `shared`), every core technical capability (PDF parsing, OCR, NLP tokenization, authentication, email delivery, responsive UI) is fulfilled by an independent, reusable off-the-shelf component wrapped behind explicit Java `Provides`/`Requires` interfaces (`screening/component/api/` and `notification/EmailNotificationComponent`). The orchestrator (`ResumeScreeningOrchestrator`) composes these components using Sequential, Hierarchical, and Additive patterns without depending on vendor internals, while Group 5 authored the domain-specific `CandidateRankingEngine`, `SkillAssessmentService`, and `GithubVerificationService`.
 
 **Q2: How does the system know when to use Tesseract OCR?**  
-**A:** `PdfBoxExtractorAdapter` first runs `PDFTextStripper`. If the extracted text has fewer than 30 characters (`MIN_DIGITAL_TEXT_THRESHOLD = 30`), it sets `requiresOcrFallback = true`. The orchestrator then asks PDFBox to rasterize the pages at 220 DPI and passes the `BufferedImage` list to `TesseractOcrAdapter`. Otherwise, OCR is skipped to save CPU time and latency.
+**A:** `PdfBoxExtractorAdapter` inspects every page individually (up to 25 pages). Any page with `< 30` digital characters (`ocrPageNumbers`) is rendered at 220 DPI, and any typed page with substantive inline bitmap images (`PDImageXObject >= 150x60` px, e.g., pasted certificate scans) queues those inline scans padded onto white canvases (`hybridImagePageNumbers`, capped at 15 OCR images total). `TesseractOcrAdapter` extracts text from those images and merges it with any written CV text (`HYBRID_PDFBOX_OCR` or `TESSERACT_OCR`). Pure digital PDFs skip OCR (`SKIPPED`) to save CPU time and latency.
 
 **Q3: What happens if the email server goes down during candidate screening?**  
 **A:** Because `SpringMailNotificationAdapter` is composed additively, `ResumeScreeningOrchestrator` catches `EmailDeliveryException`, records `notificationStatus = FAILED` on the database record, logs `DEGRADED_FAILURE` in the component trace, and still returns the ranked application (`201 Created`). Core screening never loses data due to an SMTP outage.
 
 **Q4: Is your AI ranking a black-box neural network? How do you avoid bias or unexplained scores?**  
-**A:** No. Our `CandidateRankingEngine` is an explainable, deterministic, NLP-assisted decision-support engine. OpenNLP extracts structured signals (skills, certifications, education, experience), and the custom engine applies fixed, transparent weights (50% skills, 25% experience, 15% education, 10% certifications) and returns an explicit breakdown and human-readable explanation so a human recruiter always makes the final decision.
+**A:** No. Our `CandidateRankingEngine` is an explainable, deterministic, NLP-assisted decision-support engine. OpenNLP extracts structured signals (skills, contextual vs. claimed-only evidence, `Certificate Info` summaries, education, experience), and the custom engine applies fixed, transparent weights (50% skills, 25% experience, 15% education, 10% certifications with minor credit `<= 3.5/10` for unlisted general certificates) and returns an explicit breakdown and human-readable explanation so a human recruiter always makes the final decision.
 
 **Q5: Can a candidate register themselves as a recruiter or view another applicant's resume?**  
 **A:** No. `AuthService` rejects any self-registration request attempting `ROLE_RECRUITER` with HTTP `403 Forbidden`. Furthermore, `ApplicationController` forces candidate submissions to use `authentication.getName()`, and `GET /api/applications/{id}` verifies ownership unless the caller holds `ROLE_RECRUITER`.
 
 **Q6: How can this system move from local demo mode to production?**  
-**A:** All local defaults (H2 PostgreSQL-mode database, embedded GreenMail SMTP on port 3025, dev JWT secret) are externalized via environment variables in `application.properties` and documented in `.env.example`. Running with `--spring.profiles.active=postgres` and `docker-compose.yml` switches to PostgreSQL 16 and an external SMTP relay without changing any Java code.
+**A:** All local defaults (H2 PostgreSQL-mode database, embedded GreenMail SMTP on port 3025, dev JWT secret) are externalized via environment variables in `application.properties` and documented in `.env.example`. Running with `--spring.profiles.active=postgres` and `docker-compose.yml` switches to PostgreSQL 16/18 and an external SMTP relay without changing any Java code.
 
 ---
 
@@ -490,9 +488,6 @@ Full end-to-end verification was executed in Google Chrome (via Chrome DevTools 
 
 * [README.md](../README.md) - Quickstart, architecture overview, configuration, and troubleshooting.
 * [THIRD_PARTY_LICENSES.md](../THIRD_PARTY_LICENSES.md) - Full license attribution for all reused components.
-* `deliverables/01_Technical_Report.pdf` - Formal CP 316 Technical Report .
-* `deliverables/03_Reused_Components_and_Licenses.pdf` - Component catalog and license compliance matrix.
-* `deliverables/04_UML_Component_Diagram.pdf` - UML 2.x Component and Sequence Diagrams.
-* `deliverables/05_Installation_and_Integration_Evidence.pdf` - Maven/npm dependency trees and integration proof.
-* `deliverables/06_Integration_Test_Cases_and_Results.pdf` - 18 automated test cases and verified results.
-* `deliverables/07_Working_Demonstration_Guide.pdf` - Printable demonstration walkthrough.
+* [DEPLOYMENT_GUIDE.md](DEPLOYMENT_GUIDE.md) - Local, Docker Compose, and Render + Vercel deployment guide.
+* [deliverables/01_Technical_Report.pdf](../deliverables/01_Technical_Report.pdf) ([Markdown](../deliverables/01_Technical_Report.md)) - Formal CP 316 Assignment 1 Technical Report (`<= 15` body pages excl. appendices).
+* [deliverables/02_Consolidated_Deliverables.pdf](../deliverables/02_Consolidated_Deliverables.pdf) - Consolidated Deliverables 2 to 7 (source inventory, SBOM & licenses, UML component & sequence diagrams, installation evidence, 28/28 automated integration tests & TC-01..TC-24 traceability matrix, and live UI screenshots).

@@ -31,9 +31,9 @@ Applying the Component-Based Software Engineering (CBSE) methodology in CP 316, 
 | --- | --- | --- |
 | FR-1 | Functional | Role-based authentication, registration, and 24-hour email verification using stateless JWT tokens (RECRUITER and CANDIDATE). |
 | FR-2 | Functional | Public job board browsing (`/jobs`, `/open-roles`) without login; authenticated job posting CRUD and per-job quiz configuration. |
-| FR-3 | Functional | PDF resume ingestion (stored in PostgreSQL `bytea`) with Apache PDFBox text extraction and automatic Tesseract OCR fallback. |
-| FR-4 | Functional | Apache OpenNLP multi-domain extraction (built-in + dynamic per-job skills/certs), contextual experience corroboration, education tier, and evidence links. |
-| FR-5 | Functional | Multi-factor candidate scoring (0-100), anti-keyword-stuffing risk flags, ranked leaderboard filtering, and Full Resume Reader. |
+| FR-3 | Functional | PDF resume ingestion (PostgreSQL `bytea`) with per-page Apache PDFBox extraction and targeted Tesseract OCR for scanned pages & inline certificate scans (`HYBRID_PDFBOX_OCR`, up to 15 OCR images at 220 DPI). |
+| FR-4 | Functional | Apache OpenNLP multi-domain extraction (built-in + dynamic per-job skills/certs), structured `Certificate Info` summary, contextual experience corroboration, education tier, and evidence links. |
+| FR-5 | Functional | Multi-factor candidate scoring (0-100) including minor credit (`<= 3.5/10`) for unlisted general certificates, anti-keyword-stuffing risk flags, ranked leaderboard filtering, and Full Resume Reader. |
 | FR-6 | Functional | PostgreSQL 60-question multi-domain Skill Assessment Bank, per-job quiz pinning, timed randomized candidate quizzes, proctored focus/navigation lock, screen-switch auto-submission (`SCREEN_SWITCH`), and one-attempt lock. |
 | FR-7 | Functional | Live GitHub repository language verification and complementary Shortlist/Reject moderation with app-themed HTML SMTP notifications. |
 | FR-8 | Functional | Responsive Progressive Web App (PWA) with dedicated mobile Candidate Profile pages (`/candidates/:id`) and offline shell fallback. |
@@ -95,7 +95,7 @@ $$\text{Weighted Score } (S) = (0.30 \times C) + (0.25 \times Ru) + (0.25 \times
 
 ## 3. Component-Based System Design
 
-Following CBSE principles (CP 316 Lecture 2), each component operates as an independent service provider hiding internal state behind explicit `Provides (-o)` interfaces and declaring external dependencies via `Requires ()-` interfaces. Adapter glue inside `ResumeScreeningOrchestrator` combines **Sequential**, **Hierarchical**, and **Additive** composition while resolving Lecture 2 interface incompatibilities (parameter, operation, and operation-incompleteness mismatches) across `PostgreSQL 18 / H2`, `SkillAssessmentService`, and `GithubVerificationService`, alongside Lecture 3 stateless SOSE REST contracts.
+Following CBSE principles (CP 316 Lecture 2), the backend is organized by **vertical feature slices** (`auth/`, `job/`, `screening/`, `assessment/`, `notification/`, `health/`, `shared/`) where each component operates as an independent service provider hiding internal state behind explicit `Provides (-o)` interfaces (`screening/component/api/` and `notification/EmailNotificationComponent`) and declaring external dependencies via `Requires ()-` interfaces. Adapter glue inside `ResumeScreeningOrchestrator` combines **Sequential**, **Hierarchical**, and **Additive** composition while resolving Lecture 2 interface incompatibilities (parameter, operation, and operation-incompleteness mismatches) across `PostgreSQL 18 / H2`, `SkillAssessmentService`, and `GithubVerificationService`, alongside Lecture 3 stateless SOSE REST contracts.
 
 ![UML 2.x Component Diagram](assets/uml-component-diagram.png)
 
@@ -105,7 +105,7 @@ Following CBSE principles (CP 316 Lecture 2), each component operates as an inde
 
 ## 4. Component Download, Integration, and Implementation
 
-- **CandidateRankingEngine:** 100-point explainable rubric (Skills 50, Experience 25, Education 15, Certifications 10) with contextual experience-backed (`1.0x`) vs. claimed-only (`0.65x`) anti-keyword-stuffing weighting and `LOW`/`MEDIUM`/`HIGH` verification risk badges.
+- **CandidateRankingEngine & General Certificate Weighting:** 100-point explainable rubric (Skills 50, Experience 25, Education 15, Certifications 10) with contextual experience-backed (`1.0x`) vs. claimed-only (`0.65x`) anti-keyword-stuffing weighting and `LOW`/`MEDIUM`/`HIGH` verification risk badges. Required/preferred certificates carry primary weight (`5.0-10.0` pts), while unlisted general certificates (summarized cleanly in `Certificate Info`, e.g. `Leadership Certificate: Best in leadership`) receive small credit (`<= 3.5/10`).
 - **SkillAssessmentService:** PostgreSQL-backed 60-question multi-domain bank across 10 categories, recruiter custom MCQ builder, per-job quiz pinning, shuffled papers, server-backed countdown timer with auto-submission, frontend proctored focus/navigation lock (`visibilitychange`, `blur`, `pagehide`, `popstate`, `beforeunload`) that blocks page switches and auto-submits immediately on screen/tab switch (`SCREEN_SWITCH`), and `409 Conflict` one-attempt lock.
 - **GithubVerificationService & HTML SMTP:** Verifies extracted GitHub links against public repository languages and sends app-themed HTML notifications for screening, shortlisting, rejection, and email verification.
 - **TalentScreen React 19 PWA:** Zero-scroll `/login` and `/jobs` discovery views, complementary Shortlist/Reject controls, 3-column zero-scroll Candidate Detail Modal (`>= 1200x820`) with automatic dedicated Candidate Profile pages (`/candidates/:id`) on smaller screens, Full Unsummarized Resume Reader (`/resumes/:id`), and unified `6px` arrowless custom scrollbars.
@@ -138,13 +138,13 @@ Sample JSON response returned by `GlobalExceptionHandler` on invalid PDF upload:
 
 ### 5.2 Automated & Live Verification Summary
 
-All **24 / 24** automated unit and Spring Boot MockMvc integration tests across 8 test classes passed with zero failures and zero errors (`BUILD SUCCESS`), validating digital PDFBox parsing, scanned Tesseract OCR fallback, dynamic multi-domain NLP skill/cert extraction (`TC-22`, `TC-23`), anti-stuffing ranking, RBAC isolation, SMTP HTML delivery, graceful degradation, job CRUD conflict protection, and the 60-question timed quiz lifecycle. Live verification scripts (`scripts/verify-live-api.ps1` and `scripts/verify-ui-e2e.mjs`) passed `100%` across PostgreSQL REST APIs (`8` jobs, `16` screened applications) and `24` desktop/tablet/mobile UI & scrollbar checks. Complete test scripts, source excerpts, and terminal screenshots are consolidated in [02_Consolidated_Deliverables.pdf](02_Consolidated_Deliverables.pdf).
+All **28 / 28** automated unit and Spring Boot MockMvc integration tests across 8 vertical feature test suites passed with zero failures and zero errors (`BUILD SUCCESS`), validating digital PDFBox parsing, hybrid PDF+OCR extraction (`HYBRID_PDFBOX_OCR` across pages and inline embedded images), concise `Certificate Info` summary extraction, minor credit for unlisted certificates (`<= 3.5/10`), dynamic multi-domain NLP skill/cert extraction (`TC-22`, `TC-23`), anti-stuffing ranking, RBAC isolation, SMTP HTML delivery, graceful degradation, job CRUD conflict protection, and the 60-question timed quiz lifecycle. Live verification scripts (`scripts/verify-live-api.ps1` and `scripts/verify-ui-e2e.mjs`) passed `100%` across PostgreSQL REST APIs (`8` jobs, `17` screened applications) and `24` desktop/tablet/mobile UI & scrollbar checks. Complete test scripts, source excerpts, and terminal screenshots are consolidated in [02_Consolidated_Deliverables.pdf](02_Consolidated_Deliverables.pdf).
 
 ---
 
 ## 6. Deployment Portability and Conclusion
 
-TalentScreen runs identically across local development (Vite proxy + PostgreSQL 18 / H2), Docker Compose (`--profile full`), and Render + Vercel cloud hosting (`render.yaml`, `backend/Dockerfile`, `frontend/vercel.json`), with uploaded PDF resumes stored safely in PostgreSQL `bytea` columns across container restarts. By encapsulating six permissive open-source components behind explicit `Provides/Requires` interfaces alongside original ranking, proctored assessment, and GitHub verification services, the project achieves rapid delivery through reuse, zero vendor leakage, deterministic verification (`24 / 24` JUnit tests passing), and clean component replaceability.
+TalentScreen runs identically across local development (Vite proxy + PostgreSQL 18 / H2), Docker Compose (`--profile full`), and Render + Vercel cloud hosting (`render.yaml`, `backend/Dockerfile`, `frontend/vercel.json`), with uploaded PDF resumes stored safely in PostgreSQL `bytea` columns across container restarts. By encapsulating six permissive open-source components behind explicit `Provides/Requires` interfaces alongside original ranking, proctored assessment, and GitHub verification services, the project achieves rapid delivery through reuse, zero vendor leakage, deterministic verification (`28 / 28` JUnit tests passing), and clean component replaceability.
 
 ---
 
@@ -168,5 +168,5 @@ TalentScreen runs identically across local development (Vite proxy + PostgreSQL 
 ## Appendices
 
 - **Appendix A:** Key System Interface Visuals (see `01_Technical_Report.pdf`)
-- **Appendix B:** Live Maven Surefire (`24 / 24 PASS`) & Frontend Build Terminal Evidence (`assets/term_mvn_test_results.png`, `assets/term_tessdata_and_npm.png`)
+- **Appendix B:** Live Maven Surefire (`28 / 28 PASS`) & Frontend Build Terminal Evidence (`assets/term_mvn_test_results.png`, `assets/term_tessdata_and_npm.png`)
 - **Appendix C:** Complete REST API Endpoint & Security Access Matrix
